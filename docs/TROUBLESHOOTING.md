@@ -152,6 +152,14 @@ The shell starts from the systemd user unit `caelestia-shell.service`, which `ca
 | Shell appears briefly then disappears | Quickshell crashed. Run manually from a terminal. |
 | `quickshell: command not found` | Quickshell not in PATH at login. The wrapper the unit runs resolves the binary path. |
 
+**Missing libraries after a system update:** The login launcher checks Caelestia's installed QML modules, records unresolved library names in the shell journal, and attempts to show a notification:
+
+```bash
+journalctl --user -u caelestia-shell.service -b --no-pager | grep -A 4 'missing shared libraries'
+```
+
+If a library is missing, update or rebuild the Caelestia installation for the current system libraries. For a packaged installation, use the package manager; for a source installation, `caelestia update` rebuilds the shell and also updates its checkout. The check does not change packages or rebuild automatically, and not every startup error is caused by a missing library.
+
 **Manual start for debugging:**
 ```bash
 export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml"
