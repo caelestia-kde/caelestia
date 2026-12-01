@@ -29,8 +29,8 @@ if (( missing )); then
     # Do not flood the session with a notification on each systemd retry. The
     # runtime directory is reset at logout; successful checks clear the marker.
     marker="${XDG_RUNTIME_DIR:-}/caelestia-missing-libraries-notified"
-    if [[ -n "${XDG_RUNTIME_DIR:-}" && ! -e "$marker" ]] && command -v notify-send >/dev/null 2>&1; then
-        if notify-send -a Caelestia -u critical 'Caelestia cannot load a library' \
+    if [[ -n "${XDG_RUNTIME_DIR:-}" && ! -e "$marker" ]] && command -v notify-send >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
+        if timeout 2s notify-send -a Caelestia -u critical 'Caelestia cannot load a library' \
             'A system library is missing. Check the Caelestia shell journal for details.' 2>/dev/null; then
             : > "$marker" 2>/dev/null || true
         fi
