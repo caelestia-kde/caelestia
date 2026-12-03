@@ -98,6 +98,15 @@ Scope {
         return "image://icon/" + iconName;
     }
 
+    // Only icons served by the bundled monochrome set are glyphs that can be
+    // recoloured. An absolute path is a full-colour image: running the Colouriser over
+    // it flattens it into a single-colour silhouette, so it is shown as it is.
+    function iconIsTintable(materialYou: bool): bool {
+        if (!materialYou)
+            return false;
+        return !(appIcon !== "" && appIcon.startsWith("/"));
+    }
+
     function fallbackIconSource(): string {
         if (appIcon !== "") {
             if (appIcon.startsWith("/"))
@@ -109,7 +118,7 @@ Scope {
 
     function launch(): void {
         if (!isDesktopFile) {
-            Launch.exec(["xdg-open", path]);
+            executableCheck.running = true;
             return;
         }
         root.pendingLaunchPaths = [];
@@ -126,6 +135,21 @@ Scope {
 
     function reloadDesktopFile(): void {
         desktopFile.reload();
+    }
+
+    // KIO refuses executables via xdg-open; run executable ELF binaries (including AppImages)
+    // directly while keeping scripts and disguised files on xdg-open.
+    Process {
+        id: executableCheck
+
+        running: false
+        command: ["sh", "-c", 'f=$(readlink -f -- "$1" 2>/dev/null) || exit 1; [ -f "$f" ] && [ -x "$f" ] || exit 1; [ "$(head -c 4 -- "$f" | od -An -c | tr -d " ")" = "177ELF" ] && exit 0; exit 1', "exec-check", root.path]
+        onExited: code => {
+            if (code === 0)
+                Launch.exec([root.path]);
+            else
+                Launch.exec(["xdg-open", root.path]);
+        }
     }
 
     // KDE treats a launcher as trusted when it is owned by root or carries the

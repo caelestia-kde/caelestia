@@ -31,6 +31,24 @@ PageBase {
         }
     ]
 
+    readonly property list<MenuItem> musicStyles: [
+        MenuItem {
+            property string value: "classic"
+
+            text: qsTr("Classic orb and bottom bars")
+        },
+        MenuItem {
+            property string value: "circular"
+
+            text: qsTr("Orb with circular bars")
+        },
+        MenuItem {
+            property string value: "record"
+
+            text: qsTr("Vinyl record with circular bars")
+        }
+    ]
+
     readonly property list<MenuItem> visualizerProfiles: [
         MenuItem {
             property string value: "double_reversed"
@@ -173,18 +191,22 @@ PageBase {
                 }
             }
 
-            ToggleRow {
+            SelectRow {
                 Layout.fillWidth: true
                 visible: root.usesBuiltInVisualizer && !Config.background.disableQuickshellDesktop
                 enabled: root.visualizerAvailable && Config.background.visualiser.enabled && root.hasMediaShapes
                 opacity: enabled ? 1 : 0.5
-                text: qsTr("Circular visualizer")
+                label: qsTr("Music visualizer style")
                 subtext: root.hasMediaShapes
-                    ? qsTr("Use circular bars around the Media Shapes widget instead of bottom bars")
-                    : qsTr("Add a Media Shapes widget to use this style")
-                reset: ({ node: GlobalConfig.background.visualiser, setting: "immersiveMusic" })
-                checked: Config.background.visualiser.immersiveMusic
-                onToggled: GlobalConfig.background.visualiser.immersiveMusic = checked
+                    ? qsTr("Choose a style for the desktop visualizer")
+                    : qsTr("Add a Media Shapes widget to use circular styles")
+                menuItems: root.musicStyles
+                active: !Config.background.visualiser.immersiveMusic ? root.musicStyles[0]
+                    : Config.background.visualiser.vinylRecord ? root.musicStyles[2] : root.musicStyles[1]
+                onSelected: item => {
+                    GlobalConfig.background.visualiser.vinylRecord = item.value === "record";
+                    GlobalConfig.background.visualiser.immersiveMusic = item.value !== "classic";
+                }
             }
 
             SelectRow {

@@ -213,7 +213,7 @@ Singleton {
                 const { entry, iconName } = root.resolveEntry(appClass);
 
                 const pid = ipc.pid || 0;
-                if (!entry)
+                if (!entry || WinIcons.isPlaceholderIcon(entry))
                     WinIcons.request(appClass, ipc.title || "", pid, ipc.address ? String(ipc.address) : "");
 
                 apps.push({

@@ -75,6 +75,7 @@ PageBase {
 
         SelectRow {
             first: true
+            last: true
             label: qsTr("Open on")
             subtext: qsTr("Tab shown when the sidebar opens")
             menuItems: root.openTabItems
@@ -84,27 +85,6 @@ PageBase {
             }
             fallbackIcon: "tab"
             onSelected: item => GlobalConfig.sidebar.defaultTab = root.openTabValues[root.openTabItems.indexOf(item)]
-        }
-
-        ToggleRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-            Layout.fillWidth: true
-            text: qsTr("Show News tab")
-            subtext: qsTr("Show the News tab in the sidebar")
-            reset: ({ node: GlobalConfig.ai, setting: "showNews" })
-            checked: GlobalConfig.ai.showNews
-            onToggled: GlobalConfig.ai.showNews = checked
-        }
-
-        ToggleRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-            Layout.fillWidth: true
-            last: true
-            text: qsTr("Show Caelestia Mode")
-            subtext: qsTr("Show the Caelestia Mode toggle at the bottom of notifications")
-            reset: ({ node: GlobalConfig.ai, setting: "showCaelestiaMode" })
-            checked: GlobalConfig.ai.showCaelestiaMode
-            onToggled: GlobalConfig.ai.showCaelestiaMode = checked
         }
     }
 }

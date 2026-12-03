@@ -122,7 +122,9 @@ Popup {
     contentItem: StyledRect {
         id: tooltipRect
 
-        implicitWidth: Math.min(tooltipMetrics.width, root._maxContentWidth) + Tokens.padding.medium * 2
+        readonly property real _contentWidth: Math.min(Math.ceil(tooltipMeasure.implicitWidth), root._maxContentWidth)
+
+        implicitWidth: _contentWidth + Tokens.padding.medium * 2
         implicitHeight: tooltipText.implicitHeight + Tokens.padding.large
 
         color: Colours.palette.m3surfaceContainerHighest
@@ -136,11 +138,12 @@ Popup {
             level: 3
         }
 
-        // Measures the unwrapped string, so the rect can cap the text without the
-        // text's own implicitWidth feeding back into the width that caps it.
-        TextMetrics {
-            id: tooltipMetrics
+        // Hidden StyledText avoids TextMetrics' ink-box under-measurement on CJK glyphs
+        // and prevents tooltipText's capped width from feeding back into its implicitWidth.
+        StyledText {
+            id: tooltipMeasure
 
+            visible: false
             font: tooltipText.font
             text: root.text
         }
@@ -150,7 +153,7 @@ Popup {
 
             anchors.centerIn: parent
 
-            width: Math.min(tooltipMetrics.width, root._maxContentWidth)
+            width: tooltipRect._contentWidth
             wrapMode: Text.WordWrap
             text: root.text
             color: Colours.palette.m3onSurface

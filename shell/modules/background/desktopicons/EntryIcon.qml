@@ -19,7 +19,7 @@ Item {
     property bool rounded: DesktopLayout.roundIcons
     property bool failed: false
 
-    readonly property bool tinted: materialYou && !failed
+    readonly property bool tinted: !!root.entry && root.entry.iconIsTintable(root.materialYou) && !failed
     readonly property alias status: image.status
 
     onEntryChanged: failed = false

@@ -112,7 +112,7 @@ PageBase {
 
         SelectRow {
             Layout.fillWidth: true
-            label: qsTr("Position")
+            label: qsTr("Screen edge")
             subtext: qsTr("Screen edge to place the bar on")
             active: root.itemForPosition(GlobalConfig.bar.position)
             menuItems: root.positionItems

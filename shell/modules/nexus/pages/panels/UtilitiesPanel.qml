@@ -12,7 +12,7 @@ import qs.modules.nexus.common
 PageBase {
     id: root
 
-    title: qsTr("Quick toggle")
+    title: qsTr("Quick toggle panel")
     isSubPage: true
 
     ColumnLayout {

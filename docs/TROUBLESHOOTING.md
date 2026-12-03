@@ -160,6 +160,20 @@ journalctl --user -u caelestia-shell.service -b --no-pager | grep -A 4 'missing 
 
 If a library is missing, update or rebuild the Caelestia installation for the current system libraries. For a packaged installation, use the package manager; for a source installation, `caelestia update` rebuilds the shell and also updates its checkout. The check does not change packages or rebuild automatically, and not every startup error is caused by a missing library.
 
+**Troubleshoot a plugin-related crash:** To restart Caelestia temporarily without loading plugins, run:
+
+```bash
+caelestia safe-mode on
+```
+
+The installed plugins remain visible in Settings → Services → Plugins, where you can disable the suspected plugin. Safe mode does not uninstall plugins or change their saved settings by itself. To return to normal loading:
+
+```bash
+caelestia safe-mode off
+```
+
+The flag lasts for the current systemd user session. Safe mode does not identify the plugin responsible or disable KWin effects independently enabled in Plasma.
+
 **Manual start for debugging:**
 ```bash
 export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml"

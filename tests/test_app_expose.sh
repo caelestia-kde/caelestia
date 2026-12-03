@@ -52,8 +52,12 @@ test_the_matcher_lives_on_the_window_service() {
         "and it is reachable from a window, which is what callers have"
     assert_contains "$kwin" 'replace(/\.desktop$/, "")' \
         "matching must normalise desktop entry ids against window classes"
-    assert_contains "$kwin" 'startsWith("steam_app_")' \
-        "steam's per-game classes must only ever match themselves"
+    assert_contains "$kwin" 'name.startsWith("steam_app_") || name === "steam_proton"' \
+        "steam's per-game and proton classes must only ever match themselves"
+    assert_contains "$kwin" 'if (isGame(name) || isGame(klass))' \
+        "the guard has to hold whichever side of the comparison is the game"
+    assert_contains "$kwin" 'root.containsAtBoundary(name, klass) || root.containsAtBoundary(klass, name)' \
+        "a name may only be part of another at a separator, or unityhub would claim unity"
 }
 
 test_the_dock_groups_through_the_same_rule() {
