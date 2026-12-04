@@ -176,3 +176,14 @@ if(CAELESTIA_BUILD_DINO_TESTS)
     add_test(NAME dinogame-loop COMMAND caelestia-dinogame-test)
     set_tests_properties(dinogame-loop PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
+
+if(CAELESTIA_BUILD_BRIGHTNESS_TESTS)
+    qt_add_executable(caelestia-brightnesswatcher-test ../../../tests/brightnesswatcher-test.cpp)
+    target_include_directories(caelestia-brightnesswatcher-test PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}"
+    )
+    target_link_libraries(caelestia-brightnesswatcher-test PRIVATE caelestia-services Qt6::Test Qt6::Qml Qt6::WaylandClient)
+    add_test(NAME brightnesswatcher-policy COMMAND caelestia-brightnesswatcher-test)
+    set_tests_properties(brightnesswatcher-policy PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()

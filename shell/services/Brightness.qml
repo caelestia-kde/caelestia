@@ -104,11 +104,17 @@ Singleton {
     Connections {
         target: BrightnessWatcher
 
-        function onBrightnessChanged(outputName: string, value: real): void {
+        function onBrightnessChanged(outputName: string, value: real, interactive: bool): void {
             const monitor = root.getMonitor(outputName);
             if (monitor && !monitor.reasserting && monitor.brightness !== value) {
-                monitor.brightness = value;
+                monitor.syncExternalBrightness(value, interactive);
             }
+        }
+
+        function onBrightnessOsdRequested(outputName: string): void {
+            const monitor = root.getMonitor(outputName);
+            if (monitor && !monitor.reasserting)
+                monitor.osdRequested();
         }
 
         function onDimmingChanged(outputName: string, value: real): void {
@@ -116,6 +122,12 @@ Singleton {
             if (monitor && monitor.dimming !== value) {
                 monitor.dimming = value;
             }
+        }
+
+        function onAutoBrightnessChanged(outputName: string, enabled: bool): void {
+            const monitor = root.getMonitor(outputName);
+            if (monitor && monitor.autoBrightness !== enabled)
+                monitor.autoBrightness = enabled;
         }
     }
 
@@ -215,6 +227,7 @@ Singleton {
         readonly property bool writesHardwareDirectly: isAppleDisplay || isDdc
         property real brightness: 1.0
         property real dimming: 1.0
+        property bool autoBrightness: false
         readonly property real effectiveBrightness: brightness * dimming
         property real queuedBrightness: NaN
         property bool verifying: false
@@ -299,6 +312,8 @@ Singleton {
             }
         }
 
+        signal osdRequested()
+
         function scheduleReassert(): void {
             reasserting = true;
             reassertSteps = 10;
@@ -319,6 +334,14 @@ Singleton {
                 Quickshell.execDetached(["ddcutil", "-b", busNum, "setvcp", "10", rounded]);
             else
                 BrightnessWatcher.setBrightness(modelData.name, value);
+        }
+
+        function syncExternalBrightness(value: real, interactive: bool): void {
+            const changed = Math.abs(brightness - value) > 1e-6;
+            if (changed)
+                brightness = value;
+            if (changed && interactive)
+                osdRequested();
         }
 
         // Steps are relative to what the screen renders, not to the value last commanded.
@@ -342,12 +365,14 @@ Singleton {
                     verifying = true;
                     readProc.running = true;
                 }
+                osdRequested();
                 return;
             }
 
             if (isDdc && timer.running) {
                 queuedBrightness = value;
                 brightness = value;
+                osdRequested();
                 return;
             }
 
@@ -355,6 +380,7 @@ Singleton {
 
             brightness = value;
             writeBrightness(value);
+            osdRequested();
 
             if (isDdc)
                 timer.restart();
@@ -364,6 +390,7 @@ Singleton {
             const dim = BrightnessWatcher.dimming(modelData.name);
             if (dim >= 0.0)
                 monitor.dimming = dim;
+            monitor.autoBrightness = BrightnessWatcher.autoBrightness(modelData.name);
 
             if (isAppleDisplay)
                 readProc.command = ["asdbctl", "get"];
