@@ -408,7 +408,7 @@ StyledRect {
                 accessibleName: qsTr("Copy the notification text")
                 onClicked: {
                     if (root.modelData) {
-                        Quickshell.clipboardText = root.modelData.body;
+                        Quickshell.clipboardText = root.modelData.displayBody;
                         copyTimer.restart();
                     }
                 }
