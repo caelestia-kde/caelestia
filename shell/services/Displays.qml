@@ -35,6 +35,11 @@ Singleton {
     /// The settings that put the layout back; empty when nothing is provisional.
     property list<string> previousLayout: []
 
+    /// Outputs reappear before KScreen has settled their priorities, and they can come back
+    /// in a different order after sleep. The signature covers the order as well as the set,
+    /// because a wake can re-announce the same two outputs the other way around.
+    readonly property string screenSignature: Quickshell.screens.map(s => s.name).join(",")
+
     /// KWin resets a panel to full brightness whenever its colour mode or resolution
     /// changes, so everything that writes the layout announces it and lets brightness be
     /// put back afterwards.
@@ -150,6 +155,16 @@ Singleton {
     }
 
     Component.onCompleted: root.refresh()
+
+    onScreenSignatureChanged: settleTimer.restart()
+
+    Timer {
+        id: settleTimer
+
+        interval: 1000
+
+        onTriggered: root.refresh()
+    }
 
     Process {
         id: readProcess
