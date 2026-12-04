@@ -37,7 +37,6 @@ class BackgroundVisualiser : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, enabled, true)
     CONFIG_PROPERTY(bool, immersiveMusic, false)
     CONFIG_PROPERTY(bool, vinylRecord, false)
-    CONFIG_PROPERTY(qreal, centerGap, 0.2)
     CONFIG_PROPERTY(QString, engine, QStringLiteral("auto"))
     CONFIG_PROPERTY(QString, profile, QStringLiteral("double_reversed"))
     CONFIG_PROPERTY(bool, autoHide, true)

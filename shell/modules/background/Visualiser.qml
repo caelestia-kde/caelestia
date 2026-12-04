@@ -55,7 +55,7 @@ Item {
                     anchors.topMargin: Config.bar.position === "top" ? root.barExclusiveZone : Config.border.thickness
                     anchors.bottomMargin: Config.bar.position === "bottom" ? root.barExclusiveZone : Config.border.thickness
                     values: Audio.cava?.values ?? []
-                    sideWidth: Math.max(0, Math.min(0.5, (1 - Config.background.visualiser.centerGap) / 2))
+                    sideWidth: 0.4
                     primaryColor: Qt.alpha(Colours.palette.m3primary, 0.7)
                     secondaryColor: Qt.alpha(Colours.palette.m3inversePrimary, 0.7)
                     rounding: Tokens.rounding.medium

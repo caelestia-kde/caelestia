@@ -37,35 +37,9 @@ PageBase {
         ToggleRow {
             first: true
             text: qsTr("Enabled")
-            subtext: qsTr("Show the sidebar at the edge of the screen")
             reset: ({ node: GlobalConfig.sidebar, setting: "enabled" })
             checked: Config.sidebar.enabled
             onToggled: GlobalConfig.sidebar.enabled = checked
-        }
-
-        ToggleRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-            Layout.fillWidth: true
-            text: qsTr("Show on hover")
-            subtext: qsTr("Reveal when the pointer reaches the screen edge")
-            reset: ({ node: GlobalConfig.sidebar, setting: "showOnHover" })
-            checked: Config.sidebar.showOnHover
-            onToggled: GlobalConfig.sidebar.showOnHover = checked
-        }
-
-        StepperRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-            Layout.fillWidth: true
-            enabled: Config.sidebar.showOnHover
-            opacity: enabled ? 1 : 0.5
-            label: qsTr("Hover threshold")
-            subtext: qsTr("Span of the screen edge that opens the sidebar")
-            reset: ({ node: GlobalConfig.sidebar, setting: "minHoverThreshold" })
-            value: Config.sidebar.minHoverThreshold
-            from: 0
-            to: 1080
-            stepSize: 10
-            onMoved: v => GlobalConfig.sidebar.minHoverThreshold = v
         }
 
         StepperRow {

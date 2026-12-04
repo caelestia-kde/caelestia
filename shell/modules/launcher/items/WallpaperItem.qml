@@ -1,5 +1,4 @@
 import QtQuick
-import QtMultimedia
 import Quickshell
 import Caelestia.Config
 import Caelestia.Models
@@ -15,9 +14,6 @@ Item {
     required property FileSystemEntry modelData
     required property DrawerVisibilities visibilities
 
-    readonly property bool isVideo: Images.isVideo(root.modelData.name)
-    readonly property string previewSource: String(root.modelData.path || "").startsWith("file:") ? String(root.modelData.path) : "file://" + String(root.modelData.path || "")
-
     scale: 0.5
     opacity: 0
     z: PathView.z ?? 0 // qmllint disable missing-property
@@ -31,8 +27,6 @@ Item {
     implicitHeight: image.height + label.height + Tokens.spacing.extraSmall + Tokens.padding.large + Tokens.padding.medium
 
     StateLayer {
-        id: stateLayer
-
         radius: Tokens.rounding.large
         onClicked: {
             Wallpapers.setWallpaper(root.modelData.path);
@@ -73,7 +67,7 @@ Item {
             text: "image"
             color: Colours.tPalette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.builders.extraLarge.scale(2).weight(Font.DemiBold).build()
-            visible: !root.isVideo
+            visible: !Images.isVideo(root.modelData.name)
         }
 
         MaterialIcon {
@@ -81,39 +75,17 @@ Item {
             text: "videocam"
             color: Colours.tPalette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.builders.extraLarge.scale(2).weight(Font.DemiBold).build()
-            visible: root.isVideo && Wallpapers.thumbFor(root.modelData.path) === ""
+            visible: Images.isVideo(root.modelData.name) && Wallpapers.thumbFor(root.modelData.path) === ""
         }
 
         CachingImage {
             anchors.fill: parent
-            path: root.isVideo ? Wallpapers.thumbFor(root.modelData.path) : root.modelData.path
+            path: Images.isVideo(root.modelData.name) ? Wallpapers.thumbFor(root.modelData.path) : root.modelData.path
             smooth: !root.PathView.view.moving
             visible: path !== ""
             sourceSize: {
                 const dpr = (QsWindow.window as QsWindow)?.devicePixelRatio ?? 1;
                 return Qt.size(image.implicitWidth * dpr, image.implicitHeight * dpr);
-            }
-        }
-
-        // The tile only shows the extracted frame; play the video itself while the
-        // pointer is on it so the motion is visible before choosing it.
-        Loader {
-            anchors.fill: parent
-            active: root.isVideo && stateLayer.containsMouse
-
-            sourceComponent: Item {
-                MediaPlayer {
-                    source: root.previewSource
-                    autoPlay: true
-                    loops: MediaPlayer.Infinite
-                    videoOutput: previewOutput
-                }
-                VideoOutput {
-                    id: previewOutput
-
-                    anchors.fill: parent
-                    fillMode: VideoOutput.PreserveAspectCrop
-                }
             }
         }
     }

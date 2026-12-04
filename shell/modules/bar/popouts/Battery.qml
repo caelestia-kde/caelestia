@@ -213,16 +213,13 @@ ColumnLayout {
                             if (!UPower.displayDevice.isLaptopBattery)
                                 return qsTr("No battery detected");
 
-                            if (UPower.onBattery) {
-                                const remaining = Units.formatDurationShort(UPower.displayDevice.timeToEmpty);
-                                return remaining === "" ? qsTr("Calculating remaining battery life...") : qsTr("Time remaining: %1").arg(remaining);
-                            }
+                            if (UPower.onBattery)
+                                return qsTr("~ %1").arg(Units.formatDurationShort(UPower.displayDevice.timeToEmpty, "Calculating..."));
 
                             if (UPower.displayDevice.state === UPowerDeviceState.FullyCharged || UPower.displayDevice.percentage >= 1.0)
                                 return qsTr("Fully charged!");
 
-                            const untilFull = Units.formatDurationShort(UPower.displayDevice.timeToFull);
-                            return untilFull === "" ? qsTr("Calculating time until charged...") : qsTr("Time until charged: %1").arg(untilFull);
+                            return qsTr("~ %1").arg(Units.formatDurationShort(UPower.displayDevice.timeToFull, "Calculating..."));
                         }
                         color: Colours.palette.m3onSurfaceVariant
                         font.pointSize: Tokens.font.body.medium.pointSize * root.fontScale

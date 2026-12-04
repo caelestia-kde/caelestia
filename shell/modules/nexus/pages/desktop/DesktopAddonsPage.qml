@@ -209,20 +209,6 @@ PageBase {
                 }
             }
 
-            SliderRow {
-                Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-                Layout.fillWidth: true
-                visible: root.usesBuiltInVisualizer && !Config.background.disableQuickshellDesktop
-                enabled: root.visualizerAvailable && Config.background.visualiser.enabled
-                opacity: enabled ? 1 : 0.5
-                label: qsTr("Centre gap")
-                subtext: qsTr("Space left between the two halves of the visualiser")
-                valueLabel: qsTr("%1%").arg(Math.round(value * 100))
-                reset: ({ node: GlobalConfig.background.visualiser, setting: "centerGap" })
-                value: Config.background.visualiser.centerGap
-                onMoved: v => GlobalConfig.background.visualiser.centerGap = v
-            }
-
             SelectRow {
                 Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
                 Layout.fillWidth: true

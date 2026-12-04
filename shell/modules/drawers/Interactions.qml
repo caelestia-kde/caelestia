@@ -30,7 +30,6 @@ CustomMouseArea {
     property bool dashboardShortcutActive
     property bool osdShortcutActive
     property bool utilitiesShortcutActive
-    property bool sidebarShortcutActive
     readonly property bool isBarHorizontal: bar.isHorizontal
     // Something in this window that is not this item already has the focus: a panel's text
     // field focuses itself as it opens, and the drawer must not take it back.
@@ -234,9 +233,6 @@ CustomMouseArea {
             if (Config.utilities.showOnHover && !utilitiesShortcutActive)
                 visibilities.utilities = false;
 
-            if (Config.sidebar.showOnHover && !sidebarShortcutActive && !Visibilities.sidebarPinned)
-                visibilities.sidebar = false;
-
             // The pointer left the window, so it cannot be over a dock popout however
             // stale `mouseX`/`mouseY` look: let the timer decide (the bar path does the same).
             if (!popoutHideTimer.running)
@@ -327,19 +323,6 @@ CustomMouseArea {
 
             const showSidebar = bar.position === "right" ? pressed && dragStart.x < Math.max(Config.border.minThickness, panels.leftMargin + panels.sidebar.x + panels.sidebar.width) + Config.sidebar.grabWidth : pressed && dragStart.x > Math.min(screen.width - Config.border.minThickness, panels.leftMargin + panels.sidebar.x) - Config.sidebar.grabWidth;
 
-            // The edge is a hover target too. It only reaches as far down as the
-            // threshold, or to the foot of the notification stack when that stack
-            // sits at the top, so the notifications keep the corner for themselves.
-            if (Config.sidebar.enabled && Config.sidebar.showOnHover && !pressed && !visibilities.sidebarSuspended) {
-                const sidebarTop = panels.topMargin + panels.sidebar.y;
-                const sidebarBottom = sidebarTop + panels.sidebar.height;
-                const notificationsBottom = panels.topMargin + panels.notifications.y + panels.notifications.height;
-                const triggerBottom = Math.min(sidebarBottom, Math.max(sidebarTop + Config.sidebar.minHoverThreshold, panels.notifAtTop ? notificationsBottom + borderThickness : 0));
-
-                if (inRightPanel(panels.sidebar, x, y) && y <= triggerBottom)
-                    visibilities.sidebar = true;
-            }
-
             if (pressed && inRightPanel(panels.sessionWrapper, dragStart.x, dragStart.y) && withinPanelHeight(panels.sessionWrapper, x, y)) {
                 const showThreshold = bar.position === "right" ? Config.session.dragThreshold : -Config.session.dragThreshold;
                 const hideThreshold = bar.position === "right" ? -Config.session.dragThreshold : Config.session.dragThreshold;
@@ -366,18 +349,6 @@ CustomMouseArea {
             } else if (inOsd) {
                 osdShortcutActive = false;
                 root.panels.osd.hovered = true;
-            }
-
-            // Closing follows the pointer the same way, unless the sidebar was
-            // opened by its shortcut and the pointer has not reached it yet.
-            if (Config.sidebar.enabled && Config.sidebar.showOnHover && !pressed && !Visibilities.sidebarPinned) {
-                const inSidebar = inRightPanel(panels.sidebar, x, y);
-                const inSidebarArea = inSidebar || inRightPanel(panels.sessionWrapper, x, y) || inRightPanel(panels.utilities, x, y);
-
-                if (inSidebar)
-                    sidebarShortcutActive = false;
-                else if (!sidebarShortcutActive && !inSidebarArea)
-                    visibilities.sidebar = false;
             }
 
             if (pressed && outOfSidebar && inRightPanel(panels.sessionWrapper, dragStart.x, dragStart.y) && withinPanelHeight(panels.sessionWrapper, x, y)) {
@@ -539,7 +510,6 @@ CustomMouseArea {
                 root.dashboardShortcutActive = false;
                 root.osdShortcutActive = false;
                 root.utilitiesShortcutActive = false;
-                root.sidebarShortcutActive = false;
 
                 const inDashboardArea = root.inTopPanel(root.panels.dashboard, root.mouseX, root.mouseY, Config.dashboard.hoverThickness, Config.dashboard.hoverWidth);
                 const inOsdArea = root.inRightPanel(root.panels.osdWrapper, root.mouseX, root.mouseY, Config.osd.hoverThickness, Config.osd.hoverWidth);
@@ -582,15 +552,6 @@ CustomMouseArea {
                 }
             } else {
                 root.utilitiesShortcutActive = false;
-            }
-        }
-        function onSidebarChanged() {
-            if (root.visibilities.sidebar) {
-                const inSidebarArea = root.inRightPanel(root.panels.sidebar, root.mouseX, root.mouseY) || root.inRightPanel(root.panels.sessionWrapper, root.mouseX, root.mouseY) || root.inRightPanel(root.panels.utilities, root.mouseX, root.mouseY);
-                if (!inSidebarArea)
-                    root.sidebarShortcutActive = true;
-            } else {
-                root.sidebarShortcutActive = false;
             }
         }
 
