@@ -374,6 +374,7 @@ QtObject {
         },
         {
             label: qsTr("All apps"),
+            description: qsTr("Browse installed apps, set favorites and hidden"),
             section: qsTr("Apps"),
             pageIdx: 6,
             subPage: "apps"
@@ -451,18 +452,21 @@ QtObject {
         },
         {
             label: qsTr("Sounds"),
+            description: qsTr("Notification and feedback sounds"),
             section: qsTr("Audio"),
             pageIdx: 4,
             subPage: "audio"
         },
         {
             label: qsTr("Muted notification apps"),
+            description: qsTr("Applications that send nothing, or send without a sound"),
             section: qsTr("Audio"),
             pageIdx: 4,
             subPage: "audio"
         },
         {
             label: qsTr("Add an application"),
+            description: qsTr("Pick it from the applications installed here"),
             section: qsTr("Startup Applications"),
             pageIdx: 7,
             subPage: "startup"
@@ -537,7 +541,6 @@ QtObject {
         },
         {
             label: qsTr("Show icon"),
-            description: qsTr("Add a seconds line to the clock"),
             section: qsTr("Clock"),
             pageIdx: 2,
             subPage: "barClock"
@@ -760,12 +763,14 @@ QtObject {
         },
         {
             label: qsTr("Add Media Folder"),
+            description: qsTr("Select a folder containing images, GIFs, or videos"),
             section: qsTr("Greeter"),
             pageIdx: 2,
             subPage: "barGreeter"
         },
         {
             label: qsTr("Add Media File"),
+            description: qsTr("Select specific image, GIF, or video file to include"),
             section: qsTr("Greeter"),
             pageIdx: 2,
             subPage: "barGreeter"
@@ -1000,7 +1005,6 @@ QtObject {
         },
         {
             label: qsTr("Compact"),
-            description: qsTr("Show the tray menu popout when hovering"),
             section: qsTr("Tray"),
             pageIdx: 2,
             subPage: "barTray"
@@ -1020,6 +1024,7 @@ QtObject {
         },
         {
             label: qsTr("Turn on update checking"),
+            description: qsTr("Periodic checks and the indicator are off"),
             section: qsTr("Updates"),
             pageIdx: 2,
             subPage: "barUpdates"
@@ -1033,6 +1038,7 @@ QtObject {
         },
         {
             label: qsTr("Location"),
+            description: qsTr("Set the weather location"),
             section: qsTr("Weather"),
             pageIdx: 2,
             subPage: "barWeather"
@@ -1058,7 +1064,6 @@ QtObject {
         },
         {
             label: qsTr("Occupied background"),
-            description: qsTr("Draw each workspace as a material shape or as its number"),
             section: qsTr("Workspaces"),
             pageIdx: 2,
             subPage: "barWorkspaces"
@@ -1144,7 +1149,6 @@ QtObject {
         },
         {
             label: qsTr("Enabled"),
-            description: qsTr("Reveal when the cursor reaches the screen edge"),
             section: qsTr("Dashboard"),
             pageIdx: 2,
             subPage: "dashboard"
@@ -1202,7 +1206,6 @@ QtObject {
         },
         {
             label: qsTr("Terminal"),
-            description: qsTr("Apply system theme colors to the media GIF"),
             section: qsTr("Dashboard"),
             pageIdx: 2,
             subPage: "dashboard"
@@ -1448,7 +1451,6 @@ QtObject {
         },
         {
             label: qsTr("Resolution & refresh rate"),
-            description: qsTr("How large everything is drawn"),
             section: qsTr("Displays"),
             pageIdx: 4,
             subPage: "displays"
@@ -1476,12 +1478,14 @@ QtObject {
         },
         {
             label: qsTr("Mouse & touchpad"),
+            description: qsTr("Speed, tap to click, natural scrolling"),
             section: qsTr("Displays"),
             pageIdx: 4,
             subPage: "displays"
         },
         {
             label: qsTr("Keyboard"),
+            description: qsTr("Repeat rate, layouts, advanced settings"),
             section: qsTr("Displays"),
             pageIdx: 4,
             subPage: "displays"
@@ -1753,6 +1757,7 @@ QtObject {
         },
         {
             label: qsTr("Target windows"),
+            description: qsTr("Add or remove auto-enable targets"),
             section: qsTr("Game Mode"),
             pageIdx: 5,
             subPage: "gameMode"
@@ -1993,7 +1998,6 @@ QtObject {
         },
         {
             label: qsTr("Enabled"),
-            description: qsTr("Classic: the session buttons under the search field. Modern: your profile picture on top of the launcher, with the session menu in the top right corner"),
             section: qsTr("Launcher"),
             pageIdx: 2,
             subPage: "launcher"
@@ -2013,7 +2017,7 @@ QtObject {
         },
         {
             label: qsTr("Reset custom avatar"),
-            description: qsTr("Use the Caelestia logo or a custom image instead of your distribution's logo"),
+            description: qsTr("Go back to your profile picture"),
             section: qsTr("Launcher"),
             pageIdx: 2,
             subPage: "launcher"
@@ -2093,7 +2097,6 @@ QtObject {
         },
         {
             label: qsTr("Max wallpapers"),
-            description: qsTr("Distance in from the screen edge that opens the launcher"),
             section: qsTr("Launcher"),
             pageIdx: 2,
             subPage: "launcher"
@@ -2179,24 +2182,28 @@ QtObject {
         },
         {
             label: qsTr("Wallhaven"),
+            description: qsTr("Download wallpapers from Wallhaven"),
             section: qsTr("Library & Components"),
             pageIdx: 0,
             subPage: "libraryAndCommunity"
         },
         {
             label: qsTr("Online Wallpapers"),
+            description: qsTr("Browse and download community wallpapers"),
             section: qsTr("Library & Components"),
             pageIdx: 0,
             subPage: "libraryAndCommunity"
         },
         {
             label: qsTr("Tags & Filters"),
+            description: qsTr("Organize library with custom tags"),
             section: qsTr("Library & Components"),
             pageIdx: 0,
             subPage: "libraryAndCommunity"
         },
         {
             label: qsTr("Open skwd-wall"),
+            description: qsTr("Launch the main wallpaper picker interface"),
             section: qsTr("Library & Components"),
             pageIdx: 0,
             subPage: "libraryAndCommunity"
@@ -2476,18 +2483,21 @@ QtObject {
         },
         {
             label: qsTr("Notification Behaviour"),
+            description: qsTr("Position, timeout, and display behavior"),
             section: qsTr("Notifications"),
             pageIdx: 4,
             subPage: "notifications"
         },
         {
             label: qsTr("System toasts"),
+            description: qsTr("Fullscreen behavior, appearance, and sound"),
             section: qsTr("Notifications"),
             pageIdx: 4,
             subPage: "notifications"
         },
         {
             label: qsTr("System toast events"),
+            description: qsTr("Choose which system changes show a toast"),
             section: qsTr("Notifications"),
             pageIdx: 4,
             subPage: "notifications"
@@ -2584,7 +2594,6 @@ QtObject {
         },
         {
             label: qsTr("Enable overview"),
-            description: qsTr("Open overview by hovering a corner instead of dragging"),
             section: qsTr("Overview"),
             pageIdx: 2,
             subPage: "overview"
@@ -2717,7 +2726,6 @@ QtObject {
         },
         {
             label: qsTr("Enable Quick Share"),
-            description: qsTr("Advertise this machine so nearby devices can send to it"),
             section: qsTr("Quick Share"),
             pageIdx: 5,
             subPage: "quickShare"
@@ -2801,7 +2809,7 @@ QtObject {
         },
         {
             label: qsTr("Discord Rich Presence"),
-            description: qsTr("Number of bars in the audio visualisers"),
+            description: qsTr("Broadcast your status to Vesktop"),
             section: qsTr("System Services"),
             pageIdx: 7,
             subPage: "services"
@@ -2846,6 +2854,7 @@ QtObject {
         },
         {
             label: qsTr("System accessibility"),
+            description: qsTr("Screen reader, sticky keys, bounce keys"),
             section: qsTr("System Services"),
             pageIdx: 7,
             subPage: "services"
@@ -3037,72 +3046,84 @@ QtObject {
         },
         {
             label: qsTr("Workspaces"),
+            description: qsTr("Indicators, window icons"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("App menu"),
+            description: qsTr("Icon, title, popout"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("Greeter"),
+            description: qsTr("Greeting display, popout"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("Tray"),
+            description: qsTr("System tray icons"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("Status icons"),
+            description: qsTr("Visible indicators"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("Clock"),
+            description: qsTr("Date, icon, background"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("Dock"),
+            description: qsTr("Positioning, recoloring"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("GitHub"),
+            description: qsTr("Contributions, token setup"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("Now playing"),
+            description: qsTr("Media widget, visualiser, volume"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("Weather"),
+            description: qsTr("Widget units"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("Performance"),
+            description: qsTr("Widget pill"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
         },
         {
             label: qsTr("Updates"),
+            description: qsTr("Indicator visibility, automatic checks"),
             section: qsTr("Elements & Modules"),
             pageIdx: 2,
             subPage: "taskbarElements"
@@ -3193,18 +3214,21 @@ QtObject {
         },
         {
             label: qsTr("Per-element scaling offsets"),
+            description: qsTr("Customize scale and font for each popout type"),
             section: qsTr("Taskbar"),
             pageIdx: 2,
             subPage: "taskbar"
         },
         {
             label: qsTr("Toggle & Rearrange"),
+            description: qsTr("Add, remove or reorder components"),
             section: qsTr("Taskbar"),
             pageIdx: 2,
             subPage: "taskbar"
         },
         {
             label: qsTr("Elements & Modules"),
+            description: qsTr("Workspaces, tray, status icons, clock, dock and more"),
             section: qsTr("Taskbar"),
             pageIdx: 2,
             subPage: "taskbar"
@@ -3357,6 +3381,7 @@ QtObject {
         },
         {
             label: qsTr("Notification sounds"),
+            description: qsTr("Volume and sound selector"),
             section: qsTr("System toasts"),
             pageIdx: 4,
             subPage: "toastPreferences"
@@ -3382,7 +3407,6 @@ QtObject {
         },
         {
             label: qsTr("Enabled"),
-            description: qsTr("Reveal when the cursor reaches the screen edge"),
             section: qsTr("Quick toggle panel"),
             pageIdx: 2,
             subPage: "utilitiesPanel"
@@ -3473,18 +3497,21 @@ QtObject {
         },
         {
             label: qsTr("General Settings"),
+            description: qsTr("Configure wallpaper engine and display options"),
             section: qsTr("Wallpaper Settings"),
             pageIdx: 0,
             subPage: "wallpaperSettings"
         },
         {
             label: qsTr("Wallpaper Mixer"),
+            description: qsTr("Blend and layer multiple wallpapers"),
             section: qsTr("Wallpaper Settings"),
             pageIdx: 0,
             subPage: "wallpaperSettings"
         },
         {
             label: qsTr("Shaders & Effects"),
+            description: qsTr("Post-processing, blur, and visual filters"),
             section: qsTr("Wallpaper Settings"),
             pageIdx: 0,
             subPage: "wallpaperSettings"
@@ -3519,6 +3546,7 @@ QtObject {
         },
         {
             label: qsTr("Reset per-screen wallpapers"),
+            description: qsTr("Use the shared wallpaper on every monitor again"),
             section: qsTr("Wallpaper Settings"),
             pageIdx: 0,
             subPage: "wallpaperSettings"
@@ -3573,12 +3601,14 @@ QtObject {
         },
         {
             label: qsTr("Playlists & Slideshows"),
+            description: qsTr("Manage wallpaper playlists and transition intervals"),
             section: qsTr("Wallpaper Settings"),
             pageIdx: 0,
             subPage: "wallpaperSettings"
         },
         {
             label: qsTr("Schedule & Timers"),
+            description: qsTr("Time-based wallpaper rules and schedules"),
             section: qsTr("Wallpaper Settings"),
             pageIdx: 0,
             subPage: "wallpaperSettings"
