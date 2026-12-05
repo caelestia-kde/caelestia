@@ -133,6 +133,17 @@ QtObject {
             }
 
             Page {
+                key: "performance"
+                label: qsTr("Performance")
+                icon: "speed"
+                section: qsTr("Theme")
+                status: PerformancePresets.hasSnapshot ? qsTr("Preset active — restore available") : qsTr("Visual presets")
+                description: qsTr("Quality and performance presets for transparency, blur, animations and the compositor's effects")
+                keywords: ["performance", "preset", "graphics", "quality", "blur", "transparency", "animations", "fps"]
+                component: Component { PerformancePage {} }
+            }
+
+            Page {
                 key: "nexusSettings"
                 label: qsTr("Nexus settings")
                 icon: "tune"
