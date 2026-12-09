@@ -79,6 +79,22 @@ Item {
 
     Connections {
         function onBrightnessChanged(): void {
+            if (root.shown && root.activeType === "brightness") {
+                const val = root.monitor?.effectiveBrightness ?? 0;
+                root.activeValue = val;
+                root.activeIcon = Osd.OsdFunctions.getIcon("brightness", val, false);
+            }
+        }
+
+        function onDimmingChanged(): void {
+            if (root.shown && root.activeType === "brightness") {
+                const val = root.monitor?.effectiveBrightness ?? 0;
+                root.activeValue = val;
+                root.activeIcon = Osd.OsdFunctions.getIcon("brightness", val, false);
+            }
+        }
+
+        function onOsdRequested(): void {
             root.trigger("brightness", root.monitor?.effectiveBrightness ?? 0, false);
         }
 

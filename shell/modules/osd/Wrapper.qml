@@ -37,6 +37,7 @@ Item {
         root.brightness = root.monitor?.effectiveBrightness ?? 0;
     }
 
+    onMonitorChanged: refreshBrightness()
     Component.onCompleted: {
         volume = Audio.volume;
         muted = Audio.muted;
@@ -76,12 +77,17 @@ Item {
     }
     Connections {
         function onBrightnessChanged(): void {
-            root.show();
             root.refreshBrightness();
         }
 
         function onDimmingChanged(): void {
             root.refreshBrightness();
+        }
+
+        function onOsdRequested(): void {
+            root.refreshBrightness();
+            if (Config.osd.enableBrightness)
+                root.show();
         }
 
         target: root.monitor
