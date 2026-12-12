@@ -554,6 +554,13 @@ QtObject {
             subPage: "barDock"
         },
         {
+            label: qsTr("Maximum magnification"),
+            description: qsTr("Peak scale multiplier for hovered dock icons"),
+            section: qsTr("Dock"),
+            pageIdx: 2,
+            subPage: "barDock"
+        },
+        {
             label: qsTr("Recolor icons"),
             description: qsTr("Recolor application icons using the system theme"),
             section: qsTr("Dock"),

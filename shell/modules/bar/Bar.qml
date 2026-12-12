@@ -413,8 +413,6 @@ Item {
 
     Component.onDestruction: TrayDrag.unregister(root)
 
-    clip: true
-
     Timer {
         id: closeTrayTimer
 

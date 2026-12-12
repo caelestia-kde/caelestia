@@ -27,9 +27,8 @@ Item {
     property real padding: Tokens.padding.medium
 
     readonly property real configuredItemSize: Math.max(16, Math.min(bar.thickness, Config.bar.dock.iconSize))
-    readonly property real iconRatio: Config.bar.dock.magnification ? Math.min(0.75, 1 / Math.max(1, Config.bar.dock.maxMagnification)) : 0.85
     // Rounded down to an even number: crisp on pixel boundaries and still inside the tile.
-    readonly property real iconSize: Math.floor(configuredItemSize * iconRatio / 2) * 2
+    readonly property real iconSize: Math.floor(configuredItemSize * 0.85 / 2) * 2
     // The launcher tile is drawn as the list header, so it takes a slot of its own:
     // the container has to ask for room for it and the pointer maths has to skip it.
     readonly property bool launcherShown: Config.bar.dock.showLauncher
@@ -298,72 +297,85 @@ Item {
                 }
             }
 
-            ListView {
-                id: listView
+            Item {
+                id: listClip
 
-                anchors.centerIn: parent
-                width: bar.isHorizontal ? (container.width - padding * 2) : container.itemSize
-                height: bar.isHorizontal ? container.itemSize : (container.height - padding * 2)
-                orientation: bar.isHorizontal ? ListView.Horizontal : ListView.Vertical
-                spacing: root.spacing
-                interactive: bar.isHorizontal ? contentWidth > width + 1 : contentHeight > height + 1
-                clip: true
+                readonly property real crossMargin: Math.ceil(container.itemSize * Math.max(1, Config.bar.dock.maxMagnification))
 
-                onContentWidthChanged: root.clampScroll()
-                onWidthChanged: root.clampScroll()
-                onContentHeightChanged: root.clampScroll()
-                onHeightChanged: root.clampScroll()
+                x: bar.isHorizontal ? root.padding : (Config.bar.position === "left" ? 0 : container.width - width)
+                y: bar.isHorizontal ? (Config.bar.position === "top" ? 0 : container.height - height) : root.padding
+                width: bar.isHorizontal ? (container.width - root.padding * 2) : (container.width + crossMargin)
+                height: bar.isHorizontal ? (container.height + crossMargin) : (container.height - root.padding * 2)
+                clip: listView.interactive
 
-                add: Transition {
-                    Anim { property: "scale"; from: 0.9; to: 1; type: Anim.FastSpatial }
+                ListView {
+                    id: listView
+
+                    x: bar.isHorizontal ? 0 : (Config.bar.position === "left" ? Math.round((container.width - container.itemSize) / 2) : listClip.width - container.width + Math.round((container.width - container.itemSize) / 2))
+                    y: bar.isHorizontal ? (Config.bar.position === "top" ? Math.round((container.height - container.itemSize) / 2) : listClip.height - container.height + Math.round((container.height - container.itemSize) / 2)) : 0
+                    width: bar.isHorizontal ? listClip.width : container.itemSize
+                    height: bar.isHorizontal ? container.itemSize : listClip.height
+                    orientation: bar.isHorizontal ? ListView.Horizontal : ListView.Vertical
+                    spacing: root.spacing
+                    interactive: bar.isHorizontal ? contentWidth > width + 1 : contentHeight > height + 1
+                    clip: false
+
+                    onContentWidthChanged: root.clampScroll()
+                    onWidthChanged: root.clampScroll()
+                    onContentHeightChanged: root.clampScroll()
+                    onHeightChanged: root.clampScroll()
+
+                    add: Transition {
+                        Anim { property: "scale"; from: 0.9; to: 1; type: Anim.FastSpatial }
+                    }
+                    remove: Transition {
+                        Anim { property: "scale"; from: 1; to: 0.9; type: Anim.FastEffects }
+                    }
+
+                    move: Transition {
+                        Anim { properties: "x,y"; type: Anim.FastSpatial }
+                    }
+                    moveDisplaced: Transition {
+                        Anim { properties: "x,y"; type: Anim.FastSpatial }
+                    }
+
+                    // Kept mounted and collapsed: the list does not always rebuild a header
+                    // that comes back from null, and a header of width 0 costs nothing.
+                    header: launcherTile
+
+                    model: DelegateModel {
+                        id: visualModel
+
+                        model: DockManager.dock(root.screenName, "bar").model
+                        delegate: dockDelegate
+                    }
                 }
-                remove: Transition {
-                    Anim { property: "scale"; from: 1; to: 0.9; type: Anim.FastEffects }
+
+                StyledScrollBar {
+                    flickable: listView
+                    orientation: Qt.Horizontal
+                    size: listView.visibleArea.widthRatio
+                    position: listView.visibleArea.xPosition
+                    shouldBeActive: dockHover.hovered || listView.moving || scrollAnim.running
+                    anchors.left: listView.left
+                    anchors.right: listView.right
+                    anchors.bottom: listView.bottom
+                    anchors.bottomMargin: -root.padding + 2
+                    visible: bar.isHorizontal && listView.contentWidth > listView.width + 1
                 }
 
-                move: Transition {
-                    Anim { properties: "x,y"; type: Anim.FastSpatial }
+                StyledScrollBar {
+                    flickable: listView
+                    orientation: Qt.Vertical
+                    size: listView.visibleArea.heightRatio
+                    position: listView.visibleArea.yPosition
+                    shouldBeActive: dockHover.hovered || listView.moving || scrollAnim.running
+                    anchors.top: listView.top
+                    anchors.bottom: listView.bottom
+                    anchors.right: listView.right
+                    anchors.rightMargin: -root.padding + 2
+                    visible: !bar.isHorizontal && listView.contentHeight > listView.height + 1
                 }
-                moveDisplaced: Transition {
-                    Anim { properties: "x,y"; type: Anim.FastSpatial }
-                }
-
-                // Kept mounted and collapsed: the list does not always rebuild a header
-                // that comes back from null, and a header of width 0 costs nothing.
-                header: launcherTile
-
-                model: DelegateModel {
-                    id: visualModel
-
-                    model: DockManager.dock(root.screenName, "bar").model
-                    delegate: dockDelegate
-                }
-            }
-
-            StyledScrollBar {
-                flickable: listView
-                orientation: Qt.Horizontal
-                size: listView.visibleArea.widthRatio
-                position: listView.visibleArea.xPosition
-                shouldBeActive: dockHover.hovered || listView.moving || scrollAnim.running
-                anchors.left: listView.left
-                anchors.right: listView.right
-                anchors.bottom: listView.bottom
-                anchors.bottomMargin: -root.padding + 2
-                visible: bar.isHorizontal && listView.contentWidth > listView.width + 1
-            }
-
-            StyledScrollBar {
-                flickable: listView
-                orientation: Qt.Vertical
-                size: listView.visibleArea.heightRatio
-                position: listView.visibleArea.yPosition
-                shouldBeActive: dockHover.hovered || listView.moving || scrollAnim.running
-                anchors.top: listView.top
-                anchors.bottom: listView.bottom
-                anchors.right: listView.right
-                anchors.rightMargin: -root.padding + 2
-                visible: !bar.isHorizontal && listView.contentHeight > listView.height + 1
             }
         }
 
@@ -411,7 +423,6 @@ Item {
                 itemSize: container.itemSize
                 iconSize: root.iconSize
                 maxMagnification: Config.bar.dock.magnification ? (Config.bar.dock.maxMagnification ?? 1.0) : 1.0
-                fixedTile: true
                 recolourIcons: Config.bar.dock.recolourIcons
                 showBadges: Config.bar.dock.showBadges
                 launchingStyle: Config.bar.dock.launchingStyle ?? "circle"
@@ -429,6 +440,10 @@ Item {
                     if (!dockHover.hovered)
                         return false;
                     const p = root.mapToItem(container, dockHover.point.position.x, dockHover.point.position.y);
+                    const crossPos = bar.isHorizontal ? p.y : p.x;
+                    const crossMax = bar.isHorizontal ? container.height : container.width;
+                    if (crossPos < 0 || crossPos > crossMax)
+                        return false;
                     const cursorPos = bar.isHorizontal ? p.x : p.y;
                     const origin = itemDelegate.mapToItem(container, 0, 0);
                     const itemStart = bar.isHorizontal ? origin.x : origin.y;
@@ -442,6 +457,10 @@ Item {
                     if (!Config.bar.dock.magnification || !dockHover.hovered)
                         return 1.0;
                     const p = root.mapToItem(container, dockHover.point.position.x, dockHover.point.position.y);
+                    const crossPos = bar.isHorizontal ? p.y : p.x;
+                    const crossMax = bar.isHorizontal ? container.height : container.width;
+                    if (crossPos < 0 || crossPos > crossMax)
+                        return 1.0;
                     const cursorPos = bar.isHorizontal ? p.x : p.y;
                     const origin = itemDelegate.mapToItem(container, 0, 0);
                     const itemStart = bar.isHorizontal ? origin.x : origin.y;

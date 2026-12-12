@@ -85,7 +85,7 @@ Item {
         (content.item as Bar)?.handleWheel(y, angleDelta);
     }
 
-    clip: true
+    clip: root.isHorizontal ? root.height < root.contentWidth : root.width < root.contentWidth
     visible: isHorizontal ? height > Config.border.thickness : width > Config.border.thickness
     implicitWidth: isHorizontal ? 0 : (fullscreen ? 0 : Config.border.thickness)
     implicitHeight: isHorizontal ? (fullscreen ? 0 : Config.border.thickness) : 0

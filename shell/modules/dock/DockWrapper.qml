@@ -195,9 +195,9 @@ Item {
 
     width: clampedWidth
     height: clampedHeight
-    // The island is sized for the dock, so anything outside it belongs to the drawer, not
-    // to the icons that are collapsing with it.
-    clip: true
+    // The island is sized for the dock, so clip while collapsing/expanding without
+    // cutting off icons magnifying out of the open panel.
+    clip: root.isHorizontal ? root.height < root.contentThickness : root.width < root.contentThickness
     visible: !visibilities.overview && (isHorizontal ? height > Math.max(Config.border.thickness, Config.border.minThickness) : width > Math.max(Config.border.thickness, Config.border.minThickness))
     implicitWidth: isHorizontal ? 0 : (fullscreen ? 0 : Config.border.thickness)
     implicitHeight: isHorizontal ? (fullscreen ? 0 : Config.border.thickness) : 0
@@ -418,88 +418,98 @@ Item {
                     }
                 }
 
-                ListView {
-                    id: listView
+                Item {
+                    id: listClip
 
-                    anchors {
-                        left: (root.isHorizontal && launcherButton.visible) ? launcherButton.right : parent.left
-                        leftMargin: (root.isHorizontal && launcherButton.visible) ? root.spacing : 0
-                        top: (!root.isHorizontal && launcherButton.visible) ? launcherButton.bottom : parent.top
-                        topMargin: (!root.isHorizontal && launcherButton.visible) ? root.spacing : 0
-                        right: parent.right
-                        bottom: parent.bottom
-                    }
-                    orientation: root.isHorizontal ? ListView.Horizontal : ListView.Vertical
-                    spacing: root.spacing
-                    interactive: root.isHorizontal ? contentWidth > width + 1 : contentHeight > height + 1
-                    clip: false
+                    readonly property real crossMargin: Math.ceil(root.itemSize * Math.max(1, Config.dockPanel.maxMagnification))
+                    readonly property real mainX: (root.isHorizontal && launcherButton.visible) ? (launcherButton.width + root.spacing) : 0
+                    readonly property real mainY: (!root.isHorizontal && launcherButton.visible) ? (launcherButton.height + root.spacing) : 0
 
-                    onContentWidthChanged: root.clampScroll()
-                    onWidthChanged: root.clampScroll()
-                    onContentHeightChanged: root.clampScroll()
-                    onHeightChanged: root.clampScroll()
+                    x: root.isHorizontal ? mainX : (root.position === "left" ? 0 : -crossMargin)
+                    y: root.isHorizontal ? (root.position === "top" ? 0 : -crossMargin) : mainY
+                    width: root.isHorizontal ? (parent.width - mainX) : (parent.width + crossMargin)
+                    height: root.isHorizontal ? (parent.height + crossMargin) : (parent.height - mainY)
+                    clip: listView.interactive
 
-                    add: Transition {
-                        Anim {
-                            property: "scale"
-                            from: 0.9
-                            to: 1
-                            type: Anim.FastSpatial
+                    ListView {
+                        id: listView
+
+                        x: root.isHorizontal ? 0 : (root.position === "left" ? 0 : listClip.crossMargin)
+                        y: root.isHorizontal ? (root.position === "top" ? 0 : listClip.crossMargin) : 0
+                        width: root.isHorizontal ? listClip.width : innerArea.width
+                        height: root.isHorizontal ? innerArea.height : listClip.height
+                        orientation: root.isHorizontal ? ListView.Horizontal : ListView.Vertical
+                        spacing: root.spacing
+                        interactive: root.isHorizontal ? contentWidth > width + 1 : contentHeight > height + 1
+                        clip: false
+
+                        onContentWidthChanged: root.clampScroll()
+                        onWidthChanged: root.clampScroll()
+                        onContentHeightChanged: root.clampScroll()
+                        onHeightChanged: root.clampScroll()
+
+                        add: Transition {
+                            Anim {
+                                property: "scale"
+                                from: 0.9
+                                to: 1
+                                type: Anim.FastSpatial
+                            }
+                        }
+                        remove: Transition {
+                            Anim {
+                                property: "scale"
+                                from: 1
+                                to: 0.9
+                                type: Anim.FastEffects
+                            }
+                        }
+                        move: Transition {
+                            Anim {
+                                properties: "x,y"
+                                type: Anim.FastSpatial
+                            }
+                        }
+                        moveDisplaced: Transition {
+                            Anim {
+                                properties: "x,y"
+                                type: Anim.FastSpatial
+                            }
+                        }
+
+                        model: DelegateModel {
+                            id: visualModel
+
+                            model: DockManager.dock(root.screen.name, "dockPanel").model
+                            delegate: dockDelegate
                         }
                     }
-                    remove: Transition {
-                        Anim {
-                            property: "scale"
-                            from: 1
-                            to: 0.9
-                            type: Anim.FastEffects
-                        }
-                    }
-                    move: Transition {
-                        Anim {
-                            properties: "x,y"
-                            type: Anim.FastSpatial
-                        }
-                    }
-                    moveDisplaced: Transition {
-                        Anim {
-                            properties: "x,y"
-                            type: Anim.FastSpatial
-                        }
+
+                    StyledScrollBar {
+                        flickable: listView
+                        orientation: Qt.Horizontal
+                        size: listView.visibleArea.widthRatio
+                        position: listView.visibleArea.xPosition
+                        shouldBeActive: dockHoverTracker.hovered || listView.moving || scrollAnim.running
+                        anchors.left: listView.left
+                        anchors.right: listView.right
+                        anchors.bottom: listView.bottom
+                        anchors.bottomMargin: -2
+                        visible: root.isHorizontal && listView.contentWidth > listView.width + 1
                     }
 
-                    model: DelegateModel {
-                        id: visualModel
-
-                        model: DockManager.dock(root.screen.name, "dockPanel").model
-                        delegate: dockDelegate
+                    StyledScrollBar {
+                        flickable: listView
+                        orientation: Qt.Vertical
+                        size: listView.visibleArea.heightRatio
+                        position: listView.visibleArea.yPosition
+                        shouldBeActive: dockHoverTracker.hovered || listView.moving || scrollAnim.running
+                        anchors.top: listView.top
+                        anchors.bottom: listView.bottom
+                        anchors.right: listView.right
+                        anchors.rightMargin: -2
+                        visible: !root.isHorizontal && listView.contentHeight > listView.height + 1
                     }
-                }
-
-                StyledScrollBar {
-                    flickable: listView
-                    orientation: Qt.Horizontal
-                    size: listView.visibleArea.widthRatio
-                    position: listView.visibleArea.xPosition
-                    shouldBeActive: dockHoverTracker.hovered || listView.moving || scrollAnim.running
-                    anchors.left: listView.left
-                    anchors.right: listView.right
-                    anchors.bottom: listView.bottom
-                    anchors.bottomMargin: -2
-                    visible: root.isHorizontal && listView.contentWidth > listView.width + 1
-                }
-
-                StyledScrollBar {
-                    flickable: listView
-                    orientation: Qt.Vertical
-                    size: listView.visibleArea.heightRatio
-                    position: listView.visibleArea.yPosition
-                    shouldBeActive: dockHoverTracker.hovered || listView.moving || scrollAnim.running
-                    anchors.top: listView.top
-                    anchors.bottom: listView.bottom
-                    anchors.right: listView.right
-                    anchors.rightMargin: -2
-                    visible: !root.isHorizontal && listView.contentHeight > listView.height + 1
                 }
             }
         }

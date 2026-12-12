@@ -76,6 +76,20 @@ PageBase {
                 onToggled: GlobalConfig.bar.dock.magnification = checked
             }
 
+            StepperRow {
+                Layout.fillWidth: true
+                label: qsTr("Maximum magnification")
+                subtext: qsTr("Peak scale multiplier for hovered dock icons")
+                reset: ({ node: GlobalConfig.bar.dock, setting: "maxMagnification" })
+                value: Config.bar.dock.maxMagnification
+                from: 1.1
+                to: 1.8
+                stepSize: 0.05
+                enabled: Config.bar.dock.magnification
+                opacity: enabled ? 1.0 : 0.5
+                onMoved: v => GlobalConfig.bar.dock.maxMagnification = v
+            }
+
             ToggleRow {
                 Layout.fillWidth: true
                 text: qsTr("Recolor icons")

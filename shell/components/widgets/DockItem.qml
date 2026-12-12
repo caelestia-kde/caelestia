@@ -34,10 +34,6 @@ Item {
     property bool isHorizontal: root.position === "top" || root.position === "bottom"
     property real magnificationScale: 1.0
     property real maxMagnification: 1.0
-    // The bar's dock has no room to grow into: its tiles keep their size and only the
-    // icon grows inside them. Growing the tiles would also push the neighbours along
-    // under the pointer, which changes the hovered tile and makes the row flicker.
-    property bool fixedTile: false
     property bool isHovered: false
     property string sourcePanel: "dockPanel"
     property var popouts: null
@@ -87,7 +83,7 @@ Item {
         : root.itemSize
     readonly property real baseHeight: root.itemSize
     property real currentScale: root.magnificationScale
-    readonly property real tileScale: root.fixedTile ? 1.0 : root.currentScale
+    readonly property real tileScale: root.currentScale
 
     signal activateRequested()
 
