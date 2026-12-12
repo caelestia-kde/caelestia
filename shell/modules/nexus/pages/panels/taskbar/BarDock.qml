@@ -154,6 +154,11 @@ PageBase {
                 checked: Config.bar.dock.previewOnDesktop
                 onToggled: GlobalConfig.bar.dock.previewOnDesktop = checked
             }
-            }
+        }
+
+        DockLabelsSection {
+            config: Config.bar.dock
+            globalConfig: GlobalConfig.bar.dock
+        }
     }
 }

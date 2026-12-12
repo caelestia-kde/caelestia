@@ -54,4 +54,22 @@ Singleton {
             text: qsTr("No grouping")
         }
     ]
+
+    readonly property list<MenuItem> labelModeItems: [
+        MenuItem {
+            property string value: "none"
+
+            text: qsTr("None")
+        },
+        MenuItem {
+            property string value: "name"
+
+            text: qsTr("Application name")
+        },
+        MenuItem {
+            property string value: "title"
+
+            text: qsTr("Window title")
+        }
+    ]
 }

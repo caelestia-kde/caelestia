@@ -46,12 +46,12 @@ Item {
     property string launchingStyle: Config.dockPanel.launchingStyle ?? "circle"
     readonly property bool isLaunching: root.tile?.isLaunching ?? false
 
-    property string labelMode: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelMode : "none"
+    property string labelMode: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelMode : Config.bar.dock.labelMode
     readonly property bool previewOnHover: root.sourcePanel === "dockPanel" ? Config.dockPanel.previewOnHover : Config.bar.dock.previewOnHover
-    property bool fixedLabelWidth: root.sourcePanel === "dockPanel" ? Config.dockPanel.fixedLabelWidth : false
-    property int labelWidth: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelWidth : 0
-    property int maxLabelWidth: root.sourcePanel === "dockPanel" ? Config.dockPanel.maxLabelWidth : 0
-    property int labelSize: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelSize : 12
+    property bool fixedLabelWidth: root.sourcePanel === "dockPanel" ? Config.dockPanel.fixedLabelWidth : Config.bar.dock.fixedLabelWidth
+    property int labelWidth: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelWidth : Config.bar.dock.labelWidth
+    property int maxLabelWidth: root.sourcePanel === "dockPanel" ? Config.dockPanel.maxLabelWidth : Config.bar.dock.maxLabelWidth
+    property int labelSize: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelSize : Config.bar.dock.labelSize
 
     readonly property string labelText: {
         if (!root.tile || root.labelMode === "none")

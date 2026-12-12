@@ -610,6 +610,41 @@ QtObject {
             subPage: "barDock"
         },
         {
+            label: qsTr("Show labels"),
+            description: qsTr("Display text label next to each dock application icon"),
+            section: qsTr("Dock"),
+            pageIdx: 2,
+            subPage: "barDock"
+        },
+        {
+            label: qsTr("Label size"),
+            description: qsTr("Font size in pixels for application labels"),
+            section: qsTr("Dock"),
+            pageIdx: 2,
+            subPage: "barDock"
+        },
+        {
+            label: qsTr("Fixed label width"),
+            description: qsTr("Use a uniform fixed width instead of adapting to text length"),
+            section: qsTr("Dock"),
+            pageIdx: 2,
+            subPage: "barDock"
+        },
+        {
+            label: qsTr("Label width"),
+            description: qsTr("Fixed width in pixels for application labels"),
+            section: qsTr("Dock"),
+            pageIdx: 2,
+            subPage: "barDock"
+        },
+        {
+            label: qsTr("Maximum label width"),
+            description: qsTr("Maximum width cap in pixels before truncating with ellipsis"),
+            section: qsTr("Dock"),
+            pageIdx: 2,
+            subPage: "barDock"
+        },
+        {
             label: qsTr("Component background"),
             description: qsTr("Render a solid background behind the GitHub activity widget"),
             section: qsTr("GitHub"),

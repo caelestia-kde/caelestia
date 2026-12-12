@@ -174,7 +174,14 @@ Item {
 
         property int __itemCount: DockManager.dock(root.screenName, "bar").count + root.launcherSlots
         property real itemSize: root.configuredItemSize
-        property real __computedContentWidth: __itemCount > 0 ? __itemCount * itemSize + (__itemCount - 1) * root.spacing : 0
+        property real __computedContentWidth: {
+            if (__itemCount <= 0)
+                return 0;
+            const listSpan = listView ? (bar.isHorizontal ? listView.contentWidth : listView.contentHeight) : 0;
+            if (listSpan > 0)
+                return listSpan;
+            return __itemCount * itemSize + (__itemCount - 1) * root.spacing;
+        }
 
         // The bar draws its rows zone by zone; ask each zone what it holds rather than
         // for a list the bar never had, or the dock would read as middle wherever it sits.
@@ -240,7 +247,7 @@ Item {
         radius: Config.bar.roundedWidgets ? Tokens.rounding.small : Tokens.rounding.full
         implicitWidth: bar.isHorizontal ? (__computedContentWidth + padding * 2) : bar.thickness
         implicitHeight: bar.isHorizontal ? bar.thickness : (__computedContentWidth + padding * 2)
-        width: bar.isHorizontal ? Math.min(implicitWidth, maxHorizontalSize) : implicitWidth
+        width: bar.isHorizontal ? Math.min(implicitWidth, Config.bar.dock.labelMode !== "none" ? availableSize : maxHorizontalSize) : implicitWidth
         height: !bar.isHorizontal ? Math.min(implicitHeight, maxVerticalSize) : implicitHeight
 
         MouseArea {
@@ -413,6 +420,11 @@ Item {
                 sourcePanel: "bar"
                 popouts: bar.popouts
                 listView: listView
+                labelMode: Config.bar.dock.labelMode
+                fixedLabelWidth: Config.bar.dock.fixedLabelWidth
+                labelWidth: Config.bar.dock.labelWidth
+                maxLabelWidth: Config.bar.dock.maxLabelWidth
+                labelSize: Config.bar.dock.labelSize
                 isHovered: {
                     if (!dockHover.hovered)
                         return false;
