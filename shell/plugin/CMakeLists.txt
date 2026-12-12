@@ -8,14 +8,10 @@ if(CAELESTIA_BUILD_LYRICS_TESTS OR CAELESTIA_BUILD_DINO_TESTS)
     find_package(Qt6 REQUIRED COMPONENTS Test)
 endif()
 
-# Unity builds compile many small translation units together, which speeds up
-# cold builds of the plugin. Opt-in: the installer enables it, while CI and
-# packaging keep per-TU builds for cache friendliness.
-option(CAELESTIA_UNITY_BUILD "Compile plugin sources as CMake unity builds" OFF)
-if(CAELESTIA_UNITY_BUILD)
-    set(CMAKE_UNITY_BUILD ON)
-    set(CMAKE_UNITY_BUILD_BATCH_SIZE 16)
-endif()
+# Unity builds are deliberately not offered: batching Caelestia.Services puts a
+# system header that defines a `Type` macro in the same translation unit as
+# QtCore's QJsonValue and the batch fails to compile. Per-TU builds plus the
+# compiler cache are the supported path.
 
 # Normally inherited from the top level project; defaulted here so the plugin
 # can still be configured on its own.

@@ -18,11 +18,13 @@
     {
       "name": "dev",
       "displayName": "Developer build",
-      "description": "RelWithDebInfo, fast linker when installed, full warning set",
+      "description": "Clang RelWithDebInfo, fast linker when installed, full warning set",
       "inherits": "base",
       "binaryDir": "${sourceParentDir}/build/dev",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
         "CAELESTIA_FAST_LINKER": "ON"
       },
       "environment": {
@@ -34,11 +36,13 @@
     {
       "name": "release",
       "displayName": "Release build",
-      "description": "Optimised, fast linker when installed, source layout in the install tree",
+      "description": "Clang optimised build, fast linker when installed, source layout in the install tree",
       "inherits": "base",
       "binaryDir": "${sourceParentDir}/build/release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
         "CAELESTIA_FAST_LINKER": "ON",
         "CAELESTIA_STRICT_WARNINGS": "OFF",
         "CMAKE_INSTALL_PREFIX": "/",

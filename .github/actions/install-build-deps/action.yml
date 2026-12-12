@@ -40,3 +40,12 @@ runs:
         done
         echo "::error::the build dependencies could not be installed after 3 attempts"
         exit 1
+
+    # fetch-dependencies.sh reuses a checkout whose HEAD already matches the
+    # pinned revision, so restoring the directory skips the clone entirely.
+    - name: Cache pinned build dependency
+      uses: actions/cache@v4
+      with:
+        path: ${{ github.workspace }}/.ci-deps
+        key: caelestia-deps-${{ hashFiles('scripts/m3shapes-revision') }}
+

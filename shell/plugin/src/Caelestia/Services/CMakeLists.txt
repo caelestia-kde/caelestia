@@ -51,6 +51,8 @@ qml_module(caelestia-services
         weather.hpp
         lyriccandidate.cpp
         lyrics.cpp
+        lyricslrc.cpp
+        lyricsromanization.cpp
         sessionmanager.cpp
         sessionmanager.hpp
         discordipc.cpp
