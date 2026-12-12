@@ -51,6 +51,8 @@ qml_module(caelestia-services
         weather.hpp
         lyriccandidate.cpp
         lyrics.cpp
+        lyricslrc.cpp
+        lyricsromanization.cpp
         sessionmanager.cpp
         sessionmanager.hpp
         discordipc.cpp
@@ -153,7 +155,7 @@ add_subdirectory(QuickShare)
 if(CAELESTIA_BUILD_LYRICS_TESTS)
     qt_add_executable(caelestia-lyrics-test ../../../tests/lyrics-test.cpp)
     target_include_directories(caelestia-lyrics-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_link_libraries(caelestia-lyrics-test PRIVATE caelestia-services caelestia-config Qt6::Test Qt6::Network Qt6::Qml)
+    target_link_libraries(caelestia-lyrics-test PRIVATE caelestia-services caelestia-config Qt6::Test Qt6::Network Qt6::Qml caelestia-cxx-flags)
     add_test(NAME lyrics-regressions COMMAND caelestia-lyrics-test)
     set_tests_properties(lyrics-regressions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
@@ -172,7 +174,7 @@ endif()
 if(CAELESTIA_BUILD_DINO_TESTS)
     qt_add_executable(caelestia-dinogame-test ../../../tests/dinogame-test.cpp)
     target_include_directories(caelestia-dinogame-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_link_libraries(caelestia-dinogame-test PRIVATE caelestia-services Qt6::Test Qt6::Qml)
+    target_link_libraries(caelestia-dinogame-test PRIVATE caelestia-services Qt6::Test Qt6::Qml caelestia-cxx-flags)
     add_test(NAME dinogame-loop COMMAND caelestia-dinogame-test)
     set_tests_properties(dinogame-loop PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()

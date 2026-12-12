@@ -61,6 +61,27 @@ bash scripts/08-build-shell.sh   # Recompiles and installs the plugins
 bash shell/scripts/restart_shell.sh  # Restart to pick up the new .so
 ```
 
+`08-build-shell.sh` is the install path. To iterate without installing, use the
+presets in `shell/CMakePresets.json`:
+
+```bash
+cd shell
+cmake --preset dev        # clang, RelWithDebInfo, ccache, mold or lld when installed
+cmake --build --preset dev
+```
+
+The presets build with clang because it compiles this tree in about 40 % of the
+time gcc takes. `08-build-shell.sh` and the `package` preset stay on gcc so a
+local build matches what distribution packages ship.
+
+`ci`, `package`, `sanitizers` and `tidy` are the configurations CI uses; they
+match the install layouts and offline settings the workflows pass.
+
+The compiler cache is `ccache` when installed, then `sccache`. Point
+`CAELESTIA_COMPILER_CACHE` at either binary to be explicit, and export
+`SCCACHE_BUCKET`, `SCCACHE_WEBDAV_ENDPOINT` or `SCCACHE_REDIS` when using
+`sccache` so a build on one machine can serve another.
+
 The build keeps one core free and runs at a lower priority so the session stays
 usable. Set `CAELESTIA_BUILD_JOBS` to override the job count.
 

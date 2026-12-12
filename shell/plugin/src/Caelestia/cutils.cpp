@@ -1,5 +1,7 @@
 #include "cutils.hpp"
 
+#include "caelestia_build.h"
+
 #include <QtConcurrent/qtconcurrentrun.h>
 #include <QtQuick/qquickitemgrabresult.h>
 #include <QtQuick/qquickwindow.h>
@@ -286,10 +288,6 @@ QString CUtils::enumToString(const QVariant& value) {
 
     return QString::fromUtf8(key);
 }
-
-#ifndef CAELESTIA_VERSION
-#define CAELESTIA_VERSION ""
-#endif
 
 QString CUtils::version() const {
     return QStringLiteral(CAELESTIA_VERSION);
