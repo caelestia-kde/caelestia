@@ -25,6 +25,18 @@ Singleton {
     property string imageSearchEngineBaseUrl: "https://lens.google.com/uploadbyurl?url="
     property string fileUploadApiEndpoint: "https://uguu.se/upload"
 
+    // Notification texts in the user's language, escaped for a double-quoted shell string.
+    readonly property string appName: root.escapeDoubleQuoted(qsTr("Screenshot"))
+    readonly property string savedTitle: root.escapeDoubleQuoted(qsTr("Screenshot Captured"))
+    readonly property string savedBody: root.escapeDoubleQuoted(qsTr("Saved to %1")).replace("%1", "$saveFile")
+    readonly property string openLabel: root.escapeDoubleQuoted(qsTr("Open"))
+    readonly property string openFolderLabel: root.escapeDoubleQuoted(qsTr("Open Folder"))
+    readonly property string textTitle: root.escapeDoubleQuoted(qsTr("Text Recognized"))
+
+    function escapeDoubleQuoted(str) {
+        return (str ?? "").replace(/[\\"$`]/g, "\\$&");
+    }
+
     function escapeShellStr(str) {
         if (!str) return "''";
         return str.replace(/'/g, "'\\''");
@@ -58,7 +70,7 @@ Singleton {
                     `${cropBase} "$saveFile" && ` +
                     `wl-copy -t image/png < "$saveFile"; ` +
                     `${cleanup}; ` +
-                    `(ACTION=$(notify-send "Screenshot Captured" "Saved to $saveFile" -i "$saveFile" -a "Screenshot" --action="open=Open" --action="folder=Open Folder" || true); ` +
+                    `(ACTION=$(notify-send "${root.savedTitle}" "${root.savedBody}" -i "$saveFile" -a "${root.appName}" --action="open=${root.openLabel}" --action="folder=${root.openFolderLabel}" || true); ` +
                     `if [ "$ACTION" = "open" ]; then xdg-open "$saveFile"; elif [ "$ACTION" = "folder" ]; then xdg-open "$SAVE_DIR"; fi) &`
             }
 
@@ -85,7 +97,7 @@ Singleton {
                     `rm -rf "$SWAPPY_OUT_DIR"; ` +
                     `if [ -s "$saveFile" ]; then ` +
                         `wl-copy -t image/png < "$saveFile"; ` +
-                        `(ACTION=$(notify-send "Screenshot Captured" "Saved to $saveFile" -i "$saveFile" -a "Screenshot" --action="open=Open" --action="folder=Open Folder" || true); ` +
+                        `(ACTION=$(notify-send "${root.savedTitle}" "${root.savedBody}" -i "$saveFile" -a "${root.appName}" --action="open=${root.openLabel}" --action="folder=${root.openFolderLabel}" || true); ` +
                         `if [ "$ACTION" = "open" ]; then xdg-open "$saveFile"; elif [ "$ACTION" = "folder" ]; then xdg-open "$SAVE_DIR"; fi) & ` +
                     `fi; ` +
                     `rm -f "$TMPF"; ${cleanup}`
@@ -111,7 +123,7 @@ Singleton {
                         `TEXT=$(tesseract "$TMPF" stdout 2>/dev/null); ` +
                     `fi; ` +
                     `printf "%s" "$TEXT" | wl-copy; ` +
-                    `notify-send "Text Recognized" "$TEXT" -a "Screenshot" || true; ` +
+                    `notify-send "${root.textTitle}" "$TEXT" -a "${root.appName}" || true; ` +
                     `rm -f "$TMPF"; ${cleanup}`
 
             case ScreenshotAction.SnipAction.Record:
