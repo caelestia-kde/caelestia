@@ -18,7 +18,7 @@ runs:
       run: |
         set -euo pipefail
         packages=(
-          git cmake ninja python extra-cmake-modules
+          git cmake ninja ccache python extra-cmake-modules
           qt6-base qt6-declarative qt6-shadertools qt6-wayland qt6-tools
           qt6-multimedia qt6-5compat
           kwindowsystem kguiaddons kglobalaccel kconfig kcoreaddons

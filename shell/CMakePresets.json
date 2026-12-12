@@ -1,0 +1,149 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CAELESTIA_CACHE_DEPS": "ON"
+      }
+    },
+    {
+      "name": "dev",
+      "displayName": "Developer build",
+      "description": "RelWithDebInfo, fast linker when installed, full warning set",
+      "inherits": "base",
+      "binaryDir": "${sourceParentDir}/build/dev",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CAELESTIA_FAST_LINKER": "ON"
+      },
+      "environment": {
+        "CCACHE_BASEDIR": "${sourceDir}",
+        "CCACHE_SLOPPINESS": "pch_defines,time_macros",
+        "CCACHE_COMPILERCHECK": "content"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release build",
+      "description": "Optimised, fast linker when installed, source layout in the install tree",
+      "inherits": "base",
+      "binaryDir": "${sourceParentDir}/build/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CAELESTIA_FAST_LINKER": "ON",
+        "CAELESTIA_STRICT_WARNINGS": "OFF",
+        "CMAKE_INSTALL_PREFIX": "/",
+        "INSTALL_DATADIR": "usr/share/caelestia"
+      }
+    },
+    {
+      "name": "source",
+      "displayName": "CI source layout",
+      "description": "Offline Release build staged with the source install layout",
+      "inherits": "base",
+      "binaryDir": "${sourceParentDir}/build-source",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CAELESTIA_CACHE_DEPS": "ON",
+        "CAELESTIA_OFFLINE": "ON",
+        "CAELESTIA_PACKAGE": "OFF",
+        "CAELESTIA_STRICT_WARNINGS": "OFF",
+        "CMAKE_INSTALL_PREFIX": "/",
+        "INSTALL_DATADIR": "usr/share/caelestia"
+      }
+    },
+    {
+      "name": "package",
+      "displayName": "CI package layout",
+      "description": "Offline Release build staged with the package install layout",
+      "inherits": "base",
+      "binaryDir": "${sourceParentDir}/build-package",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CAELESTIA_OFFLINE": "ON",
+        "CAELESTIA_PACKAGE": "ON",
+        "CAELESTIA_STRICT_WARNINGS": "OFF",
+        "CMAKE_INSTALL_PREFIX": "/",
+        "INSTALL_DATADIR": "usr/share/caelestia"
+      }
+    },
+    {
+      "name": "tidy",
+      "displayName": "clang-tidy compilation database",
+      "description": "Clang Debug build with precompiled headers off, for clang-tidy",
+      "inherits": "base",
+      "binaryDir": "${sourceParentDir}/build-tidy",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CAELESTIA_OFFLINE": "ON",
+        "CAELESTIA_PACKAGE": "OFF",
+        "CMAKE_DISABLE_PRECOMPILE_HEADERS": "ON"
+      }
+    },
+    {
+      "name": "sanitizers",
+      "displayName": "Sanitizer build",
+      "description": "Debug build with AddressSanitizer and UndefinedBehaviorSanitizer",
+      "inherits": "base",
+      "binaryDir": "${sourceParentDir}/build-shell-sanitizers",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CAELESTIA_OFFLINE": "ON",
+        "CAELESTIA_PACKAGE": "OFF",
+        "CAELESTIA_ENABLE_SANITIZERS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "dev",
+      "configurePreset": "dev"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    },
+    {
+      "name": "source",
+      "configurePreset": "source"
+    },
+    {
+      "name": "package",
+      "configurePreset": "package"
+    },
+    {
+      "name": "tidy",
+      "configurePreset": "tidy"
+    },
+    {
+      "name": "sanitizers",
+      "configurePreset": "sanitizers"
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "ci",
+      "displayName": "Offline package build and stage",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "package"
+        },
+        {
+          "type": "build",
+          "name": "package"
+        }
+      ]
+    }
+  ]
+}

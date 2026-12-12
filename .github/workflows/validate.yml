@@ -346,12 +346,8 @@ jobs:
           all_proxy: http://127.0.0.1:9
         run: |
           set -euo pipefail
-          cmake -G Ninja -B build-tidy -S shell \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DCMAKE_CXX_COMPILER=clang++ \
-            -DCAELESTIA_CACHE_DEPS=ON -DCAELESTIA_OFFLINE=ON \
-            -DCAELESTIA_PACKAGE=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-            -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
+          cd shell
+          cmake --preset tidy
 
       - name: Run clang-tidy on changed sources
         run: python3 .github/scripts/check_cpp_tidy.py --build-dir build-tidy
@@ -408,19 +404,27 @@ jobs:
           export CAELESTIA_DEPS_DIR="$PWD/.ci-deps"
           bash scripts/fetch-dependencies.sh
 
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: /root/.cache/ccache
+          key: ccache-source-${{ runner.os }}-${{ hashFiles('shell/CMakeLists.txt', 'shell/CMakePresets.json', 'shell/plugin/CMakeLists.txt', 'scripts/m3shapes-revision') }}
+          restore-keys: |
+            ccache-source-${{ runner.os }}-
+
       - name: Build and stage source layout offline
         env:
           CAELESTIA_DEPS_DIR: ${{ github.workspace }}/.ci-deps
+          CCACHE_MAXSIZE: 2G
           http_proxy: http://127.0.0.1:9
           https_proxy: http://127.0.0.1:9
           all_proxy: http://127.0.0.1:9
         run: |
           set -euo pipefail
-          cmake -G Ninja -B build-source -S shell -DCMAKE_BUILD_TYPE=Release \
-            -DCAELESTIA_CACHE_DEPS=ON -DCAELESTIA_OFFLINE=ON \
-            -DCAELESTIA_PACKAGE=OFF -DCMAKE_INSTALL_PREFIX=/ \
-            -DINSTALL_DATADIR=usr/share/caelestia
-          cmake --build build-source --parallel
+          cd shell
+          cmake --preset source
+          cmake --build --preset source --parallel
+          cd ..
           DESTDIR="$PWD/stage-source" cmake --install build-source
           python3 .github/scripts/write_provenance_hash.py \
             stage-source/usr/share/caelestia/build-provenance.json stage-source
@@ -428,16 +432,16 @@ jobs:
       - name: Build and stage package layout offline
         env:
           CAELESTIA_DEPS_DIR: ${{ github.workspace }}/.ci-deps
+          CCACHE_MAXSIZE: 2G
           http_proxy: http://127.0.0.1:9
           https_proxy: http://127.0.0.1:9
           all_proxy: http://127.0.0.1:9
         run: |
           set -euo pipefail
-          cmake -G Ninja -B build-package -S shell -DCMAKE_BUILD_TYPE=Release \
-            -DCAELESTIA_CACHE_DEPS=ON -DCAELESTIA_OFFLINE=ON \
-            -DCAELESTIA_PACKAGE=ON -DCMAKE_INSTALL_PREFIX=/ \
-            -DINSTALL_DATADIR=usr/share/caelestia
-          cmake --build build-package --parallel
+          cd shell
+          cmake --preset package
+          cmake --build --preset package --parallel
+          cd ..
           DESTDIR="$PWD/stage-package" cmake --install build-package
           python3 .github/scripts/write_provenance_hash.py \
             stage-package/usr/share/caelestia/build-provenance.json stage-package
@@ -539,21 +543,30 @@ jobs:
           export CAELESTIA_DEPS_DIR="$PWD/.ci-deps"
           bash scripts/fetch-dependencies.sh
 
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: /root/.cache/ccache
+          key: ccache-sanitizers-${{ runner.os }}-${{ hashFiles('shell/CMakeLists.txt', 'shell/CMakePresets.json', 'shell/plugin/CMakeLists.txt', 'scripts/m3shapes-revision') }}
+          restore-keys: |
+            ccache-sanitizers-${{ runner.os }}-
+
       - name: Configure sanitizer build
         env:
           CAELESTIA_DEPS_DIR: ${{ github.workspace }}/.ci-deps
+          CCACHE_MAXSIZE: 2G
           http_proxy: http://127.0.0.1:9
           https_proxy: http://127.0.0.1:9
           all_proxy: http://127.0.0.1:9
         run: |
           set -euo pipefail
-          cmake -G Ninja -B build-shell-sanitizers -S shell \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DCAELESTIA_CACHE_DEPS=ON -DCAELESTIA_OFFLINE=ON \
-            -DCAELESTIA_PACKAGE=OFF -DCAELESTIA_ENABLE_SANITIZERS=ON
+          cd shell
+          cmake --preset sanitizers
 
       - name: Build sanitized shell plugins
-        run: cmake --build build-shell-sanitizers --parallel
+        env:
+          CCACHE_MAXSIZE: 2G
+        run: cmake --build --preset sanitizers --parallel
 
   validate-gate:
     needs:

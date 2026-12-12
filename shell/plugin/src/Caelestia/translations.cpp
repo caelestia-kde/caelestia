@@ -1,5 +1,7 @@
 #include "translations.hpp"
 
+#include "caelestia_build.h"
+
 #include <QtQml/qqmlengine.h>
 #include <qcoreapplication.h>
 #include <qdir.h>
@@ -114,9 +116,7 @@ QStringList Translations::searchPaths() const {
         paths << toLocalPath(path);
     }
 
-#ifdef CAELESTIA_TRANSLATIONS_DIR
     paths << QString::fromUtf8(CAELESTIA_TRANSLATIONS_DIR);
-#endif
 
     paths.removeDuplicates();
     return paths;
