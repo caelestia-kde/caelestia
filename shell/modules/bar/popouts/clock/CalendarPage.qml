@@ -977,7 +977,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                     text: {
                         const d = new Date(row.modelData.key + "T00:00:00");
-                        const when = Qt.formatDate(d, "dddd d MMMM");
+                        const when = Time.locale.toString(d, "dddd d MMMM");
                         return row.mine ? when : qsTr("%1 · Public holiday").arg(when);
                     }
                     color: Colours.palette.m3onSurfaceVariant
