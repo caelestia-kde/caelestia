@@ -15,7 +15,8 @@ Item {
     property real blurOffsetBottom: 0
     property real blurOffsetLeft: 0
     property real blurOffsetRight: 0
-    property bool isActive: target && target.visible && target.opacity > 0 && GlobalConfig.appearance.transparency.enabled && GlobalConfig.appearance.blur
+    property bool live: true
+    property bool isActive: live && target && target.visible && target.opacity > 0 && GlobalConfig.appearance.transparency.enabled && GlobalConfig.appearance.blur
     property Settings blurSettings: Settings {
         property int blurQuality: 20
 

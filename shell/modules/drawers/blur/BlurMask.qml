@@ -19,9 +19,11 @@ Region {
     property matrix4x4 deformMatrix
     property real radius: (target && target["radius"] !== undefined) ? target["radius"] : Surface.panelRounding
     property real invertedRadius: 0
+    property bool live: true
 
     property BlurOffsets offsets: BlurOffsets {
         target: root.target
+        live: root.live
         contentItem: root.contentItem
         vAnchor: root.vAnchor
         hAnchor: root.hAnchor
