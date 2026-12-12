@@ -18915,6 +18915,39 @@
     </message>
   </context>
   <context>
+    <name>ScreenshotAction</name>
+    <message>
+      <location filename="../modules/screenshot/ScreenshotAction.qml" line="+29"/>
+      <source>Screenshot</source>
+      <translation>Capture d&apos;écran</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Screenshot Captured</source>
+      <translation>Capture d&apos;écran enregistrée</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Saved to %1</source>
+      <translation>Enregistrée dans %1</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Open</source>
+      <translation>Ouvrir</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Open Folder</source>
+      <translation>Ouvrir le dossier</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Text Recognized</source>
+      <translation>Texte reconnu</translation>
+    </message>
+  </context>
+  <context>
     <name>ScreenshotList</name>
     <message>
       <location filename="../modules/utilities/cards/ScreenshotList.qml" line="+46"/>
