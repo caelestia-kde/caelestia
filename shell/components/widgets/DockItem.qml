@@ -92,7 +92,7 @@ Item {
     function openDockHover(): void {
         if (!root.popouts || root.popouts.hoverSuppressed || !root.previewOnHover)
             return;
-        if (root.popouts.hasCurrent && root.popouts.currentName === "dockcontext")
+        if (root.popouts.hasCurrent && (root.popouts.currentName === "dockcontext" || root.popouts.currentName === "dockbgcontext" || root.popouts.currentName === "osiconcontext"))
             return;
         root.popouts.sourcePanel = root.sourcePanel;
         root.popouts.currentName = "dockhover";

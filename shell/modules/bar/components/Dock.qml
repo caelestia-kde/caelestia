@@ -34,6 +34,7 @@ Item {
     readonly property bool launcherShown: Config.bar.dock.showLauncher
     readonly property int launcherSlots: launcherShown ? 1 : 0
     readonly property real launcherAdvance: launcherShown ? container.itemSize + root.spacing : 0
+    readonly property bool contextMenuOpen: Boolean(bar.popouts && bar.popouts.hasCurrent && (bar.popouts.currentName === "dockcontext" || bar.popouts.currentName === "dockbgcontext" || bar.popouts.currentName === "osiconcontext"))
 
     function publishMinimizeGeometry(): void {
         const win = QsWindow.window;
@@ -117,7 +118,7 @@ Item {
     }
 
     function handleHover(relPos: real, isHorizontal: bool): void {
-        if (bar.popouts.hasCurrent && bar.popouts.currentName === "dockcontext") return;
+        if (root.contextMenuOpen) return;
 
         const itemSize = container.itemSize;
         const adjustedPos = isHorizontal ? relPos - container.x - padding : relPos - container.y - padding;
@@ -151,7 +152,11 @@ Item {
             Visibilities.unregisterDock(root.bar.screen);
     }
 
-    HoverHandler { id: dockHover }
+    HoverHandler {
+        id: dockHover
+
+        enabled: !root.contextMenuOpen
+    }
 
     Timer {
         interval: 500
@@ -403,6 +408,7 @@ Item {
                     height: container.itemSize
 
                     HoverHandler {
+                        enabled: !root.contextMenuOpen
                         onHoveredChanged: {
                             if (hovered && bar.popouts.currentName === "dockhover")
                                 bar.popouts.hasCurrent = false;
@@ -437,7 +443,7 @@ Item {
                 maxLabelWidth: Config.bar.dock.maxLabelWidth
                 labelSize: Config.bar.dock.labelSize
                 isHovered: {
-                    if (!dockHover.hovered)
+                    if (!dockHover.hovered || root.contextMenuOpen)
                         return false;
                     const p = root.mapToItem(container, dockHover.point.position.x, dockHover.point.position.y);
                     const crossPos = bar.isHorizontal ? p.y : p.x;
@@ -454,7 +460,7 @@ Item {
                 // Same falloff as the floating dock: the item under the pointer grows
                 // the most and its neighbours less, out to a little over two items.
                 magnificationScale: {
-                    if (!Config.bar.dock.magnification || !dockHover.hovered)
+                    if (!Config.bar.dock.magnification || !dockHover.hovered || root.contextMenuOpen)
                         return 1.0;
                     const p = root.mapToItem(container, dockHover.point.position.x, dockHover.point.position.y);
                     const crossPos = bar.isHorizontal ? p.y : p.x;
