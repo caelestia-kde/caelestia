@@ -276,7 +276,7 @@ PageBase {
                         FileDialog {
                             id: mediaGifDialog
 
-                            title: qsTr("Select media file")
+                            title: qsTr("Open media file")
                             filterLabel: qsTr("Media files (Images, GIFs, Videos)")
                             filters: [...Images.validImageExtensions, ...Images.validVideoExtensions]
                             onAccepted: path => {
@@ -330,7 +330,8 @@ PageBase {
                     }
 
                     StepperRow {
-                        label: qsTr("Update interval (ms)")
+                        label: qsTr("Media update interval")
+                        subtext: qsTr("Milliseconds")
                         reset: ({ node: GlobalConfig.dashboard, setting: "mediaUpdateInterval" })
                         value: GlobalConfig.dashboard.mediaUpdateInterval
                         from: 100
@@ -402,7 +403,8 @@ PageBase {
                     }
 
                     StepperRow {
-                        label: qsTr("Update interval (s)")
+                        label: qsTr("Resource update interval")
+                        subtext: qsTr("Seconds")
                         reset: ({ node: GlobalConfig.dashboard, setting: "resourceUpdateInterval" })
                         value: GlobalConfig.dashboard.resourceUpdateInterval / 1000
                         from: 0.5

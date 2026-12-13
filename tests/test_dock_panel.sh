@@ -411,7 +411,7 @@ test_all_monitors_defaults_off_for_both_docks() {
         "dockPanel.allMonitors must default off, keeping the per-monitor list"
     assert_contains "$bar_page" 'pageKey: "dockPanel"' \
         "the taskbar dock page must link to the dock panel settings page"
-    assert_contains "$panel_page" 'windowMgmtRow.setSetting("allMonitors", checked, "")' \
+    assert_contains "$panel_page" 'windowMgmtRow.setSetting("allMonitors", checked)' \
         "the dock panel settings must offer the all monitors toggle for both docks"
     assert_contains "$manager" 'function _allMonitorsFor(source: string): bool' \
         "the dock manager must read allMonitors per dock, like the other dock settings"
