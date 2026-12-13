@@ -444,7 +444,7 @@ Item {
     Toasts.Toasts {
         id: toasts
 
-        readonly property string corner: Corner.resolve(GlobalConfig.utilities.toasts.position, bar.position)
+        readonly property string corner: Corner.resolve(Config.utilities.toasts.position, bar.position)
         readonly property bool sidebarOnRight: sidebar.hAnchor === "right"
         readonly property real sidebarInset: sidebar.visible && Corner.isLeft(toasts.corner) !== toasts.sidebarOnRight ? sidebar.width : 0
         readonly property real drawerInset: utilities.visible && utilities.vAnchor === "bottom" ? utilities.implicitHeight : 0

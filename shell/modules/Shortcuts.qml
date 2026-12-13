@@ -273,8 +273,12 @@ Scope {
         // qmllint enable unresolved-type
         name: "windowSwitcher"
         description: qsTr("Open window switcher")
-        enabled: Config.tabSwitch.enabled
+        enabled: GlobalConfig.tabSwitch.enabled || Screens.screens.some(s => GlobalConfig.forScreen(s.name).tabSwitch.enabled)
         onPressed: {
+            const screenName = Kwin.cursorOutputName() || Kwin.focusedMonitor?.name || "";
+            const enabledHere = screenName ? GlobalConfig.forScreen(screenName).tabSwitch.enabled : GlobalConfig.tabSwitch.enabled;
+            if (!enabledHere)
+                return;
             if (Windows.isSwitching && Visibilities.launcherMode === "windows") {
                 Windows.triggerCycleNext();
             } else {
@@ -291,8 +295,12 @@ Scope {
         // qmllint enable unresolved-type
         name: "windowSwitcherReverse"
         description: qsTr("Open window switcher (reverse)")
-        enabled: Config.tabSwitch.enabled
+        enabled: GlobalConfig.tabSwitch.enabled || Screens.screens.some(s => GlobalConfig.forScreen(s.name).tabSwitch.enabled)
         onPressed: {
+            const screenName = Kwin.cursorOutputName() || Kwin.focusedMonitor?.name || "";
+            const enabledHere = screenName ? GlobalConfig.forScreen(screenName).tabSwitch.enabled : GlobalConfig.tabSwitch.enabled;
+            if (!enabledHere)
+                return;
             if (Windows.isSwitching && Visibilities.launcherMode === "windows") {
                 Windows.triggerCyclePrev();
             } else {

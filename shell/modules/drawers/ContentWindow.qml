@@ -361,14 +361,14 @@ StyledWindow {
 
             sourceItem: scaledWallpaperContainer
             anchors.fill: parent
-            hideSource: !GlobalConfig.overview.disableWallpaperBlur
+            hideSource: !Config.overview.disableWallpaperBlur
             visible: false
         }
         MultiEffect {
             anchors.fill: parent
             source: overviewWallpaperSource
             autoPaddingEnabled: false
-            maskEnabled: GlobalConfig.overview.disableWallpaperBlur
+            maskEnabled: Config.overview.disableWallpaperBlur
             maskSource: ShaderEffectSource {
                 sourceItem: maskContainer
                 hideSource: true

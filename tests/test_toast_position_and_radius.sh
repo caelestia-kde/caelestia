@@ -20,7 +20,7 @@ test_the_corner_is_a_setting_with_a_corner_for_every_taste() {
         "the corner is config, so it survives a restart"
     assert_file_contains "$PAGE" "readonly property list<string> cornerValues: Corner.VALUES" \
         "the row offers the same five names the layout resolves"
-    assert_file_contains "$PAGE" 'GlobalConfig.utilities.toasts.position = root.cornerValues' \
+    assert_file_contains "$PAGE" 'root.cfg.toasts.position = root.cornerValues' \
         "and the row writes it"
     assert_file_contains "$CORNER" 'var VALUES = ["auto", "top-left", "top-right", "bottom-left", "bottom-right"];' \
         "which are written down once"
@@ -64,7 +64,7 @@ test_the_stack_grows_from_the_corner_it_was_given() {
 # A chosen corner is the only owner of the stack's edges, so the bar-position states
 # cannot quietly move it back, and a panel that is open is the only thing that pushes it.
 test_a_chosen_corner_owns_the_edge_and_no_state_moves_it() {
-    assert_file_contains "$PANELS" 'readonly property string corner: Corner.resolve(GlobalConfig.utilities.toasts.position, bar.position)' \
+    assert_file_contains "$PANELS" 'readonly property string corner: Corner.resolve(Config.utilities.toasts.position, bar.position)' \
         "the corner is resolved once, from the setting"
     assert_file_contains "$PANELS" 'fromTop: Corner.isTop(toasts.corner)' "and handed to the stack as two sides"
     assert_file_contains "$PANELS" 'fromLeft: Corner.isLeft(toasts.corner)'

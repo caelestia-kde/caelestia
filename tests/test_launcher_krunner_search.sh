@@ -149,9 +149,9 @@ test_system_search_is_opt_in() {
 
     assert_contains "$config" 'CONFIG_GLOBAL_PROPERTY(bool, krunnerInSearch, false)' \
         "blending the system search into the normal launcher must be off by default"
-    assert_contains "$panel" 'GlobalConfig.launcher.krunnerInSearch = checked' \
+    assert_contains "$panel" 'root.cfg.krunnerInSearch = checked' \
         "the launcher settings page must expose the switch"
-    assert_contains "$panel" 'reset: ({ node: GlobalConfig.launcher, setting: "krunnerInSearch" })' \
+    assert_contains "$panel" 'reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "krunnerInSearch" })' \
         "the switch must take part in the per-setting reset"
     assert_contains "$list" 'function blendsSystemSearch(text: string): bool {' \
         "the normal mode must own the decision to ask the system"

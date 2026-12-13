@@ -64,6 +64,8 @@ PageBase {
         }
     ]
 
+    readonly property var cfg: monitorTarget.targetScreen ? GlobalConfig.forScreen(monitorTarget.targetScreen).launcher : GlobalConfig.launcher
+
     title: qsTr("Launcher")
     isSubPage: true
 
@@ -73,22 +75,28 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.large
 
+        MonitorTargetSelector {
+            id: monitorTarget
+
+            configNode: root.cfg
+        }
+
         SettingsSection {
             title: qsTr("General")
 
             ToggleRow {
                 text: qsTr("Enabled")
-                reset: ({ node: GlobalConfig.launcher, setting: "enabled" })
-                checked: Config.launcher.enabled
-                onToggled: GlobalConfig.launcher.enabled = checked
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "enabled" })
+                checked: root.cfg.enabled
+                onToggled: root.cfg.enabled = checked
             }
 
             ToggleRow {
                 text: qsTr("Open at OS logo")
                 subtext: qsTr("Open the launcher anchored to the OS logo button position")
-                reset: ({ node: GlobalConfig.launcher, setting: "openAtOsLogo" })
-                checked: Config.launcher.openAtOsLogo
-                onToggled: GlobalConfig.launcher.openAtOsLogo = checked
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "openAtOsLogo" })
+                checked: root.cfg.openAtOsLogo
+                onToggled: root.cfg.openAtOsLogo = checked
             }
 
             SelectRow {
@@ -221,9 +229,9 @@ PageBase {
             ToggleRow {
                 text: qsTr("Show on hover")
                 subtext: qsTr("Reveal when the cursor reaches the screen edge")
-                reset: ({ node: GlobalConfig.launcher, setting: "showOnHover" })
-                checked: Config.launcher.showOnHover
-                onToggled: GlobalConfig.launcher.showOnHover = checked
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "showOnHover" })
+                checked: root.cfg.showOnHover
+                onToggled: root.cfg.showOnHover = checked
             }
         }
 
@@ -233,94 +241,94 @@ PageBase {
             ToggleRow {
                 text: qsTr("Browse apps when search is empty")
                 subtext: qsTr("Show the categorized app grid in the launcher when the search field is empty")
-                reset: ({ node: GlobalConfig.launcher, setting: "showBrowseOnEmpty" })
-                checked: Config.launcher.showBrowseOnEmpty
-                onToggled: GlobalConfig.launcher.showBrowseOnEmpty = checked
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "showBrowseOnEmpty" })
+                checked: root.cfg.showBrowseOnEmpty
+                onToggled: root.cfg.showBrowseOnEmpty = checked
             }
 
             ToggleRow {
                 text: qsTr("Search the system with KRunner")
                 subtext: qsTr("See system-wide results without typing >search.")
-                reset: ({ node: GlobalConfig.launcher, setting: "krunnerInSearch" })
-                checked: Config.launcher.krunnerInSearch
-                onToggled: GlobalConfig.launcher.krunnerInSearch = checked
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "krunnerInSearch" })
+                checked: root.cfg.krunnerInSearch
+                onToggled: root.cfg.krunnerInSearch = checked
             }
 
             SelectRow {
                 label: qsTr("App browser layout")
                 subtext: qsTr("Default groups apps by category, Simple shows one flat grid, and Compact lists them in rows");
-                active: root.browseLayoutItems.find(item => item.value === Config.launcher.browseLayout) ?? root.browseLayoutItems[0]
+                active: root.browseLayoutItems.find(item => item.value === root.cfg.browseLayout) ?? root.browseLayoutItems[0]
                 menuItems: root.browseLayoutItems
-                onSelected: item => GlobalConfig.launcher.browseLayout = item.value
+                onSelected: item => root.cfg.browseLayout = item.value
             }
 
             SelectRow {
                 label: qsTr("Truncated app names")
                 subtext: qsTr("Tooltip shows the full name on hover, Shrink icon makes room for more lines, and Flip icon turns the tile over")
-                active: root.nameOverflowItems.find(item => item.value === Config.launcher.nameOverflow) ?? root.nameOverflowItems[0]
+                active: root.nameOverflowItems.find(item => item.value === root.cfg.nameOverflow) ?? root.nameOverflowItems[0]
                 menuItems: root.nameOverflowItems
-                onSelected: item => GlobalConfig.launcher.nameOverflow = item.value
+                onSelected: item => root.cfg.nameOverflow = item.value
             }
 
             ToggleRow {
                 text: qsTr("Show power menu")
                 subtext: qsTr("Shutdown, sleep, logout, and restart from the launcher")
-                reset: ({ node: GlobalConfig.launcher, setting: "showPowerMenu" })
-                checked: Config.launcher.showPowerMenu
-                onToggled: GlobalConfig.launcher.showPowerMenu = checked
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "showPowerMenu" })
+                checked: root.cfg.showPowerMenu
+                onToggled: root.cfg.showPowerMenu = checked
             }
 
             StepperRow {
                 label: qsTr("Max items shown")
-                reset: ({ node: GlobalConfig.launcher, setting: "maxShown" })
-                value: Config.launcher.maxShown
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "maxShown" })
+                value: root.cfg.maxShown
                 from: 1
                 to: 20
                 stepSize: 1
-                onMoved: v => GlobalConfig.launcher.maxShown = v
+                onMoved: v => root.cfg.maxShown = v
             }
 
             StepperRow {
                 label: qsTr("Max wallpapers")
-                reset: ({ node: GlobalConfig.launcher, setting: "maxWallpapers" })
-                value: Config.launcher.maxWallpapers
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "maxWallpapers" })
+                value: root.cfg.maxWallpapers
                 from: 1
                 to: 30
                 stepSize: 1
-                onMoved: v => GlobalConfig.launcher.maxWallpapers = v
+                onMoved: v => root.cfg.maxWallpapers = v
             }
 
             StepperRow {
                 label: qsTr("Hover trigger depth")
                 subtext: qsTr("Distance in from the screen edge that opens the launcher")
-                reset: ({ node: GlobalConfig.launcher, setting: "hoverThickness" })
-                value: Config.launcher.hoverThickness
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "hoverThickness" })
+                value: root.cfg.hoverThickness
                 from: 1
                 to: 100
                 stepSize: 1
-                onMoved: v => GlobalConfig.launcher.hoverThickness = v
+                onMoved: v => root.cfg.hoverThickness = v
             }
 
             StepperRow {
                 label: qsTr("Hover trigger width")
                 subtext: qsTr("How much of the bottom edge opens the launcher, as a percentage of its width")
-                reset: ({ node: GlobalConfig.launcher, setting: "hoverWidth" })
-                value: Config.launcher.hoverWidth
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "hoverWidth" })
+                value: root.cfg.hoverWidth
                 from: 10
                 to: 100
                 stepSize: 5
-                onMoved: v => GlobalConfig.launcher.hoverWidth = v
+                onMoved: v => root.cfg.hoverWidth = v
             }
 
             StepperRow {
                 label: qsTr("Drag threshold")
                 subtext: qsTr("Pixels dragged before the launcher opens")
-                reset: ({ node: GlobalConfig.launcher, setting: "dragThreshold" })
-                value: Config.launcher.dragThreshold
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "dragThreshold" })
+                value: root.cfg.dragThreshold
                 from: 0
                 to: 200
                 stepSize: 5
-                onMoved: v => GlobalConfig.launcher.dragThreshold = v
+                onMoved: v => root.cfg.dragThreshold = v
             }
         }
 
@@ -330,17 +338,17 @@ PageBase {
             ToggleRow {
                 text: qsTr("Vim keybinds")
                 subtext: qsTr("Navigate results with Ctrl+hjkl")
-                reset: ({ node: GlobalConfig.launcher, setting: "vimKeybinds" })
-                checked: GlobalConfig.launcher.vimKeybinds
-                onToggled: GlobalConfig.launcher.vimKeybinds = checked
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "vimKeybinds" })
+                checked: root.cfg.vimKeybinds
+                onToggled: root.cfg.vimKeybinds = checked
             }
 
             ToggleRow {
                 text: qsTr("Enable dangerous actions")
                 subtext: qsTr("Allow actions that shut down or log out")
-                reset: ({ node: GlobalConfig.launcher, setting: "enableDangerousActions" })
-                checked: GlobalConfig.launcher.enableDangerousActions
-                onToggled: GlobalConfig.launcher.enableDangerousActions = checked
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "enableDangerousActions" })
+                checked: root.cfg.enableDangerousActions
+                onToggled: root.cfg.enableDangerousActions = checked
             }
         }
 
@@ -349,37 +357,37 @@ PageBase {
 
             ToggleRow {
                 text: qsTr("Apps")
-                reset: ({ node: GlobalConfig.launcher.useFuzzy, setting: "apps" })
-                checked: GlobalConfig.launcher.useFuzzy.apps
-                onToggled: GlobalConfig.launcher.useFuzzy.apps = checked
+                reset: ({ node: root.cfg.useFuzzy, setting: "apps" })
+                checked: root.cfg.useFuzzy.apps
+                onToggled: root.cfg.useFuzzy.apps = checked
             }
 
             ToggleRow {
                 text: qsTr("Actions")
-                reset: ({ node: GlobalConfig.launcher.useFuzzy, setting: "actions" })
-                checked: GlobalConfig.launcher.useFuzzy.actions
-                onToggled: GlobalConfig.launcher.useFuzzy.actions = checked
+                reset: ({ node: root.cfg.useFuzzy, setting: "actions" })
+                checked: root.cfg.useFuzzy.actions
+                onToggled: root.cfg.useFuzzy.actions = checked
             }
 
             ToggleRow {
                 text: qsTr("Schemes")
-                reset: ({ node: GlobalConfig.launcher.useFuzzy, setting: "schemes" })
-                checked: GlobalConfig.launcher.useFuzzy.schemes
-                onToggled: GlobalConfig.launcher.useFuzzy.schemes = checked
+                reset: ({ node: root.cfg.useFuzzy, setting: "schemes" })
+                checked: root.cfg.useFuzzy.schemes
+                onToggled: root.cfg.useFuzzy.schemes = checked
             }
 
             ToggleRow {
                 text: qsTr("Variants")
-                reset: ({ node: GlobalConfig.launcher.useFuzzy, setting: "variants" })
-                checked: GlobalConfig.launcher.useFuzzy.variants
-                onToggled: GlobalConfig.launcher.useFuzzy.variants = checked
+                reset: ({ node: root.cfg.useFuzzy, setting: "variants" })
+                checked: root.cfg.useFuzzy.variants
+                onToggled: root.cfg.useFuzzy.variants = checked
             }
 
             ToggleRow {
                 text: qsTr("Wallpapers")
-                reset: ({ node: GlobalConfig.launcher.useFuzzy, setting: "wallpapers" })
-                checked: GlobalConfig.launcher.useFuzzy.wallpapers
-                onToggled: GlobalConfig.launcher.useFuzzy.wallpapers = checked
+                reset: ({ node: root.cfg.useFuzzy, setting: "wallpapers" })
+                checked: root.cfg.useFuzzy.wallpapers
+                onToggled: root.cfg.useFuzzy.wallpapers = checked
             }
         }
     }

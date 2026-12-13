@@ -19,6 +19,7 @@ PageBase {
     property string switcherReverseKeybind: KeybindsModel.getKey("windowSwitcherReverse")
     readonly property bool isSwitcherOverridden: root.switcherKeybind !== "Alt+Tab"
     readonly property bool isSwitcherReverseOverridden: root.switcherReverseKeybind !== "Alt+Shift+Tab"
+    readonly property var cfg: monitorTarget.targetScreen ? GlobalConfig.forScreen(monitorTarget.targetScreen).tabSwitch : GlobalConfig.tabSwitch
 
     readonly property list<MenuItem> layoutItems: [
         MenuItem {
@@ -50,6 +51,12 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.large
 
+        MonitorTargetSelector {
+            id: monitorTarget
+
+            configNode: root.cfg
+        }
+
         Connections {
             function onKeybindsChanged(): void {
                 root.switcherKeybind = KeybindsModel.getKey("windowSwitcher");
@@ -80,19 +87,19 @@ PageBase {
             title: qsTr("General")
 
             ToggleRow {
-                last: !Config.tabSwitch.enabled
+                last: !root.cfg.enabled
                 text: qsTr("Window switcher")
                 subtext: qsTr("Use Caelestia's window switcher for Alt+Tab")
-                reset: ({ node: GlobalConfig.tabSwitch, setting: "enabled" })
-                checked: Config.tabSwitch.enabled
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "enabled" })
+                checked: root.cfg.enabled
                 onToggled: {
-                    GlobalConfig.tabSwitch.enabled = checked;
+                    root.cfg.enabled = checked;
                     GlobalConfig.save();
                 }
             }
 
             ShortcutRow {
-                visible: Config.tabSwitch.enabled
+                visible: root.cfg.enabled
                 actionName: "windowSwitcher"
                 label: qsTr("Forward")
                 keybind: root.switcherKeybind
@@ -104,7 +111,7 @@ PageBase {
             }
 
             ShortcutRow {
-                visible: Config.tabSwitch.enabled
+                visible: root.cfg.enabled
                 actionName: "windowSwitcherReverse"
                 label: qsTr("Backward")
                 keybind: root.switcherReverseKeybind
@@ -122,10 +129,10 @@ PageBase {
             ToggleRow {
                 text: qsTr("Filter by current desktop")
                 subtext: qsTr("Only show windows belonging to the active virtual desktop")
-                reset: ({ node: GlobalConfig.tabSwitch, setting: "currentDesktopOnly" })
-                checked: Config.tabSwitch.currentDesktopOnly
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "currentDesktopOnly" })
+                checked: root.cfg.currentDesktopOnly
                 onToggled: {
-                    GlobalConfig.tabSwitch.currentDesktopOnly = checked;
+                    root.cfg.currentDesktopOnly = checked;
                     GlobalConfig.save();
                     Quickshell.execDetached(["bash", "-c", `
                         kwriteconfig6 --file kwinrc --group "TabBox" --key "DesktopMode" "${checked ? "1" : "0"}"
@@ -137,10 +144,10 @@ PageBase {
             ToggleRow {
                 text: qsTr("Preview window on desktop")
                 subtext: qsTr("Highlight and show the window itself on the workspace while cycling Alt+Tab")
-                reset: ({ node: GlobalConfig.tabSwitch, setting: "previewOnDesktop" })
-                checked: Config.tabSwitch.previewOnDesktop
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "previewOnDesktop" })
+                checked: root.cfg.previewOnDesktop
                 onToggled: {
-                    GlobalConfig.tabSwitch.previewOnDesktop = checked;
+                    root.cfg.previewOnDesktop = checked;
                     GlobalConfig.save();
                     Quickshell.execDetached(["bash", "-c", `
                         kwriteconfig6 --file kwinrc --group "TabBox" --key "HighlightWindows" "${checked ? "true" : "false"}"
@@ -156,18 +163,18 @@ PageBase {
             SelectRow {
                 label: qsTr("Layout")
                 subtext: qsTr("Carousel scrolls the previews in one row. Grid arranges them like the overview, so each window keeps its shape and position")
-                active: root.layoutItems.find(item => item.value === Config.tabSwitch.layout) ?? root.layoutItems[0]
+                active: root.layoutItems.find(item => item.value === root.cfg.layout) ?? root.layoutItems[0]
                 menuItems: root.layoutItems
-                onSelected: item => GlobalConfig.tabSwitch.layout = item.value
+                onSelected: item => root.cfg.layout = item.value
             }
 
             ToggleRow {
                 text: qsTr("Show minimized windows")
                 subtext: qsTr("Include minimized windows in the window switcher")
-                reset: ({ node: GlobalConfig.tabSwitch, setting: "showMinimized" })
-                checked: Config.tabSwitch.showMinimized
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "showMinimized" })
+                checked: root.cfg.showMinimized
                 onToggled: {
-                    GlobalConfig.tabSwitch.showMinimized = checked;
+                    root.cfg.showMinimized = checked;
                     GlobalConfig.save();
                     Quickshell.execDetached(["bash", "-c", `
                         kwriteconfig6 --file kwinrc --group "TabBox" --key "MinMode" "${checked ? "0" : "1"}"
@@ -179,10 +186,10 @@ PageBase {
             ToggleRow {
                 text: qsTr("Show windows from all screens")
                 subtext: qsTr("Include windows from all connected monitors")
-                reset: ({ node: GlobalConfig.tabSwitch, setting: "allScreens" })
-                checked: Config.tabSwitch.allScreens
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "allScreens" })
+                checked: root.cfg.allScreens
                 onToggled: {
-                    GlobalConfig.tabSwitch.allScreens = checked;
+                    root.cfg.allScreens = checked;
                     GlobalConfig.save();
                     Quickshell.execDetached(["bash", "-c", `
                         kwriteconfig6 --file kwinrc --group "TabBox" --key "MultiScreenMode" "${checked ? "0" : "1"}"

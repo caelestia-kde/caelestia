@@ -20,6 +20,8 @@ PageBase {
     ]
     property list<string> openTabValues: ["last", "notifications", "ai", "news"]
 
+    readonly property var cfg: monitorTarget.targetScreen ? GlobalConfig.forScreen(monitorTarget.targetScreen).sidebar : GlobalConfig.sidebar
+
     title: qsTr("Sidebar")
     isSubPage: true
 
@@ -29,24 +31,30 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.large
 
+        MonitorTargetSelector {
+            id: monitorTarget
+
+            configNode: root.cfg
+        }
+
         SettingsSection {
             title: qsTr("General")
 
             ToggleRow {
                 text: qsTr("Enabled")
                 subtext: qsTr("Show the sidebar at the edge of the screen")
-                reset: ({ node: GlobalConfig.sidebar, setting: "enabled" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "enabled" })
                 checked: Config.sidebar.enabled
-                onToggled: GlobalConfig.sidebar.enabled = checked
+                onToggled: root.cfg.enabled = checked
             }
 
             ToggleRow {
                 Layout.fillWidth: true
                 text: qsTr("Show on hover")
                 subtext: qsTr("Reveal when the pointer reaches the screen edge")
-                reset: ({ node: GlobalConfig.sidebar, setting: "showOnHover" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "showOnHover" })
                 checked: Config.sidebar.showOnHover
-                onToggled: GlobalConfig.sidebar.showOnHover = checked
+                onToggled: root.cfg.showOnHover = checked
             }
 
             StepperRow {
@@ -55,36 +63,36 @@ PageBase {
                 opacity: enabled ? 1 : 0.5
                 label: qsTr("Hover threshold")
                 subtext: qsTr("Span of the screen edge that opens the sidebar")
-                reset: ({ node: GlobalConfig.sidebar, setting: "minHoverThreshold" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "minHoverThreshold" })
                 value: Config.sidebar.minHoverThreshold
                 from: 0
                 to: 1080
                 stepSize: 10
-                onMoved: v => GlobalConfig.sidebar.minHoverThreshold = v
+                onMoved: v => root.cfg.minHoverThreshold = v
             }
 
             StepperRow {
                 Layout.fillWidth: true
                 label: qsTr("Drag threshold")
                 subtext: qsTr("Pixels dragged before the sidebar opens")
-                reset: ({ node: GlobalConfig.sidebar, setting: "dragThreshold" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "dragThreshold" })
                 value: Config.sidebar.dragThreshold
                 from: 0
                 to: 200
                 stepSize: 5
-                onMoved: v => GlobalConfig.sidebar.dragThreshold = v
+                onMoved: v => root.cfg.dragThreshold = v
             }
 
             StepperRow {
                 Layout.fillWidth: true
                 label: qsTr("Grab width")
                 subtext: qsTr("Pixels of screen edge reserved for grabbing the sidebar")
-                reset: ({ node: GlobalConfig.sidebar, setting: "grabWidth" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "grabWidth" })
                 value: Config.sidebar.grabWidth
                 from: 1
                 to: 100
                 stepSize: 1
-                onMoved: v => GlobalConfig.sidebar.grabWidth = v
+                onMoved: v => root.cfg.grabWidth = v
             }
         }
 
@@ -100,7 +108,7 @@ PageBase {
                     return idx >= 0 ? root.openTabItems[idx] : root.openTabItems[0];
                 }
                 fallbackIcon: "tab"
-                onSelected: item => GlobalConfig.sidebar.defaultTab = root.openTabValues[root.openTabItems.indexOf(item)]
+                onSelected: item => root.cfg.defaultTab = root.openTabValues[root.openTabItems.indexOf(item)]
             }
         }
     }

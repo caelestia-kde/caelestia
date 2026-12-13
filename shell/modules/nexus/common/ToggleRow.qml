@@ -29,6 +29,20 @@ SettingsRow {
     badge: root.beta ? qsTr("Beta") : ""
 
     onClicked: root.toggle()
+    onResetChanged: {
+        if (root.reset && root.reset.node && root.reset.setting)
+            toggle.checked = Boolean(root.reset.node[root.reset.setting]);
+    }
+
+    Connections {
+        function onOverridesChanged(): void {
+            if (root.reset && root.reset.node && root.reset.setting)
+                toggle.checked = Boolean(root.reset.node[root.reset.setting]);
+        }
+
+        target: root.reset?.node ?? null
+        ignoreUnknownSignals: true
+    }
 
     StyledSwitch {
         id: toggle

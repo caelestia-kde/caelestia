@@ -51,6 +51,8 @@ PageBase {
     /// and the layout cannot disagree about what a corner is called.
     readonly property list<string> cornerValues: Corner.VALUES
 
+    readonly property var cfg: monitorTarget.targetScreen ? GlobalConfig.forScreen(monitorTarget.targetScreen).utilities : GlobalConfig.utilities
+
     title: qsTr("System toasts")
     isSubPage: true
 
@@ -60,6 +62,12 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.large
 
+        MonitorTargetSelector {
+            id: monitorTarget
+
+            configNode: root.cfg
+        }
+
         SettingsSection {
             title: qsTr("Appearance")
 
@@ -67,41 +75,41 @@ PageBase {
                 label: qsTr("Show toasts in fullscreen")
                 subtext: qsTr("Allow toasts over fullscreen apps")
                 menuItems: root.fullscreenItems
-                active: root.fullscreenItems[Math.max(0, root.fullscreenValues.indexOf(GlobalConfig.utilities.toasts.fullscreen))]
-                onSelected: item => GlobalConfig.utilities.toasts.fullscreen = root.fullscreenValues[root.fullscreenItems.indexOf(item)]
+                active: root.fullscreenItems[Math.max(0, root.fullscreenValues.indexOf(root.cfg.toasts.fullscreen))]
+                onSelected: item => root.cfg.toasts.fullscreen = root.fullscreenValues[root.fullscreenItems.indexOf(item)]
             }
 
             StepperRow {
                 label: qsTr("Visible toasts")
                 subtext: qsTr("Maximum number shown at once")
-                value: GlobalConfig.utilities.maxToasts
+                value: root.cfg.maxToasts
                 from: 1
                 to: 10
                 stepSize: 1
-                onMoved: value => GlobalConfig.utilities.maxToasts = Math.round(value)
+                onMoved: value => root.cfg.maxToasts = Math.round(value)
             }
 
             SelectRow {
                 label: qsTr("Corner")
                 subtext: qsTr("Where the stack grows from. Automatic keeps the current corner")
                 menuItems: root.cornerItems
-                active: root.cornerItems[Corner.index(GlobalConfig.utilities.toasts.position)]
-                onSelected: item => GlobalConfig.utilities.toasts.position = root.cornerValues[root.cornerItems.indexOf(item)]
+                active: root.cornerItems[Corner.index(root.cfg.toasts.position)]
+                onSelected: item => root.cfg.toasts.position = root.cornerValues[root.cornerItems.indexOf(item)]
             }
 
             ToggleRow {
                 text: qsTr("Transparency")
                 subtext: qsTr("Apply transparency and blur")
-                checked: GlobalConfig.utilities.toasts.transparency
-                onToggled: GlobalConfig.utilities.toasts.transparency = checked
+                checked: root.cfg.toasts.transparency
+                onToggled: root.cfg.toasts.transparency = checked
             }
 
             SliderRow {
                 label: qsTr("Base transparency")
                 valueLabel: Math.round(value * 100) + "%"
-                value: GlobalConfig.utilities.toasts.transparencyBase
-                enabled: GlobalConfig.utilities.toasts.transparency
-                onMoved: value => GlobalConfig.utilities.toasts.transparencyBase = value
+                value: root.cfg.toasts.transparencyBase
+                enabled: root.cfg.toasts.transparency
+                onMoved: value => root.cfg.toasts.transparencyBase = value
             }
         }
 

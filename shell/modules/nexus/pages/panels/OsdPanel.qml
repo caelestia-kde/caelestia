@@ -91,6 +91,8 @@ PageBase {
         }
     ]
 
+    readonly property var cfg: monitorTarget.targetScreen ? GlobalConfig.forScreen(monitorTarget.targetScreen).osd : GlobalConfig.osd
+
     title: qsTr("OSD")
     isSubPage: true
 
@@ -99,6 +101,12 @@ PageBase {
         anchors.top: parent.top
         width: root.cappedWidth
         spacing: Tokens.spacing.large
+
+        MonitorTargetSelector {
+            id: monitorTarget
+
+            configNode: root.cfg
+        }
 
         SettingsSection {
             title: qsTr("Design & Style")
@@ -109,13 +117,13 @@ PageBase {
                 menuItems: root.styleItems
                 active: {
                     for (let i = 0; i < root.styleItems.length; i++) {
-                        if (root.styleItems[i].value === GlobalConfig.osd.style)
+                        if (root.styleItems[i].value === root.cfg.style)
                             return root.styleItems[i];
                     }
                     return root.styleItems[0];
                 }
                 fallbackIcon: "tune"
-                onSelected: item => GlobalConfig.osd.style = item.value
+                onSelected: item => root.cfg.style = item.value
             }
 
             Item {
@@ -124,7 +132,7 @@ PageBase {
 
                 OsdPreview {
                     anchors.centerIn: parent
-                    style: GlobalConfig.osd.style
+                    style: root.cfg.style
                 }
             }
 
@@ -136,19 +144,19 @@ PageBase {
             }
 
             SelectRow {
-                visible: GlobalConfig.osd.style !== "default"
+                visible: root.cfg.style !== "default"
                 label: qsTr("Screen placement")
                 subtext: qsTr("Where the floating indicator appears")
                 menuItems: root.positionItems
                 active: {
                     for (let i = 0; i < root.positionItems.length; i++) {
-                        if (root.positionItems[i].value === GlobalConfig.osd.position)
+                        if (root.positionItems[i].value === root.cfg.position)
                             return root.positionItems[i];
                     }
                     return root.positionItems[0];
                 }
                 fallbackIcon: "dashboard_customize"
-                onSelected: item => GlobalConfig.osd.position = item.value
+                onSelected: item => root.cfg.position = item.value
             }
         }
 
@@ -158,41 +166,41 @@ PageBase {
             ToggleRow {
                 text: qsTr("Enabled")
                 subtext: qsTr("Enable on-screen display popups")
-                reset: ({ node: GlobalConfig.osd, setting: "enabled" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "enabled", perScreen: monitorTarget.targetScreen !== "" })
                 checked: Config.osd.enabled
-                onToggled: GlobalConfig.osd.enabled = checked
+                onToggled: root.cfg.enabled = checked
             }
 
             ToggleRow {
                 text: qsTr("Volume")
                 subtext: qsTr("Show indicator on speaker volume changes")
-                reset: ({ node: GlobalConfig.osd, setting: "enableVolume" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "enableVolume" })
                 checked: Config.osd.enableVolume
-                onToggled: GlobalConfig.osd.enableVolume = checked
+                onToggled: root.cfg.enableVolume = checked
             }
 
             ToggleRow {
                 text: qsTr("Microphone")
                 subtext: qsTr("Show indicator on microphone volume changes")
-                reset: ({ node: GlobalConfig.osd, setting: "enableMicrophone" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "enableMicrophone" })
                 checked: Config.osd.enableMicrophone
-                onToggled: GlobalConfig.osd.enableMicrophone = checked
+                onToggled: root.cfg.enableMicrophone = checked
             }
 
             ToggleRow {
                 text: qsTr("Brightness")
                 subtext: qsTr("Show indicator on display brightness changes")
-                reset: ({ node: GlobalConfig.osd, setting: "enableBrightness" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "enableBrightness" })
                 checked: Config.osd.enableBrightness
-                onToggled: GlobalConfig.osd.enableBrightness = checked
+                onToggled: root.cfg.enableBrightness = checked
             }
 
             ToggleRow {
                 text: qsTr("Show over fullscreen apps")
                 subtext: qsTr("Display indicator over fullscreen applications")
-                reset: ({ node: GlobalConfig.osd, setting: "showInFullscreen" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "showInFullscreen" })
                 checked: Config.osd.showInFullscreen
-                onToggled: GlobalConfig.osd.showInFullscreen = checked
+                onToggled: root.cfg.showInFullscreen = checked
             }
         }
 
@@ -202,12 +210,12 @@ PageBase {
             StepperRow {
                 label: qsTr("Hide delay")
                 subtext: qsTr("Seconds before the indicator hides")
-                reset: ({ node: GlobalConfig.osd, setting: "hideDelay" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "hideDelay" })
                 value: Config.osd.hideDelay / 1000
                 from: 1
                 to: 10
                 stepSize: 1
-                onMoved: value => GlobalConfig.osd.hideDelay = Math.round(value * 1000)
+                onMoved: value => root.cfg.hideDelay = Math.round(value * 1000)
             }
 
             SelectRow {
@@ -222,7 +230,7 @@ PageBase {
                     return root.sliderAnimationItems[0];
                 }
                 fallbackIcon: "tune"
-                onSelected: item => GlobalConfig.osd.sliderAnimation = item.value
+                onSelected: item => root.cfg.sliderAnimation = item.value
             }
         }
 
@@ -232,35 +240,35 @@ PageBase {
             ToggleRow {
                 text: qsTr("Show on hover")
                 subtext: qsTr("Reveal the edge drawer when the cursor reaches the screen edge")
-                reset: ({ node: GlobalConfig.osd, setting: "showOnHover" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "showOnHover" })
                 checked: Config.osd.showOnHover
-                onToggled: GlobalConfig.osd.showOnHover = checked
+                onToggled: root.cfg.showOnHover = checked
             }
 
             StepperRow {
                 label: qsTr("Depth")
                 subtext: qsTr("Distance from the screen edge to trigger the drawer")
-                reset: ({ node: GlobalConfig.osd, setting: "hoverThickness" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "hoverThickness" })
                 value: Config.osd.hoverThickness
                 from: 1
                 to: 100
                 stepSize: 1
                 enabled: Config.osd.showOnHover
                 opacity: enabled ? 1 : 0.5
-                onMoved: value => GlobalConfig.osd.hoverThickness = value
+                onMoved: value => root.cfg.hoverThickness = value
             }
 
             StepperRow {
                 label: qsTr("Height")
                 subtext: qsTr("Portion of the edge that responds to hover")
-                reset: ({ node: GlobalConfig.osd, setting: "hoverWidth" })
+                reset: ({ perScreen: monitorTarget.targetScreen !== "", node: root.cfg, setting: "hoverWidth" })
                 value: Config.osd.hoverWidth
                 from: 10
                 to: 100
                 stepSize: 5
                 enabled: Config.osd.showOnHover
                 opacity: enabled ? 1 : 0.5
-                onMoved: value => GlobalConfig.osd.hoverWidth = value
+                onMoved: value => root.cfg.hoverWidth = value
             }
         }
     }

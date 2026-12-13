@@ -10,6 +10,7 @@ Item {
     id: root
 
     required property ShellScreen screen
+    Config.screen: root.screen.name
     required property DrawerVisibilities visibilities
     required property bool sidebarOrSessionVisible
     property bool hovered
@@ -26,8 +27,8 @@ Item {
     property bool readingsSettled: false
 
     function show(): void {
-        if (GlobalConfig.osd.style === "default") {
-            if (!GlobalConfig.osd.showInFullscreen && root.screen && Kwin.hasFullscreenOn(root.screen.name))
+        if (Config.osd.style === "default") {
+            if (!Config.osd.showInFullscreen && root.screen && Kwin.hasFullscreenOn(root.screen.name))
                 return;
             visibilities.osd = true;
             timer.restart();

@@ -13,6 +13,7 @@ Item {
     id: root
 
     required property ShellScreen screen
+    Config.screen: root.screen.name
     required property Bar.BarWrapper bar
     readonly property Brightness.Monitor monitor: Brightness.getMonitorForScreen(root.screen)
     property bool shown: false
@@ -20,7 +21,7 @@ Item {
     readonly property bool active: shown || offsetScale < 0.99
     readonly property alias panelItem: contentLoader
     readonly property alias contentLoader: contentLoader
-    readonly property bool isVertical: GlobalConfig.osd.position === "left" || GlobalConfig.osd.position === "right"
+    readonly property bool isVertical: Config.osd.position === "left" || Config.osd.position === "right"
     property real activeValue: 0
     property bool isMuted: false
     property string activeType: "volume"
@@ -28,11 +29,11 @@ Item {
     property string activeTitle: qsTr("Volume")
 
     function trigger(type: string, val: real, muted: bool): void {
-        const osdStyle = GlobalConfig.osd.style;
-        if (!GlobalConfig.osd.enabled || osdStyle === "default")
+        const osdStyle = Config.osd.style;
+        if (!Config.osd.enabled || osdStyle === "default")
             return;
 
-        if (!GlobalConfig.osd.showInFullscreen && root.screen && Kwin.hasFullscreenOn(root.screen.name))
+        if (!Config.osd.showInFullscreen && root.screen && Kwin.hasFullscreenOn(root.screen.name))
             return;
 
         if (!Osd.OsdFunctions.isEnabled(type))
@@ -88,14 +89,14 @@ Item {
     Timer {
         id: hideTimer
 
-        interval: GlobalConfig.osd.hideDelay
+        interval: Config.osd.hideDelay
         onTriggered: root.shown = false
     }
 
     Loader {
         id: contentLoader
 
-        readonly property string pos: GlobalConfig.osd.position
+        readonly property string pos: Config.osd.position
         readonly property bool isBottom: pos === "bottom" || (!pos && pos !== "top" && pos !== "center" && pos !== "right" && pos !== "left")
         readonly property bool isTop: pos === "top"
         readonly property bool isCenter: pos === "center"
@@ -141,7 +142,7 @@ Item {
         visible: root.active
 
         sourceComponent: {
-            switch (GlobalConfig.osd.style) {
+            switch (Config.osd.style) {
                 case "pill": return pillComp;
                 case "compact": return compactComp;
                 case "radial": return radialComp;

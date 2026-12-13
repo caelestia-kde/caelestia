@@ -33,7 +33,9 @@ Singleton {
     }
 
     function refreshHighlight(): void {
-        if (!root.isSwitching || !GlobalConfig.tabSwitch?.previewOnDesktop) {
+        const screenName = Kwin.cursorOutputName() || Kwin.focusedMonitor?.name || "";
+        const tabSwitchCfg = screenName ? GlobalConfig.forScreen(screenName).tabSwitch : GlobalConfig.tabSwitch;
+        if (!root.isSwitching || !tabSwitchCfg?.previewOnDesktop) {
             Kwin.clearHighlight();
             return;
         }
@@ -117,11 +119,13 @@ Singleton {
             }
         }
 
-        if (GlobalConfig.tabSwitch?.currentDesktopOnly) {
+        const screenName = Kwin.cursorOutputName() || Kwin.focusedMonitor?.name || "";
+        const tabSwitchCfg = screenName ? GlobalConfig.forScreen(screenName).tabSwitch : GlobalConfig.tabSwitch;
+        if (tabSwitchCfg?.currentDesktopOnly) {
             currentItems = Kwin.filterWindows(currentItems, Kwin.activeWsId, "", true);
         }
 
-        if (GlobalConfig.tabSwitch && !GlobalConfig.tabSwitch.allScreens) {
+        if (tabSwitchCfg && !tabSwitchCfg.allScreens) {
             const activeOut = Kwin.activeOutputName || Kwin.cursorOutputName();
             if (activeOut) {
                 currentItems = Kwin.filterWindows(currentItems, null, activeOut, true);
