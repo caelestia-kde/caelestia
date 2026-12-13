@@ -5773,13 +5773,13 @@
     </message>
     <message>
       <location line="+28"/>
-      <location line="+98"/>
+      <location line="+110"/>
       <location line="+46"/>
       <source>Enable Tab</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-136"/>
+      <location line="-148"/>
       <source>Profile picture shape</source>
       <translation type="unfinished"/>
     </message>
@@ -5820,7 +5820,17 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+22"/>
+      <location line="+9"/>
+      <source>Welcome message text</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Blank for default</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+24"/>
       <source>Ambient color glow</source>
       <translation type="unfinished"/>
     </message>
@@ -6138,7 +6148,7 @@
   <context>
     <name>DesktopContextMenu</name>
     <message>
-      <location filename="../modules/background/DesktopContextMenu.qml" line="+113"/>
+      <location filename="../modules/background/DesktopContextMenu.qml" line="+118"/>
       <source>Done Editing Widgets</source>
       <translation type="unfinished"/>
     </message>
@@ -7326,7 +7336,7 @@ Click to continue</source>
   <context>
     <name>DrawerConfirmModal</name>
     <message>
-      <location filename="../modules/utilities/DrawerConfirmModal.qml" line="+45"/>
+      <location filename="../modules/utilities/DrawerConfirmModal.qml" line="+46"/>
       <source>Cancel</source>
       <translation>Annuller</translation>
     </message>
@@ -13019,12 +13029,12 @@ Click to continue</source>
     <name>PageRowIndex</name>
     <message>
       <location filename="../modules/nexus/PageRowIndex.qml" line="+12"/>
-      <location line="+2594"/>
+      <location line="+2600"/>
       <source>Plugins</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2593"/>
+      <location line="-2599"/>
       <source>%1 installed</source>
       <translation type="unfinished"/>
     </message>
@@ -13379,12 +13389,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="-87"/>
-      <location line="+3018"/>
+      <location line="+3024"/>
       <source>Transparency</source>
       <translation>Gennemsigtighed</translation>
     </message>
     <message>
-      <location line="-3017"/>
+      <location line="-3023"/>
       <source>Enable transparency across the shell</source>
       <translation>Aktiver gennemsigtighed på tværs af skallen</translation>
     </message>
@@ -13502,12 +13512,12 @@ Click to continue</source>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+1699"/>
+      <location line="+1705"/>
       <source>Apps</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1708"/>
+      <location line="-1714"/>
       <source>All apps</source>
       <translation>Alle apps</translation>
     </message>
@@ -13542,12 +13552,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+2294"/>
+      <location line="+2300"/>
       <source>Discord Rich Presence</source>
       <translation>Discord Rig Tilstedeværelse</translation>
     </message>
     <message>
-      <location line="-2316"/>
+      <location line="-2322"/>
       <source>Auto-detect Steam games</source>
       <translation>Automatisk detektering af Steam spil</translation>
     </message>
@@ -13620,7 +13630,7 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2387"/>
+      <location line="+2393"/>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -13635,7 +13645,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2447"/>
+      <location line="-2453"/>
       <source>Notification and feedback sounds</source>
       <translation type="unfinished"/>
     </message>
@@ -13671,12 +13681,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+287"/>
-      <location line="+2168"/>
+      <location line="+2174"/>
       <source>App menu</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2499"/>
+      <location line="-2505"/>
       <source>Show application icon</source>
       <translation type="unfinished"/>
     </message>
@@ -13762,12 +13772,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+279"/>
-      <location line="+2172"/>
+      <location line="+2178"/>
       <source>Clock</source>
       <translation>Ur</translation>
     </message>
     <message>
-      <location line="-2472"/>
+      <location line="-2478"/>
       <source>Show date</source>
       <translation>Vis dato</translation>
     </message>
@@ -13799,7 +13809,7 @@ Click to continue</source>
     <message>
       <location line="+7"/>
       <location line="+279"/>
-      <location line="+600"/>
+      <location line="+606"/>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -13823,7 +13833,7 @@ Click to continue</source>
       <translation>Dok</translation>
     </message>
     <message>
-      <location line="-2447"/>
+      <location line="-2453"/>
       <source>Component background</source>
       <translation>Komponent baggrund</translation>
     </message>
@@ -13835,12 +13845,12 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <location line="+278"/>
-      <location line="+2174"/>
+      <location line="+2180"/>
       <source>GitHub</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2446"/>
+      <location line="-2452"/>
       <location line="+6"/>
       <location line="+7"/>
       <location line="+7"/>
@@ -13864,12 +13874,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+89"/>
-      <location line="+2181"/>
+      <location line="+2187"/>
       <source>Greeter</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2406"/>
+      <location line="-2412"/>
       <source>Inverted</source>
       <translation>Omvendt</translation>
     </message>
@@ -14098,12 +14108,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+2249"/>
+      <location line="+2255"/>
       <source>Performance</source>
       <translation>Ydeevne</translation>
     </message>
     <message>
-      <location line="-2265"/>
+      <location line="-2271"/>
       <source>Show values</source>
       <translation type="unfinished"/>
     </message>
@@ -14164,12 +14174,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="-67"/>
-      <location line="+387"/>
+      <location line="+393"/>
       <source>Battery</source>
       <translation>Batteri</translation>
     </message>
     <message>
-      <location line="-381"/>
+      <location line="-387"/>
       <location line="+225"/>
       <location line="+1"/>
       <location line="+7"/>
@@ -14184,7 +14194,7 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+381"/>
+      <location line="+387"/>
       <location line="+1026"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -14197,8 +14207,8 @@ Click to continue</source>
       <translation>Netværk</translation>
     </message>
     <message>
-      <location line="-1445"/>
-      <location line="+1550"/>
+      <location line="-1451"/>
+      <location line="+1556"/>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+6"/>
@@ -14206,7 +14216,7 @@ Click to continue</source>
       <translation>Notifikationer</translation>
     </message>
     <message>
-      <location line="-1564"/>
+      <location line="-1570"/>
       <source>Peripheral battery</source>
       <translation>Perifert batteri</translation>
     </message>
@@ -14222,13 +14232,13 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2139"/>
+      <location line="+2145"/>
       <location line="+203"/>
       <source>Now playing</source>
       <translation>Afspiller nu</translation>
     </message>
     <message>
-      <location line="-2336"/>
+      <location line="-2342"/>
       <source>Show screenshot buttons</source>
       <translation type="unfinished"/>
     </message>
@@ -14241,12 +14251,12 @@ Click to continue</source>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+2509"/>
+      <location line="+2515"/>
       <source>Screen Capture</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2518"/>
+      <location line="-2524"/>
       <source>Show recording buttons</source>
       <translation type="unfinished"/>
     </message>
@@ -14278,18 +14288,18 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <location line="+7"/>
-      <location line="+2075"/>
+      <location line="+2081"/>
       <source>Status icons</source>
       <translation>Status ikoner</translation>
     </message>
     <message>
-      <location line="-2077"/>
-      <location line="+1342"/>
+      <location line="-2083"/>
+      <location line="+1348"/>
       <source>Wi-Fi</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1341"/>
+      <location line="-1347"/>
       <source>Show the Wi-Fi icon alongside the network icon</source>
       <translation>Vis Wi-Fi-ikonet sammen med netværksikonet</translation>
     </message>
@@ -14309,18 +14319,18 @@ Click to continue</source>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+2036"/>
+      <location line="+2042"/>
       <source>Tray</source>
       <translation>Bakke</translation>
     </message>
     <message>
-      <location line="-2050"/>
-      <location line="+569"/>
+      <location line="-2056"/>
+      <location line="+575"/>
       <source>Recolor icons</source>
       <translation>Rekolor ikoner</translation>
     </message>
     <message>
-      <location line="-563"/>
+      <location line="-569"/>
       <source>Compact</source>
       <translation>Kompakt</translation>
     </message>
@@ -14342,7 +14352,7 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <location line="+7"/>
-      <location line="+2079"/>
+      <location line="+2085"/>
       <location line="+313"/>
       <location line="+6"/>
       <location line="+7"/>
@@ -14351,7 +14361,7 @@ Click to continue</source>
       <translation>Opdateringer</translation>
     </message>
     <message>
-      <location line="-2413"/>
+      <location line="-2419"/>
       <source>Turn on update checking</source>
       <translation type="unfinished"/>
     </message>
@@ -14362,26 +14372,26 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+932"/>
+      <location line="+938"/>
       <source>Temperature</source>
       <translation>Temperatur</translation>
     </message>
     <message>
-      <location line="-931"/>
-      <location line="+932"/>
+      <location line="-937"/>
+      <location line="+938"/>
       <source>Units for weather temperatures</source>
       <translation>Enheder til vejrtemperaturer</translation>
     </message>
     <message>
-      <location line="-931"/>
+      <location line="-937"/>
       <location line="+7"/>
-      <location line="+262"/>
+      <location line="+268"/>
       <location line="+1789"/>
       <source>Weather</source>
       <translation>Vejr</translation>
     </message>
     <message>
-      <location line="-2053"/>
+      <location line="-2059"/>
       <source>Location</source>
       <translation type="unfinished"/>
     </message>
@@ -14411,13 +14421,13 @@ Click to continue</source>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+1923"/>
+      <location line="+1929"/>
       <location line="+195"/>
       <source>Workspaces</source>
       <translation>Arbejdsrum</translation>
     </message>
     <message>
-      <location line="-2171"/>
+      <location line="-2177"/>
       <source>Active indicator</source>
       <translation>Aktiv indikator</translation>
     </message>
@@ -14483,12 +14493,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+12"/>
-      <location line="+1595"/>
+      <location line="+1601"/>
       <source>Discoverable</source>
       <translation>Opdagelig</translation>
     </message>
     <message>
-      <location line="-1594"/>
+      <location line="-1600"/>
       <source>Allow nearby devices to find this one</source>
       <translation>Tillad enheder i nærheden at finde denne</translation>
     </message>
@@ -14504,12 +14514,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+607"/>
+      <location line="+613"/>
       <source>Name</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-606"/>
+      <location line="-612"/>
       <location line="+6"/>
       <location line="+7"/>
       <source>Calendar</source>
@@ -14580,7 +14590,7 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+272"/>
+      <location line="+278"/>
       <location line="+542"/>
       <location line="+519"/>
       <location line="+328"/>
@@ -14590,11 +14600,12 @@ Click to continue</source>
       <translation>Aktiveret</translation>
     </message>
     <message>
-      <location line="-2264"/>
+      <location line="-2270"/>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
+      <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -14617,8 +14628,8 @@ Click to continue</source>
       <translation>Instrumentbræt</translation>
     </message>
     <message>
-      <location line="-132"/>
-      <location line="+873"/>
+      <location line="-138"/>
+      <location line="+879"/>
       <location line="+503"/>
       <location line="+27"/>
       <location line="+280"/>
@@ -14628,39 +14639,39 @@ Click to continue</source>
       <translation>Vis ved hover</translation>
     </message>
     <message>
-      <location line="-2264"/>
-      <location line="+873"/>
+      <location line="-2270"/>
+      <location line="+879"/>
       <location line="+1392"/>
       <source>Reveal when the cursor reaches the screen edge</source>
       <translation>Afslør når markøren når skærmens kant</translation>
     </message>
     <message>
-      <location line="-2259"/>
-      <location line="+920"/>
+      <location line="-2265"/>
+      <location line="+926"/>
       <location line="+1345"/>
       <source>Hover trigger depth</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2264"/>
+      <location line="-2270"/>
       <source>Distance in from the screen edge that opens the dashboard</source>
       <translation>Afstand ind fra skærmens kant, der åbner betjeningspanelet</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+920"/>
+      <location line="+926"/>
       <location line="+1345"/>
       <source>Hover trigger width</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2264"/>
+      <location line="-2270"/>
       <source>How much of the top edge opens the dashboard, as a percentage of its width</source>
       <translation>Hvor meget af den øverste kant åbner instrumentbrættet, som en procentdel af dens bredde</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+456"/>
+      <location line="+462"/>
       <location line="+464"/>
       <location line="+476"/>
       <location line="+280"/>
@@ -14669,7 +14680,7 @@ Click to continue</source>
       <translation>Træk tærskel</translation>
     </message>
     <message>
-      <location line="-2264"/>
+      <location line="-2270"/>
       <source>Pixels dragged before the dashboard opens</source>
       <translation>Pixels trukket før instrumentbrættet åbner</translation>
     </message>
@@ -14680,12 +14691,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1027"/>
+      <location line="+1033"/>
       <source>Profile picture shape</source>
       <translation>Profil billede form</translation>
     </message>
     <message>
-      <location line="-1021"/>
+      <location line="-1027"/>
       <source>Show clock seconds</source>
       <translation>Vis sekunder</translation>
     </message>
@@ -14707,6 +14718,11 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <source>Welcome message</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>Welcome message text</source>
       <translation type="unfinished"/>
     </message>
     <message>
@@ -22312,7 +22328,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>User</name>
     <message>
-      <location filename="../modules/dashboard/dash/User.qml" line="+216"/>
+      <location filename="../modules/dashboard/dash/User.qml" line="+217"/>
       <source>up %1</source>
       <translation type="unfinished"/>
     </message>
