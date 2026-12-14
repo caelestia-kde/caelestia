@@ -147,7 +147,7 @@
   <context>
     <name>AccessibilityPage</name>
     <message>
-      <location filename="../modules/nexus/pages/services/AccessibilityPage.qml" line="+21"/>
+      <location filename="../modules/nexus/pages/services/AccessibilityPage.qml" line="+19"/>
       <source>Magnifier</source>
       <translation type="unfinished"/>
     </message>
@@ -480,7 +480,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+37"/>
+      <location line="+36"/>
       <source>Unnamed</source>
       <translation>未命名</translation>
     </message>
@@ -837,7 +837,7 @@
       <translation>深色</translation>
     </message>
     <message>
-      <location line="+21"/>
+      <location line="+20"/>
       <source>Advanced Colors</source>
       <translation>高階顏色</translation>
     </message>
@@ -945,7 +945,7 @@
   <context>
     <name>AiAssistant</name>
     <message>
-      <location filename="../modules/sidebar/AiAssistant.qml" line="+215"/>
+      <location filename="../modules/sidebar/AiAssistant.qml" line="+206"/>
       <source>Bypass</source>
       <translation type="unfinished"/>
     </message>
@@ -970,18 +970,18 @@
       <translation>預設</translation>
     </message>
     <message>
-      <location line="+502"/>
-      <location line="+1118"/>
+      <location line="+493"/>
+      <location line="+1097"/>
       <source>Rate limited - retrying in %1s…</source>
       <translation>觸發限流——%1 秒後重試…</translation>
     </message>
     <message>
-      <location line="-768"/>
+      <location line="-750"/>
       <source>(stopped)</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+126"/>
+      <location line="+115"/>
       <source>Assistant permission</source>
       <translation type="unfinished"/>
     </message>
@@ -1001,7 +1001,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+10"/>
+      <location line="+8"/>
       <source>The assistant wants to capture your screen and send it to the model.</source>
       <translation type="unfinished"/>
     </message>
@@ -1021,7 +1021,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+827"/>
+      <location line="+822"/>
       <source>Chat</source>
       <translation type="unfinished"/>
     </message>
@@ -1051,22 +1051,22 @@
       <translation>賬戶</translation>
     </message>
     <message>
-      <location line="+30"/>
+      <location line="+29"/>
       <source>Permissions</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+59"/>
+      <location line="+58"/>
       <source>Claude Code working directory</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+456"/>
+      <location line="+439"/>
       <source>Suggestions</source>
       <translation>建議</translation>
     </message>
     <message>
-      <location line="+138"/>
+      <location line="+137"/>
       <source>Attach a file</source>
       <translation type="unfinished"/>
     </message>
@@ -1115,18 +1115,18 @@
     </message>
     <message>
       <location line="+27"/>
-      <location line="+540"/>
+      <location line="+536"/>
       <source>Checking…</source>
       <translation>正在檢查…</translation>
     </message>
     <message>
-      <location line="-538"/>
-      <location line="+518"/>
+      <location line="-534"/>
+      <location line="+514"/>
       <source>Not installed</source>
       <translation>未安裝</translation>
     </message>
     <message>
-      <location line="-509"/>
+      <location line="-505"/>
       <source>Daemon not running. Start it with sudo systemctl start ollama</source>
       <translation type="unfinished"/>
     </message>
@@ -1147,17 +1147,17 @@
     </message>
     <message>
       <location line="+79"/>
-      <location line="+39"/>
+      <location line="+35"/>
       <source>Installed.</source>
       <translation>已安裝。</translation>
     </message>
     <message>
-      <location line="-39"/>
+      <location line="-35"/>
       <source>Install failed (%1)</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+41"/>
+      <location line="+37"/>
       <source>Canceled.</source>
       <translation type="unfinished"/>
     </message>
@@ -1490,7 +1490,7 @@
   <context>
     <name>AppBrowserGrid</name>
     <message>
-      <location filename="../modules/launcher/AppBrowserGrid.qml" line="+343"/>
+      <location filename="../modules/launcher/AppBrowserGrid.qml" line="+332"/>
       <source>No apps in this category</source>
       <translation type="unfinished"/>
     </message>
@@ -1610,7 +1610,7 @@
   <context>
     <name>AppList</name>
     <message>
-      <location filename="../modules/launcher/AppList.qml" line="+83"/>
+      <location filename="../modules/launcher/AppList.qml" line="+77"/>
       <source>Search %1 for &quot;%2&quot;</source>
       <translation type="unfinished"/>
     </message>
@@ -1618,7 +1618,7 @@
   <context>
     <name>AppMenu</name>
     <message>
-      <location filename="../modules/bar/components/AppMenu.qml" line="+43"/>
+      <location filename="../modules/bar/components/AppMenu.qml" line="+42"/>
       <location filename="../modules/bar/popouts/AppMenu.qml" line="+43"/>
       <source>Desktop</source>
       <translation type="unfinished"/>
@@ -1704,12 +1704,12 @@
   <context>
     <name>AppPickerRow</name>
     <message>
-      <location filename="../modules/nexus/common/AppPickerRow.qml" line="+59"/>
+      <location filename="../modules/nexus/common/AppPickerRow.qml" line="+56"/>
       <source>Search applications</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+68"/>
+      <location line="+69"/>
       <source>Allow &quot;%1&quot;</source>
       <translation type="unfinished"/>
     </message>
@@ -1725,7 +1725,7 @@
   <context>
     <name>AppTile</name>
     <message>
-      <location filename="../modules/launcher/items/AppTile.qml" line="+270"/>
+      <location filename="../modules/launcher/items/AppTile.qml" line="+259"/>
       <source>Pinned by a pattern in your favorites</source>
       <translation type="unfinished"/>
     </message>
@@ -1796,7 +1796,7 @@
       <translation>在整個 Shell 啟用透明度</translation>
     </message>
     <message>
-      <location line="+14"/>
+      <location line="+12"/>
       <source>Blur &amp; opacity</source>
       <translation type="unfinished"/>
     </message>
@@ -2011,7 +2011,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+79"/>
+      <location line="+80"/>
       <source>System Default</source>
       <translation>系統預設</translation>
     </message>
@@ -2187,7 +2187,7 @@
   <context>
     <name>Audio</name>
     <message>
-      <location filename="../modules/bar/popouts/Audio.qml" line="+83"/>
+      <location filename="../modules/bar/popouts/Audio.qml" line="+81"/>
       <source>Audio</source>
       <translation>音訊</translation>
     </message>
@@ -2234,7 +2234,7 @@
     </message>
     <message>
       <location line="+57"/>
-      <location filename="../services/Audio.qml" line="+125"/>
+      <location filename="../services/Audio.qml" line="+122"/>
       <source>Unknown</source>
       <translation>未知</translation>
     </message>
@@ -2249,7 +2249,7 @@
       <translation>未知應用程式</translation>
     </message>
     <message>
-      <location line="+187"/>
+      <location line="+179"/>
       <source>Audio output changed</source>
       <translation>音訊輸出已更改</translation>
     </message>
@@ -2411,7 +2411,7 @@
   <context>
     <name>AuthHandler</name>
     <message>
-      <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/AuthHandler.qml" line="+39"/>
+      <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/AuthHandler.qml" line="+38"/>
       <source>%1 min left</source>
       <translation type="unfinished"/>
     </message>
@@ -2705,7 +2705,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+44"/>
+      <location line="+43"/>
       <source>All</source>
       <translation>全部</translation>
     </message>
@@ -2735,7 +2735,7 @@
       <translation>外掛</translation>
     </message>
     <message>
-      <location line="+297"/>
+      <location line="+296"/>
       <source>Toggle &amp; rearrange</source>
       <translation>切換與重排</translation>
     </message>
@@ -2818,7 +2818,7 @@
       <translation>啟用元件</translation>
     </message>
     <message>
-      <location line="+16"/>
+      <location line="+15"/>
       <source>Dock settings</source>
       <translation type="unfinished"/>
     </message>
@@ -2934,7 +2934,7 @@
       <translation>啟用元件</translation>
     </message>
     <message>
-      <location line="+18"/>
+      <location line="+17"/>
       <source>Inverted</source>
       <translation>反轉</translation>
     </message>
@@ -3190,7 +3190,7 @@
   <context>
     <name>BarIconMeta</name>
     <message>
-      <location filename="../services/BarIconMeta.qml" line="+12"/>
+      <location filename="../services/BarIconMeta.qml" line="+9"/>
       <source>Lock keys</source>
       <translation type="unfinished"/>
     </message>
@@ -3255,7 +3255,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+6"/>
+      <location line="+4"/>
       <source>Keep awake</source>
       <translation type="unfinished"/>
     </message>
@@ -3495,7 +3495,7 @@
       <translation>為每種彈出型別自定義預覽比例和字型</translation>
     </message>
     <message>
-      <location line="+23"/>
+      <location line="+22"/>
       <source>Turn this on to set a preview scale and a font scale for each popout type.</source>
       <translation type="unfinished"/>
     </message>
@@ -3510,12 +3510,12 @@
       <translation>全部重置為 0</translation>
     </message>
     <message>
-      <location line="+46"/>
+      <location line="+39"/>
       <source>Scale</source>
       <translation>縮放</translation>
     </message>
     <message>
-      <location line="+15"/>
+      <location line="+14"/>
       <source>Font</source>
       <translation>字型</translation>
     </message>
@@ -3936,12 +3936,12 @@
   <context>
     <name>Battery</name>
     <message>
-      <location filename="../modules/bar/popouts/Battery.qml" line="+51"/>
+      <location filename="../modules/bar/popouts/Battery.qml" line="+45"/>
       <source>Full</source>
       <translation>已滿</translation>
     </message>
     <message>
-      <location line="+3"/>
+      <location line="+2"/>
       <source>Holding at %1</source>
       <translation type="unfinished"/>
     </message>
@@ -3996,7 +3996,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+200"/>
+      <location line="+197"/>
       <source>Performance degraded</source>
       <translation type="unfinished"/>
     </message>
@@ -4014,7 +4014,7 @@
   <context>
     <name>BatteryMonitor</name>
     <message>
-      <location filename="../modules/BatteryMonitor.qml" line="+30"/>
+      <location filename="../modules/BatteryMonitor.qml" line="+29"/>
       <source>Charger unplugged</source>
       <translation>充電器已拔出</translation>
     </message>
@@ -4052,12 +4052,12 @@
       <translation>電池</translation>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+8"/>
       <source>%1 W</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+8"/>
       <source>%1 health</source>
       <translation type="unfinished"/>
     </message>
@@ -4213,7 +4213,7 @@
   <context>
     <name>Brightness</name>
     <message>
-      <location filename="../services/Brightness.qml" line="+134"/>
+      <location filename="../services/Brightness.qml" line="+133"/>
       <source>Increase brightness</source>
       <translation type="unfinished"/>
     </message>
@@ -4383,17 +4383,17 @@
   <context>
     <name>CalendarPage</name>
     <message>
-      <location filename="../modules/bar/popouts/clock/CalendarPage.qml" line="+81"/>
+      <location filename="../modules/bar/popouts/clock/CalendarPage.qml" line="+66"/>
       <source>Today</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+100"/>
+      <location line="+89"/>
       <source>All day</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+7"/>
       <source>No calendars yet - click to add one</source>
       <translation type="unfinished"/>
     </message>
@@ -4408,22 +4408,22 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+658"/>
+      <location line="+628"/>
       <source>What&apos;s on %1?</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+37"/>
+      <location line="+36"/>
       <source>Tip: click a day to see its events</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+93"/>
+      <location line="+88"/>
       <source>%1 · Public holiday</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+74"/>
+      <location line="+71"/>
       <source>years</source>
       <translation type="unfinished"/>
     </message>
@@ -4548,7 +4548,7 @@
   <context>
     <name>CalendarWidget</name>
     <message>
-      <location filename="../modules/background/desktopicons/widgets/CalendarWidget.qml" line="+33"/>
+      <location filename="../modules/background/desktopicons/widgets/CalendarWidget.qml" line="+26"/>
       <source>No calendars yet</source>
       <translation type="unfinished"/>
     </message>
@@ -4563,7 +4563,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+16"/>
+      <location line="+15"/>
       <source>All day</source>
       <translation type="unfinished"/>
     </message>
@@ -4571,12 +4571,12 @@
   <context>
     <name>CaptureCard</name>
     <message>
-      <location filename="../modules/utilities/cards/CaptureCard.qml" line="+105"/>
+      <location filename="../modules/utilities/cards/CaptureCard.qml" line="+102"/>
       <source>Screen Capture</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+25"/>
+      <location line="+23"/>
       <source>Paused</source>
       <translation type="unfinished"/>
     </message>
@@ -4587,12 +4587,12 @@
     </message>
     <message>
       <location line="+21"/>
-      <location line="+187"/>
+      <location line="+186"/>
       <source>Record</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-186"/>
+      <location line="-185"/>
       <location line="+9"/>
       <location line="+9"/>
       <location line="+9"/>
@@ -4639,12 +4639,12 @@
     </message>
     <message>
       <location line="+1"/>
-      <location line="+109"/>
+      <location line="+108"/>
       <source>Capture</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-99"/>
+      <location line="-98"/>
       <source>Capture fullscreen</source>
       <translation type="unfinished"/>
     </message>
@@ -4684,7 +4684,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+198"/>
+      <location line="+197"/>
       <source>Recording %1</source>
       <translation type="unfinished"/>
     </message>
@@ -4788,7 +4788,7 @@
   <context>
     <name>ChatMessage</name>
     <message>
-      <location filename="../modules/sidebar/ai/ChatMessage.qml" line="+156"/>
+      <location filename="../modules/sidebar/ai/ChatMessage.qml" line="+143"/>
       <source>Thought Process</source>
       <translation type="unfinished"/>
     </message>
@@ -4796,7 +4796,7 @@
   <context>
     <name>Chrono</name>
     <message>
-      <location filename="../services/Chrono.qml" line="+156"/>
+      <location filename="../services/Chrono.qml" line="+129"/>
       <source>Short break</source>
       <translation type="unfinished"/>
     </message>
@@ -4807,7 +4807,7 @@
     </message>
     <message>
       <location line="+0"/>
-      <location line="+162"/>
+      <location line="+148"/>
       <source>Focus</source>
       <translation type="unfinished"/>
     </message>
@@ -4827,7 +4827,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+88"/>
+      <location line="+86"/>
       <source>Your %1 timer has finished</source>
       <translation type="unfinished"/>
     </message>
@@ -4842,7 +4842,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+55"/>
+      <location line="+53"/>
       <source>%1 h</source>
       <translation type="unfinished"/>
     </message>
@@ -4862,7 +4862,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+89"/>
+      <location line="+83"/>
       <source>Open the clock popout on the calendar</source>
       <translation type="unfinished"/>
     </message>
@@ -4887,7 +4887,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+6"/>
       <source>Start a focus session, or pause/resume the current one</source>
       <translation type="unfinished"/>
     </message>
@@ -4971,7 +4971,7 @@
   <context>
     <name>ClockPopout</name>
     <message>
-      <location filename="../modules/bar/popouts/clock/ClockPopout.qml" line="+43"/>
+      <location filename="../modules/bar/popouts/clock/ClockPopout.qml" line="+35"/>
       <source>Calendar</source>
       <translation type="unfinished"/>
     </message>
@@ -4986,17 +4986,17 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+7"/>
+      <location line="+5"/>
       <source>World</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+432"/>
+      <location line="+400"/>
       <source>Week %1</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+58"/>
+      <location line="+56"/>
       <source>Today</source>
       <translation type="unfinished"/>
     </message>
@@ -5019,17 +5019,17 @@
       <translation>顏色</translation>
     </message>
     <message>
-      <location line="+80"/>
+      <location line="+16"/>
       <source>Dynamic</source>
       <translation>動態</translation>
     </message>
     <message>
-      <location line="+6"/>
+      <location line="+1"/>
       <source>Colors that follow your wallpaper</source>
       <translation>跟隨桌布的顏色</translation>
     </message>
     <message>
-      <location line="+27"/>
+      <location line="+47"/>
       <source>Light</source>
       <translation>淺色</translation>
     </message>
@@ -5060,7 +5060,7 @@
   <context>
     <name>Connectivity</name>
     <message>
-      <location filename="../services/Connectivity.qml" line="+101"/>
+      <location filename="../services/Connectivity.qml" line="+92"/>
       <source>No sign-in page answered.</source>
       <translation type="unfinished"/>
     </message>
@@ -5068,7 +5068,7 @@
   <context>
     <name>Content</name>
     <message>
-      <location filename="../modules/bar/popouts/Content.qml" line="+95"/>
+      <location filename="../modules/bar/popouts/Content.qml" line="+90"/>
       <source>Greeter settings</source>
       <translation type="unfinished"/>
     </message>
@@ -5151,12 +5151,12 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location filename="../modules/clipboard/Content.qml" line="+137"/>
+      <location filename="../modules/clipboard/Content.qml" line="+133"/>
       <source>Search clipboard history</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+99"/>
+      <location line="+100"/>
       <source>Clipboard history needs cliphist. Install it to keep a history of what you copy.</source>
       <translation type="unfinished"/>
     </message>
@@ -5201,12 +5201,12 @@
       <translation>終端</translation>
     </message>
     <message>
-      <location filename="../modules/launcher/Content.qml" line="+34"/>
+      <location filename="../modules/launcher/Content.qml" line="+32"/>
       <source>there</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+42"/>
+      <location line="+40"/>
       <source>Clipboard history cleared</source>
       <translation>已清空剪貼簿歷史</translation>
     </message>
@@ -5216,28 +5216,28 @@
       <translation>清除剪貼簿歷史失敗</translation>
     </message>
     <message>
-      <location line="+141"/>
-      <location line="+129"/>
+      <location line="+140"/>
+      <location line="+127"/>
       <source>Log Out</source>
       <translation>登出</translation>
     </message>
     <message>
-      <location line="-121"/>
-      <location line="+130"/>
+      <location line="-119"/>
+      <location line="+128"/>
       <location filename="../modules/session/Content.qml" line="+24"/>
       <source>Sleep</source>
       <translation>睡眠</translation>
     </message>
     <message>
-      <location line="-122"/>
-      <location line="+131"/>
+      <location line="-120"/>
+      <location line="+129"/>
       <location filename="../modules/session/Content.qml" line="+2"/>
       <source>Restart</source>
       <translation>重啟</translation>
     </message>
     <message>
-      <location line="-121"/>
-      <location line="+130"/>
+      <location line="-119"/>
+      <location line="+128"/>
       <source>Shut Down</source>
       <translation>關機</translation>
     </message>
@@ -5257,12 +5257,12 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+130"/>
+      <location line="+128"/>
       <source>Type &quot;%1&quot; for commands</source>
       <translation>輸入 &quot;%1&quot; 搜尋命令</translation>
     </message>
     <message>
-      <location line="+343"/>
+      <location line="+335"/>
       <source>Clear clipboard history?</source>
       <translation>清空剪貼簿歷史？</translation>
     </message>
@@ -5307,7 +5307,7 @@
       <translation>切換使用者</translation>
     </message>
     <message>
-      <location filename="../modules/sidebar/Content.qml" line="+114"/>
+      <location filename="../modules/sidebar/Content.qml" line="+111"/>
       <source>Notifications</source>
       <translation>通知</translation>
     </message>
@@ -5396,7 +5396,7 @@
   <context>
     <name>ContextMenuPage</name>
     <message>
-      <location filename="../modules/nexus/pages/desktop/ContextMenuPage.qml" line="+242"/>
+      <location filename="../modules/nexus/pages/desktop/ContextMenuPage.qml" line="+237"/>
       <source>Delete</source>
       <translation>刪除</translation>
     </message>
@@ -5561,12 +5561,12 @@
     </message>
     <message>
       <location line="+4"/>
-      <location line="+80"/>
+      <location line="+79"/>
       <source>Widgets</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-52"/>
+      <location line="-51"/>
       <source>Icon</source>
       <translation type="unfinished"/>
     </message>
@@ -5616,12 +5616,12 @@
     </message>
     <message>
       <location line="+5"/>
-      <location line="+185"/>
+      <location line="+160"/>
       <source>Pill</source>
       <translation>藥丸形</translation>
     </message>
     <message>
-      <location line="-180"/>
+      <location line="-155"/>
       <source>Diamond</source>
       <translation>菱形</translation>
     </message>
@@ -5672,12 +5672,12 @@
     </message>
     <message>
       <location line="+5"/>
-      <location line="+153"/>
+      <location line="+128"/>
       <source>Custom media</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-148"/>
+      <location line="-123"/>
       <source>Shapes</source>
       <translation type="unfinished"/>
     </message>
@@ -5688,61 +5688,22 @@
     </message>
     <message>
       <location line="+4"/>
+      <location line="+16"/>
       <source>Dashboard</source>
       <translation>儀表盤</translation>
     </message>
     <message>
-      <location line="+10"/>
-      <source>General</source>
-      <translation>常規</translation>
-    </message>
-    <message>
-      <location line="+3"/>
-      <source>Enabled</source>
-      <translation>已啟用</translation>
-    </message>
-    <message>
-      <location line="+8"/>
-      <source>Show on hover</source>
-      <translation>懸停顯示</translation>
-    </message>
-    <message>
       <location line="+1"/>
-      <source>Reveal when the cursor reaches the screen edge</source>
-      <translation>游標到達螢幕邊緣時顯示</translation>
+      <source>Top-edge drawer with clock, media, performance, and utilities</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+14"/>
+      <source>Dashboard settings</source>
+      <translation type="unfinished"/>
     </message>
     <message>
       <location line="+7"/>
-      <source>Hover trigger depth</source>
-      <translation>懸停觸發深度</translation>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>Distance in from the screen edge that opens the dashboard</source>
-      <translation>觸發儀表盤的螢幕邊緣內滑距離</translation>
-    </message>
-    <message>
-      <location line="+10"/>
-      <source>Hover trigger width</source>
-      <translation>懸停觸發寬度</translation>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>How much of the top edge opens the dashboard, as a percentage of its width</source>
-      <translation>頂部邊緣多大比例（以自身寬度百分比計）觸發儀表盤</translation>
-    </message>
-    <message>
-      <location line="+10"/>
-      <source>Drag threshold</source>
-      <translation>拖拽閾值</translation>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>Pixels dragged before the dashboard opens</source>
-      <translation>儀表盤開啟前需拖拽的畫素數</translation>
-    </message>
-    <message>
-      <location line="+11"/>
       <source>Tabs</source>
       <translation>標籤頁</translation>
     </message>
@@ -5773,13 +5734,13 @@
     </message>
     <message>
       <location line="+28"/>
-      <location line="+98"/>
+      <location line="+110"/>
       <location line="+46"/>
       <source>Enable Tab</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-136"/>
+      <location line="-148"/>
       <source>Profile picture shape</source>
       <translation type="unfinished"/>
     </message>
@@ -5820,7 +5781,17 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+22"/>
+      <location line="+9"/>
+      <source>Welcome message text</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Blank for default</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+24"/>
       <source>Ambient color glow</source>
       <translation type="unfinished"/>
     </message>
@@ -5880,10 +5851,68 @@
       <source>Seconds</source>
       <translation type="unfinished"/>
     </message>
+  </context>
+  <context>
+    <name>DashboardPanelSettings</name>
     <message>
-      <location line="+13"/>
+      <location filename="../modules/nexus/pages/panels/DashboardPanelSettings.qml" line="+13"/>
+      <source>Dashboard settings</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+11"/>
+      <source>Behavior &amp; Visibility</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Show on hover</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Reveal when the cursor reaches the screen edge</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+7"/>
+      <source>Hover trigger depth</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Distance in from the screen edge that opens the dashboard</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+10"/>
+      <source>Hover trigger width</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How much of the top edge opens the dashboard, as a percentage of its width</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+10"/>
+      <source>Drag threshold</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Pixels dragged before the dashboard opens</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+11"/>
+      <source>Extra Tabs</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
       <source>Weather</source>
-      <translation>天氣</translation>
+      <translation type="unfinished"/>
     </message>
     <message>
       <location line="+8"/>
@@ -5893,7 +5922,7 @@
     <message>
       <location line="+8"/>
       <source>Terminal</source>
-      <translation>終端</translation>
+      <translation type="unfinished"/>
     </message>
   </context>
   <context>
@@ -6138,7 +6167,7 @@
   <context>
     <name>DesktopContextMenu</name>
     <message>
-      <location filename="../modules/background/DesktopContextMenu.qml" line="+113"/>
+      <location filename="../modules/background/DesktopContextMenu.qml" line="+114"/>
       <source>Done Editing Widgets</source>
       <translation type="unfinished"/>
     </message>
@@ -6166,7 +6195,7 @@
   <context>
     <name>DesktopIconContextMenu</name>
     <message>
-      <location filename="../modules/background/DesktopIconContextMenu.qml" line="+65"/>
+      <location filename="../modules/background/DesktopIconContextMenu.qml" line="+64"/>
       <source>Open %1 Items</source>
       <translation type="unfinished"/>
     </message>
@@ -6294,31 +6323,31 @@
   <context>
     <name>DesktopIcons</name>
     <message>
-      <location filename="../modules/background/DesktopIcons.qml" line="+734"/>
+      <location filename="../modules/background/DesktopIcons.qml" line="+690"/>
       <location line="+3"/>
       <source>Group</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+459"/>
-      <location line="+10"/>
+      <location line="+425"/>
+      <location line="+9"/>
       <source>Rename failed</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-10"/>
+      <location line="-9"/>
       <source>Could not save desktop entry</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+34"/>
-      <location line="+26"/>
+      <location line="+31"/>
+      <location line="+23"/>
       <location line="+4"/>
       <source>File operation failed</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+35"/>
+      <location line="+33"/>
       <source>Could not create the folder</source>
       <translation type="unfinished"/>
     </message>
@@ -6328,7 +6357,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+647"/>
+      <location line="+614"/>
       <source>%1 could not complete the request</source>
       <translation type="unfinished"/>
     </message>
@@ -6529,7 +6558,7 @@
   <context>
     <name>DinoGame</name>
     <message>
-      <location filename="../modules/sidebar/DinoGame.qml" line="+268"/>
+      <location filename="../modules/sidebar/DinoGame.qml" line="+263"/>
       <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/DinoGame.qml" line="+177"/>
       <source>All up to date!</source>
       <translation>全部最新！</translation>
@@ -6541,7 +6570,7 @@
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+99"/>
+      <location line="+96"/>
       <source>G A M E   O V E R
 Click to restart</source>
       <translation type="unfinished"/>
@@ -6628,7 +6657,7 @@ Click to continue</source>
   <context>
     <name>DisplayModesPage</name>
     <message>
-      <location filename="../modules/nexus/pages/display/DisplayModesPage.qml" line="+22"/>
+      <location filename="../modules/nexus/pages/display/DisplayModesPage.qml" line="+20"/>
       <source>Resolution &amp; refresh rate</source>
       <translation type="unfinished"/>
     </message>
@@ -6661,7 +6690,7 @@ Click to continue</source>
       <translation>右</translation>
     </message>
     <message>
-      <location line="+30"/>
+      <location line="+27"/>
       <source>Unknown mode</source>
       <translation type="unfinished"/>
     </message>
@@ -6671,7 +6700,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+15"/>
+      <location line="+13"/>
       <source>Screen settings need Plasma&apos;s kscreen package. Install it to manage displays here.</source>
       <translation type="unfinished"/>
     </message>
@@ -6782,34 +6811,40 @@ Click to continue</source>
   <context>
     <name>DockContext</name>
     <message>
-      <location filename="../modules/bar/popouts/DockContext.qml" line="+106"/>
-      <source>Unpin from dock</source>
-      <translation>從底座取消固定</translation>
-    </message>
-    <message>
-      <location line="+0"/>
+      <location filename="../modules/bar/popouts/DockContext.qml" line="+62"/>
+      <location line="+49"/>
       <source>Pin to dock</source>
       <translation>固定到底座</translation>
     </message>
     <message>
-      <location line="+21"/>
+      <location line="-49"/>
+      <location line="+49"/>
+      <source>Unpin from dock</source>
+      <translation>從底座取消固定</translation>
+    </message>
+    <message>
+      <location line="-49"/>
+      <location line="+70"/>
       <source>Show all windows</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+11"/>
+      <location line="-70"/>
+      <location line="+81"/>
       <source>Open new window</source>
       <translation>開啟新視窗</translation>
     </message>
     <message>
-      <location line="+36"/>
-      <source>Recent files</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+46"/>
+      <location line="-81"/>
+      <location line="+160"/>
       <source>End task</source>
       <translation>結束任務</translation>
+    </message>
+    <message>
+      <location line="-158"/>
+      <location line="+112"/>
+      <source>Recent files</source>
+      <translation type="unfinished"/>
     </message>
   </context>
   <context>
@@ -7326,7 +7361,7 @@ Click to continue</source>
   <context>
     <name>DrawerConfirmModal</name>
     <message>
-      <location filename="../modules/utilities/DrawerConfirmModal.qml" line="+45"/>
+      <location filename="../modules/utilities/DrawerConfirmModal.qml" line="+38"/>
       <source>Cancel</source>
       <translation>取消</translation>
     </message>
@@ -7334,7 +7369,7 @@ Click to continue</source>
   <context>
     <name>DropMenu</name>
     <message>
-      <location filename="../modules/background/desktopicons/DropMenu.qml" line="+45"/>
+      <location filename="../modules/background/desktopicons/DropMenu.qml" line="+44"/>
       <source>Move Here</source>
       <translation type="unfinished"/>
     </message>
@@ -7357,7 +7392,7 @@ Click to continue</source>
   <context>
     <name>EditModeOverlay</name>
     <message>
-      <location filename="../modules/background/EditModeOverlay.qml" line="+114"/>
+      <location filename="../modules/background/EditModeOverlay.qml" line="+108"/>
       <source>Exit Plasma edit mode</source>
       <translation type="unfinished"/>
     </message>
@@ -7621,7 +7656,7 @@ Click to continue</source>
   <context>
     <name>FileEntry</name>
     <message>
-      <location filename="../modules/background/desktopicons/FileEntry.qml" line="+179"/>
+      <location filename="../modules/background/desktopicons/FileEntry.qml" line="+166"/>
       <source>This launcher is not trusted</source>
       <translation type="unfinished"/>
     </message>
@@ -7642,7 +7677,7 @@ Click to continue</source>
   <context>
     <name>Focus</name>
     <message>
-      <location filename="../services/Focus.qml" line="+44"/>
+      <location filename="../services/Focus.qml" line="+38"/>
       <source>Meeting</source>
       <translation type="unfinished"/>
     </message>
@@ -7769,7 +7804,7 @@ Click to continue</source>
   <context>
     <name>FolderWidget</name>
     <message>
-      <location filename="../modules/background/desktopicons/widgets/FolderWidget.qml" line="+44"/>
+      <location filename="../modules/background/desktopicons/widgets/FolderWidget.qml" line="+41"/>
       <source>Choose a folder to show</source>
       <translation type="unfinished"/>
     </message>
@@ -7845,7 +7880,7 @@ Click to continue</source>
   <context>
     <name>GameMode</name>
     <message>
-      <location filename="../services/GameMode.qml" line="+151"/>
+      <location filename="../services/GameMode.qml" line="+148"/>
       <source>Game mode enabled</source>
       <translation>遊戲模式已啟用</translation>
     </message>
@@ -8068,7 +8103,7 @@ Click to continue</source>
   <context>
     <name>GithubActivity</name>
     <message>
-      <location filename="../modules/bar/components/GithubActivity.qml" line="+84"/>
+      <location filename="../modules/bar/components/GithubActivity.qml" line="+79"/>
       <source>GitHub widget needs a token</source>
       <translation type="unfinished"/>
     </message>
@@ -8130,9 +8165,170 @@ Click to continue</source>
     </message>
   </context>
   <context>
+    <name>HistoryDivider</name>
+    <message>
+      <location filename="../modules/nexus/common/HistoryDivider.qml" line="+18"/>
+      <source>Your build, %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Your build · %1</source>
+      <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>HistoryEntryRow</name>
+    <message>
+      <location filename="../modules/nexus/common/HistoryEntryRow.qml" line="+35"/>
+      <source>PR #%1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+18"/>
+      <source>1 file</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>%1 files</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+18"/>
+      <source>New</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Fixed</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Faster</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Refactor</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Style</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Docs</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Tests</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Build</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>CI</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Chore</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Reverted</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+13"/>
+      <source>%1 ago</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+7"/>
+      <source>%1 %2</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>%1, and %2 more</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>1 commit</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>%1 commits</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+19"/>
+      <source>Pull request %1: %2</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Newer: %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Older: %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+169"/>
+      <source>and %1 more</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+33"/>
+      <source>Install %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Install this commit</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+10"/>
+      <source>View PR</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Release page</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>View on GitHub</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+10"/>
+      <source>View merge commit</source>
+      <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
     <name>HistoryPane</name>
     <message>
-      <location filename="../modules/sidebar/ai/HistoryPane.qml" line="+73"/>
+      <location filename="../modules/sidebar/ai/HistoryPane.qml" line="+59"/>
       <source>You: </source>
       <translation type="unfinished"/>
     </message>
@@ -8177,12 +8373,12 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+68"/>
+      <location line="+66"/>
       <source>Chat deleted</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+7"/>
       <source>1 chat cleared</source>
       <translation type="unfinished"/>
     </message>
@@ -8277,7 +8473,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+115"/>
+      <location line="+111"/>
       <source>Press and hold to delete %1 chats</source>
       <translation type="unfinished"/>
     </message>
@@ -8394,7 +8590,7 @@ Click to continue</source>
   <context>
     <name>IdleInhibitor</name>
     <message>
-      <location filename="../services/IdleInhibitor.qml" line="+45"/>
+      <location filename="../services/IdleInhibitor.qml" line="+40"/>
       <source>Until %1</source>
       <translation type="unfinished"/>
     </message>
@@ -8404,7 +8600,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+3"/>
+      <location line="+2"/>
       <source>Normal power management</source>
       <translation type="unfinished"/>
     </message>
@@ -8497,7 +8693,7 @@ Click to continue</source>
   <context>
     <name>JsonScript</name>
     <message>
-      <location filename="../services/JsonScript.qml" line="+49"/>
+      <location filename="../services/JsonScript.qml" line="+45"/>
       <source>The script failed with exit code %1.</source>
       <translation type="unfinished"/>
     </message>
@@ -8541,7 +8737,7 @@ Click to continue</source>
   <context>
     <name>KeepAwakeExpiry</name>
     <message>
-      <location filename="../modules/bar/popouts/KeepAwakeExpiry.qml" line="+84"/>
+      <location filename="../modules/bar/popouts/KeepAwakeExpiry.qml" line="+80"/>
       <source>Keep awake until</source>
       <translation type="unfinished"/>
     </message>
@@ -8569,7 +8765,7 @@ Click to continue</source>
   <context>
     <name>KeepAwakeMenu</name>
     <message>
-      <location filename="../modules/bar/popouts/KeepAwakeMenu.qml" line="+23"/>
+      <location filename="../modules/bar/popouts/KeepAwakeMenu.qml" line="+21"/>
       <source>30 minutes</source>
       <translation type="unfinished"/>
     </message>
@@ -8609,7 +8805,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+4"/>
+      <location line="+1"/>
       <source>Included</source>
       <translation type="unfinished"/>
     </message>
@@ -8622,7 +8818,7 @@ Click to continue</source>
   <context>
     <name>KeepAwakeWidget</name>
     <message>
-      <location filename="../modules/bar/components/KeepAwakeWidget.qml" line="+24"/>
+      <location filename="../modules/bar/components/KeepAwakeWidget.qml" line="+19"/>
       <source>Keep awake</source>
       <translation type="unfinished"/>
     </message>
@@ -8630,7 +8826,7 @@ Click to continue</source>
   <context>
     <name>KeyCaptureDialog</name>
     <message>
-      <location filename="../modules/nexus/common/KeyCaptureDialog.qml" line="+192"/>
+      <location filename="../modules/nexus/common/KeyCaptureDialog.qml" line="+191"/>
       <source>Record Keybind</source>
       <translation>錄製按鍵</translation>
     </message>
@@ -8958,7 +9154,7 @@ Click to continue</source>
   <context>
     <name>Kwin</name>
     <message>
-      <location filename="../services/Kwin.qml" line="+549"/>
+      <location filename="../services/Kwin.qml" line="+547"/>
       <source>Caps lock enabled</source>
       <translation>大寫鎖定已啟用</translation>
     </message>
@@ -9262,7 +9458,7 @@ Click to continue</source>
     </message>
     <message>
       <location line="+8"/>
-      <location line="+11"/>
+      <location line="+9"/>
       <source>Custom avatar</source>
       <translation type="unfinished"/>
     </message>
@@ -9278,12 +9474,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+7"/>
-      <location line="+48"/>
+      <location line="+47"/>
       <source>Image files</source>
       <translation>影像檔案</translation>
     </message>
     <message>
-      <location line="-37"/>
+      <location line="-36"/>
       <source>Reset custom avatar</source>
       <translation type="unfinished"/>
     </message>
@@ -9303,7 +9499,7 @@ Click to continue</source>
       <translation>使用 Caelestia 標誌或自定義圖片代替發行版標誌</translation>
     </message>
     <message>
-      <location line="+22"/>
+      <location line="+21"/>
       <source>Pick custom logo</source>
       <translation>選擇自定義標誌</translation>
     </message>
@@ -9607,7 +9803,7 @@ Click to continue</source>
   <context>
     <name>ListEditor</name>
     <message>
-      <location filename="../modules/nexus/common/ListEditor.qml" line="+421"/>
+      <location filename="../modules/nexus/common/ListEditor.qml" line="+420"/>
       <source>Collapse entry</source>
       <translation type="unfinished"/>
     </message>
@@ -9971,7 +10167,7 @@ Click to continue</source>
   <context>
     <name>LyricList</name>
     <message>
-      <location filename="../modules/dashboard/media/LyricList.qml" line="+216"/>
+      <location filename="../modules/dashboard/media/LyricList.qml" line="+212"/>
       <source>Loading lyrics...</source>
       <translation>載入歌詞中...</translation>
     </message>
@@ -10119,7 +10315,7 @@ Click to continue</source>
     <name>Media</name>
     <message>
       <location filename="../modules/bar/components/Media.qml" line="+28"/>
-      <location filename="../modules/bar/popouts/Media.qml" line="+36"/>
+      <location filename="../modules/bar/popouts/Media.qml" line="+33"/>
       <location filename="../modules/dashboard/Media.qml" line="+161"/>
       <source>Nothing playing</source>
       <translation>無播放內容</translation>
@@ -10127,13 +10323,13 @@ Click to continue</source>
     <message>
       <location line="+2"/>
       <location filename="../modules/bar/popouts/Media.qml" line="+3"/>
-      <location line="+108"/>
-      <location filename="../modules/dashboard/dash/Media.qml" line="+111"/>
+      <location line="+100"/>
+      <location filename="../modules/dashboard/dash/Media.qml" line="+103"/>
       <source>No media</source>
       <translation>無媒體</translation>
     </message>
     <message>
-      <location line="+184"/>
+      <location line="+174"/>
       <location filename="../modules/bar/popouts/Media.qml" line="+201"/>
       <source>Previous</source>
       <translation type="unfinished"/>
@@ -10157,13 +10353,13 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location filename="../modules/bar/popouts/Media.qml" line="-331"/>
+      <location filename="../modules/bar/popouts/Media.qml" line="-323"/>
       <location filename="../modules/dashboard/dash/Media.qml" line="+28"/>
       <source>Unknown artist</source>
       <translation>未知藝術家</translation>
     </message>
     <message>
-      <location line="+294"/>
+      <location line="+286"/>
       <source>Shuffle</source>
       <translation type="unfinished"/>
     </message>
@@ -10204,12 +10400,12 @@ Click to continue</source>
   <context>
     <name>MediaWidget</name>
     <message>
-      <location filename="../modules/background/desktopicons/widgets/MediaWidget.qml" line="+38"/>
+      <location filename="../modules/background/desktopicons/widgets/MediaWidget.qml" line="+33"/>
       <source>Nothing playing</source>
       <translation>無播放內容</translation>
     </message>
     <message>
-      <location line="+85"/>
+      <location line="+83"/>
       <source>Unknown title</source>
       <translation>未知標題</translation>
     </message>
@@ -10227,7 +10423,7 @@ Click to continue</source>
       <translation>已用</translation>
     </message>
     <message>
-      <location line="+28"/>
+      <location line="+27"/>
       <source>Swap %1</source>
       <translation type="unfinished"/>
     </message>
@@ -10235,7 +10431,7 @@ Click to continue</source>
   <context>
     <name>Menu</name>
     <message>
-      <location filename="../components/controls/Menu.qml" line="+147"/>
+      <location filename="../components/controls/Menu.qml" line="+145"/>
       <source>(Recommended)</source>
       <translation type="unfinished"/>
     </message>
@@ -10256,7 +10452,7 @@ Click to continue</source>
   <context>
     <name>NavPane</name>
     <message>
-      <location filename="../modules/nexus/NavPane.qml" line="+105"/>
+      <location filename="../modules/nexus/NavPane.qml" line="+104"/>
       <source>Press / to Search</source>
       <translation type="unfinished"/>
     </message>
@@ -10289,12 +10485,12 @@ Click to continue</source>
       <translation>MAC 地址</translation>
     </message>
     <message>
-      <location line="+64"/>
+      <location line="+59"/>
       <source>Network</source>
       <translation>網路</translation>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+7"/>
       <source>%1 networks</source>
       <translation type="unfinished"/>
     </message>
@@ -10309,12 +10505,12 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+24"/>
+      <location line="+22"/>
       <source>Rescan networks</source>
       <translation>重新掃描網路</translation>
     </message>
     <message>
-      <location line="+301"/>
+      <location line="+284"/>
       <source>Disconnect</source>
       <translation>斷開</translation>
     </message>
@@ -10324,7 +10520,7 @@ Click to continue</source>
       <translation>連線</translation>
     </message>
     <message>
-      <location line="+226"/>
+      <location line="+221"/>
       <source>Unknown</source>
       <translation>未知</translation>
     </message>
@@ -10337,7 +10533,7 @@ Click to continue</source>
       <translation>網路</translation>
     </message>
     <message>
-      <location line="+102"/>
+      <location line="+101"/>
       <source>Collecting data...</source>
       <translation>正在收集資料...</translation>
     </message>
@@ -10390,7 +10586,7 @@ Click to continue</source>
       <translation>訊號</translation>
     </message>
     <message>
-      <location line="+3"/>
+      <location line="+1"/>
       <source>%1%</source>
       <translation type="unfinished"/>
     </message>
@@ -10515,12 +10711,12 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+25"/>
+      <location line="+24"/>
       <source>Show all networks</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+13"/>
+      <location line="+12"/>
       <source>Saved networks</source>
       <translation>已儲存的網路</translation>
     </message>
@@ -10530,7 +10726,7 @@ Click to continue</source>
       <translation>新增網路</translation>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+7"/>
       <source>Hotspot</source>
       <translation type="unfinished"/>
     </message>
@@ -10649,7 +10845,7 @@ Click to continue</source>
   <context>
     <name>NewFileTemplates</name>
     <message>
-      <location filename="../services/NewFileTemplates.qml" line="+21"/>
+      <location filename="../services/NewFileTemplates.qml" line="+17"/>
       <source>Folder…</source>
       <translation type="unfinished"/>
     </message>
@@ -10689,7 +10885,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+52"/>
+      <location line="+50"/>
       <source>New Document</source>
       <translation type="unfinished"/>
     </message>
@@ -10697,7 +10893,7 @@ Click to continue</source>
   <context>
     <name>News</name>
     <message>
-      <location filename="../modules/sidebar/News.qml" line="+91"/>
+      <location filename="../modules/sidebar/News.qml" line="+85"/>
       <source>Failed to fetch news (Status: %1)</source>
       <translation>獲取新聞失敗（狀態：%1）</translation>
     </message>
@@ -10761,7 +10957,7 @@ Click to continue</source>
   <context>
     <name>Nmcli</name>
     <message>
-      <location filename="../services/Nmcli.qml" line="+226"/>
+      <location filename="../services/Nmcli.qml" line="+220"/>
       <source>Open</source>
       <translation>開放</translation>
     </message>
@@ -10779,7 +10975,7 @@ Click to continue</source>
   <context>
     <name>NoteWidget</name>
     <message>
-      <location filename="../modules/background/desktopicons/widgets/NoteWidget.qml" line="+47"/>
+      <location filename="../modules/background/desktopicons/widgets/NoteWidget.qml" line="+45"/>
       <source>Write something…</source>
       <translation type="unfinished"/>
     </message>
@@ -10787,13 +10983,13 @@ Click to continue</source>
   <context>
     <name>NotesTab</name>
     <message>
-      <location filename="../modules/dashboard/NotesTab.qml" line="+380"/>
-      <location line="+371"/>
+      <location filename="../modules/dashboard/NotesTab.qml" line="+357"/>
+      <location line="+361"/>
       <source>Untitled</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-204"/>
+      <location line="-199"/>
       <source>Notes</source>
       <translation type="unfinished"/>
     </message>
@@ -10813,12 +11009,12 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+57"/>
+      <location line="+56"/>
       <source>Search notes</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+217"/>
+      <location line="+210"/>
       <location line="+2"/>
       <source>No additional text</source>
       <translation type="unfinished"/>
@@ -10839,12 +11035,12 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+131"/>
+      <location line="+129"/>
       <source>Edited %1</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+118"/>
+      <location line="+117"/>
       <source>Title</source>
       <translation type="unfinished"/>
     </message>
@@ -10864,7 +11060,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+76"/>
+      <location line="+73"/>
       <source>Select a note or create one</source>
       <translation type="unfinished"/>
     </message>
@@ -10874,7 +11070,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+54"/>
+      <location line="+53"/>
       <source>Note deleted</source>
       <translation type="unfinished"/>
     </message>
@@ -10887,7 +11083,7 @@ Click to continue</source>
   <context>
     <name>Notif</name>
     <message>
-      <location filename="../modules/sidebar/Notif.qml" line="+165"/>
+      <location filename="../modules/sidebar/Notif.qml" line="+160"/>
       <source>No message text</source>
       <translation type="unfinished"/>
     </message>
@@ -10896,8 +11092,8 @@ Click to continue</source>
     <name>NotifData</name>
     <message>
       <location filename="../services/NotifData.qml" line="+21"/>
-      <location line="+3"/>
-      <location line="+205"/>
+      <location line="+1"/>
+      <location line="+198"/>
       <source>now</source>
       <translation>剛剛</translation>
     </message>
@@ -10910,7 +11106,7 @@ Click to continue</source>
   <context>
     <name>NotifDock</name>
     <message>
-      <location filename="../modules/sidebar/NotifDock.qml" line="+76"/>
+      <location filename="../modules/sidebar/NotifDock.qml" line="+73"/>
       <source>notification%1</source>
       <translation>%1 條通知</translation>
     </message>
@@ -10922,12 +11118,12 @@ Click to continue</source>
       <translation>通知</translation>
     </message>
     <message>
-      <location line="+18"/>
+      <location line="+16"/>
       <source>Clear all</source>
       <translation>全部清除</translation>
     </message>
     <message>
-      <location line="+30"/>
+      <location line="+29"/>
       <location line="+18"/>
       <source>Search notifications</source>
       <translation type="unfinished"/>
@@ -10988,7 +11184,7 @@ Click to continue</source>
   <context>
     <name>NotifGroup</name>
     <message>
-      <location filename="../modules/sidebar/NotifGroup.qml" line="+256"/>
+      <location filename="../modules/sidebar/NotifGroup.qml" line="+252"/>
       <source>Dismiss notifications from %1</source>
       <translation type="unfinished"/>
     </message>
@@ -10996,7 +11192,7 @@ Click to continue</source>
   <context>
     <name>Notification</name>
     <message>
-      <location filename="../modules/notifications/Notification.qml" line="+49"/>
+      <location filename="../modules/notifications/Notification.qml" line="+47"/>
       <source>Notifications off</source>
       <translation>通知已關閉</translation>
     </message>
@@ -11006,7 +11202,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+340"/>
+      <location line="+330"/>
       <source>Turn off notifications from %1</source>
       <translation type="unfinished"/>
     </message>
@@ -11021,7 +11217,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+46"/>
+      <location line="+43"/>
       <source>Show less</source>
       <translation type="unfinished"/>
     </message>
@@ -11302,7 +11498,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+43"/>
+      <location line="+39"/>
       <source>Add an application</source>
       <translation type="unfinished"/>
     </message>
@@ -11414,12 +11610,12 @@ Click to continue</source>
   <context>
     <name>Notifs</name>
     <message>
-      <location filename="../services/Notifs.qml" line="+111"/>
+      <location filename="../services/Notifs.qml" line="+103"/>
       <source>Caelestia</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+132"/>
+      <location line="+121"/>
       <source>Do not disturb enabled</source>
       <translation>免打擾已啟用</translation>
     </message>
@@ -11439,7 +11635,7 @@ Click to continue</source>
       <translation>彈窗通知現已啟用</translation>
     </message>
     <message>
-      <location line="+118"/>
+      <location line="+114"/>
       <source>Clear all notifications</source>
       <translation type="unfinished"/>
     </message>
@@ -11796,12 +11992,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+5"/>
-      <location line="+156"/>
+      <location line="+167"/>
       <source>Back In</source>
       <translation>返回進入</translation>
     </message>
     <message>
-      <location line="-151"/>
+      <location line="-162"/>
       <source>Back Out</source>
       <translation>返回退出</translation>
     </message>
@@ -11917,6 +12113,11 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
+      <source>Overview blur intensity</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+11"/>
       <source>Ambient color mode</source>
       <translation type="unfinished"/>
     </message>
@@ -12115,12 +12316,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+7"/>
-      <location line="+121"/>
+      <location line="+123"/>
       <source>Performance</source>
       <translation>效能</translation>
     </message>
     <message>
-      <location line="-119"/>
+      <location line="-121"/>
       <source>Preset active, restore available</source>
       <translation type="unfinished"/>
     </message>
@@ -12224,7 +12425,7 @@ Click to continue</source>
       <location line="+0"/>
       <location line="+10"/>
       <location line="+19"/>
-      <location line="+38"/>
+      <location line="+40"/>
       <location line="+12"/>
       <location line="+10"/>
       <location line="+10"/>
@@ -12236,7 +12437,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-202"/>
+      <location line="-204"/>
       <source>Automatic window tiling, Krohnkite layout rules, and floating exceptions</source>
       <translation type="unfinished"/>
     </message>
@@ -12248,7 +12449,7 @@ Click to continue</source>
     <message>
       <location line="+2"/>
       <location line="+19"/>
-      <location line="+50"/>
+      <location line="+52"/>
       <location line="+10"/>
       <location line="+10"/>
       <location line="+104"/>
@@ -12256,7 +12457,7 @@ Click to continue</source>
       <translation>已啟用</translation>
     </message>
     <message>
-      <location line="-192"/>
+      <location line="-194"/>
       <source>Window overview, workspace thumbnails, and gesture hot corners</source>
       <translation type="unfinished"/>
     </message>
@@ -12281,7 +12482,12 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+7"/>
+      <location line="+4"/>
+      <source>Dashboard Settings</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+5"/>
       <source>Taskbar</source>
       <translation>工作列</translation>
     </message>
@@ -13019,12 +13225,12 @@ Click to continue</source>
     <name>PageRowIndex</name>
     <message>
       <location filename="../modules/nexus/PageRowIndex.qml" line="+12"/>
-      <location line="+2594"/>
+      <location line="+2600"/>
       <source>Plugins</source>
       <translation>外掛</translation>
     </message>
     <message>
-      <location line="-2593"/>
+      <location line="-2599"/>
       <source>%1 installed</source>
       <translation type="unfinished"/>
     </message>
@@ -13379,12 +13585,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="-87"/>
-      <location line="+3018"/>
+      <location line="+3024"/>
       <source>Transparency</source>
       <translation>透明度</translation>
     </message>
     <message>
-      <location line="-3017"/>
+      <location line="-3023"/>
       <source>Enable transparency across the shell</source>
       <translation>在整個 Shell 啟用透明度</translation>
     </message>
@@ -13542,12 +13748,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+2294"/>
+      <location line="+2300"/>
       <source>Discord Rich Presence</source>
       <translation>Discord 富媒體狀態</translation>
     </message>
     <message>
-      <location line="-2316"/>
+      <location line="-2322"/>
       <source>Auto-detect Steam games</source>
       <translation>自動檢測 Steam 遊戲</translation>
     </message>
@@ -13620,7 +13826,7 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2387"/>
+      <location line="+2393"/>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -13635,7 +13841,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2447"/>
+      <location line="-2453"/>
       <source>Notification and feedback sounds</source>
       <translation type="unfinished"/>
     </message>
@@ -13671,12 +13877,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+287"/>
-      <location line="+2168"/>
+      <location line="+2174"/>
       <source>App menu</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2499"/>
+      <location line="-2505"/>
       <source>Show application icon</source>
       <translation type="unfinished"/>
     </message>
@@ -13762,12 +13968,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+279"/>
-      <location line="+2172"/>
+      <location line="+2178"/>
       <source>Clock</source>
       <translation>時鐘</translation>
     </message>
     <message>
-      <location line="-2472"/>
+      <location line="-2478"/>
       <source>Show date</source>
       <translation>顯示日期</translation>
     </message>
@@ -13818,12 +14024,12 @@ Click to continue</source>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+1464"/>
+      <location line="+1470"/>
       <source>Dock</source>
       <translation>底座</translation>
     </message>
     <message>
-      <location line="-2447"/>
+      <location line="-2453"/>
       <source>Component background</source>
       <translation>元件背景</translation>
     </message>
@@ -13835,12 +14041,12 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <location line="+278"/>
-      <location line="+2174"/>
+      <location line="+2180"/>
       <source>GitHub</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2446"/>
+      <location line="-2452"/>
       <location line="+6"/>
       <location line="+7"/>
       <location line="+7"/>
@@ -13864,12 +14070,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+89"/>
-      <location line="+2181"/>
+      <location line="+2187"/>
       <source>Greeter</source>
       <translation>歡迎器</translation>
     </message>
     <message>
-      <location line="-2406"/>
+      <location line="-2412"/>
       <source>Inverted</source>
       <translation>反轉</translation>
     </message>
@@ -14098,12 +14304,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+2249"/>
+      <location line="+2255"/>
       <source>Performance</source>
       <translation>效能</translation>
     </message>
     <message>
-      <location line="-2265"/>
+      <location line="-2271"/>
       <source>Show values</source>
       <translation type="unfinished"/>
     </message>
@@ -14164,12 +14370,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="-67"/>
-      <location line="+387"/>
+      <location line="+359"/>
       <source>Battery</source>
       <translation>電池</translation>
     </message>
     <message>
-      <location line="-381"/>
+      <location line="-353"/>
       <location line="+225"/>
       <location line="+1"/>
       <location line="+7"/>
@@ -14184,8 +14390,8 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+381"/>
-      <location line="+1026"/>
+      <location line="+353"/>
+      <location line="+1054"/>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -14222,13 +14428,13 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2139"/>
+      <location line="+2145"/>
       <location line="+203"/>
       <source>Now playing</source>
       <translation>正在播放</translation>
     </message>
     <message>
-      <location line="-2336"/>
+      <location line="-2342"/>
       <source>Show screenshot buttons</source>
       <translation type="unfinished"/>
     </message>
@@ -14241,12 +14447,12 @@ Click to continue</source>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+2509"/>
+      <location line="+2516"/>
       <source>Screen Capture</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2518"/>
+      <location line="-2525"/>
       <source>Show recording buttons</source>
       <translation type="unfinished"/>
     </message>
@@ -14278,12 +14484,12 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <location line="+7"/>
-      <location line="+2075"/>
+      <location line="+2081"/>
       <source>Status icons</source>
       <translation>狀態圖示</translation>
     </message>
     <message>
-      <location line="-2077"/>
+      <location line="-2083"/>
       <location line="+1342"/>
       <source>Wi-Fi</source>
       <translation type="unfinished"/>
@@ -14309,12 +14515,12 @@ Click to continue</source>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+2036"/>
+      <location line="+2042"/>
       <source>Tray</source>
       <translation>托盤</translation>
     </message>
     <message>
-      <location line="-2050"/>
+      <location line="-2056"/>
       <location line="+569"/>
       <source>Recolor icons</source>
       <translation>重新著色圖示</translation>
@@ -14342,16 +14548,16 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <location line="+7"/>
-      <location line="+2079"/>
+      <location line="+2085"/>
       <location line="+313"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+6"/>
+      <location line="+7"/>
       <source>Updates</source>
       <translation>更新</translation>
     </message>
     <message>
-      <location line="-2413"/>
+      <location line="-2420"/>
       <source>Turn on update checking</source>
       <translation type="unfinished"/>
     </message>
@@ -14376,12 +14582,12 @@ Click to continue</source>
       <location line="-931"/>
       <location line="+7"/>
       <location line="+262"/>
-      <location line="+1789"/>
+      <location line="+1795"/>
       <source>Weather</source>
       <translation>天氣</translation>
     </message>
     <message>
-      <location line="-2053"/>
+      <location line="-2059"/>
       <source>Location</source>
       <translation type="unfinished"/>
     </message>
@@ -14411,13 +14617,13 @@ Click to continue</source>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+1923"/>
+      <location line="+1929"/>
       <location line="+195"/>
       <source>Workspaces</source>
       <translation>工作區</translation>
     </message>
     <message>
-      <location line="-2171"/>
+      <location line="-2177"/>
       <source>Active indicator</source>
       <translation>活動指示器</translation>
     </message>
@@ -14483,12 +14689,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+12"/>
-      <location line="+1595"/>
+      <location line="+1601"/>
       <source>Discoverable</source>
       <translation>可被發現</translation>
     </message>
     <message>
-      <location line="-1594"/>
+      <location line="-1600"/>
       <source>Allow nearby devices to find this one</source>
       <translation>允許附近裝置發現此裝置</translation>
     </message>
@@ -14580,21 +14786,11 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+272"/>
-      <location line="+542"/>
-      <location line="+519"/>
-      <location line="+328"/>
-      <location line="+21"/>
-      <location line="+583"/>
-      <source>Enabled</source>
-      <translation>已啟用</translation>
+      <source>Enable Tab</source>
+      <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2264"/>
-      <location line="+7"/>
-      <location line="+7"/>
-      <location line="+7"/>
-      <location line="+7"/>
+      <location line="+1"/>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -14604,9 +14800,6 @@ Click to continue</source>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+6"/>
-      <location line="+6"/>
-      <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -14617,75 +14810,13 @@ Click to continue</source>
       <translation>儀表盤</translation>
     </message>
     <message>
-      <location line="-132"/>
-      <location line="+873"/>
-      <location line="+503"/>
-      <location line="+27"/>
-      <location line="+280"/>
-      <location line="+294"/>
-      <location line="+288"/>
-      <source>Show on hover</source>
-      <translation>懸停顯示</translation>
-    </message>
-    <message>
-      <location line="-2264"/>
-      <location line="+873"/>
-      <location line="+1392"/>
-      <source>Reveal when the cursor reaches the screen edge</source>
-      <translation>游標到達螢幕邊緣時顯示</translation>
-    </message>
-    <message>
-      <location line="-2259"/>
-      <location line="+920"/>
-      <location line="+1345"/>
-      <source>Hover trigger depth</source>
-      <translation>懸停觸發深度</translation>
-    </message>
-    <message>
-      <location line="-2264"/>
-      <source>Distance in from the screen edge that opens the dashboard</source>
-      <translation>觸發儀表盤的螢幕邊緣內滑距離</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <location line="+920"/>
-      <location line="+1345"/>
-      <source>Hover trigger width</source>
-      <translation>懸停觸發寬度</translation>
-    </message>
-    <message>
-      <location line="-2264"/>
-      <source>How much of the top edge opens the dashboard, as a percentage of its width</source>
-      <translation>頂部邊緣多大比例（以自身寬度百分比計）觸發儀表盤</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <location line="+456"/>
-      <location line="+464"/>
-      <location line="+476"/>
-      <location line="+280"/>
-      <location line="+589"/>
-      <source>Drag threshold</source>
-      <translation>拖拽閾值</translation>
-    </message>
-    <message>
-      <location line="-2264"/>
-      <source>Pixels dragged before the dashboard opens</source>
-      <translation>儀表盤開啟前需拖拽的畫素數</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Enable Tab</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+6"/>
-      <location line="+1027"/>
+      <location line="-86"/>
+      <location line="+1061"/>
       <source>Profile picture shape</source>
       <translation>個人資料圖片形狀</translation>
     </message>
     <message>
-      <location line="-1021"/>
+      <location line="-1055"/>
       <source>Show clock seconds</source>
       <translation type="unfinished"/>
     </message>
@@ -14711,6 +14842,11 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
+      <source>Welcome message text</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+6"/>
       <source>Glow opacity</source>
       <translation type="unfinished"/>
     </message>
@@ -14726,12 +14862,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+12"/>
-      <location line="+1523"/>
+      <location line="+1557"/>
       <source>GPU</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1517"/>
+      <location line="-1551"/>
       <source>CPU</source>
       <translation type="unfinished"/>
     </message>
@@ -14742,12 +14878,80 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1679"/>
+      <location line="+1713"/>
       <source>Storage</source>
       <translation>儲存</translation>
     </message>
     <message>
-      <location line="-1661"/>
+      <location line="-1701"/>
+      <location line="+782"/>
+      <location line="+503"/>
+      <location line="+27"/>
+      <location line="+286"/>
+      <location line="+294"/>
+      <location line="+289"/>
+      <source>Show on hover</source>
+      <translation>懸停顯示</translation>
+    </message>
+    <message>
+      <location line="-2180"/>
+      <location line="+782"/>
+      <location line="+1399"/>
+      <source>Reveal when the cursor reaches the screen edge</source>
+      <translation>游標到達螢幕邊緣時顯示</translation>
+    </message>
+    <message>
+      <location line="-2180"/>
+      <location line="+7"/>
+      <location line="+7"/>
+      <location line="+7"/>
+      <location line="+6"/>
+      <location line="+6"/>
+      <location line="+6"/>
+      <source>Dashboard settings</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="-34"/>
+      <location line="+829"/>
+      <location line="+1352"/>
+      <source>Hover trigger depth</source>
+      <translation>懸停觸發深度</translation>
+    </message>
+    <message>
+      <location line="-2180"/>
+      <source>Distance in from the screen edge that opens the dashboard</source>
+      <translation>觸發儀表盤的螢幕邊緣內滑距離</translation>
+    </message>
+    <message>
+      <location line="+6"/>
+      <location line="+829"/>
+      <location line="+1352"/>
+      <source>Hover trigger width</source>
+      <translation>懸停觸發寬度</translation>
+    </message>
+    <message>
+      <location line="-2180"/>
+      <source>How much of the top edge opens the dashboard, as a percentage of its width</source>
+      <translation>頂部邊緣多大比例（以自身寬度百分比計）觸發儀表盤</translation>
+    </message>
+    <message>
+      <location line="+6"/>
+      <location line="+365"/>
+      <location line="+464"/>
+      <location line="+476"/>
+      <location line="+286"/>
+      <location line="+590"/>
+      <source>Drag threshold</source>
+      <translation>拖拽閾值</translation>
+    </message>
+    <message>
+      <location line="-2180"/>
+      <source>Pixels dragged before the dashboard opens</source>
+      <translation>儀表盤開啟前需拖拽的畫素數</translation>
+    </message>
+    <message>
+      <location line="+12"/>
       <source>Notes</source>
       <translation type="unfinished"/>
     </message>
@@ -14955,7 +15159,17 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+7"/>
+      <location line="+6"/>
+      <location line="+542"/>
+      <location line="+519"/>
+      <location line="+334"/>
+      <location line="+21"/>
+      <location line="+584"/>
+      <source>Enabled</source>
+      <translation>已啟用</translation>
+    </message>
+    <message>
+      <location line="-1999"/>
       <location line="+6"/>
       <location line="+7"/>
       <location line="+7"/>
@@ -15027,12 +15241,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1491"/>
+      <location line="+1497"/>
       <source>Filter by current desktop</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1485"/>
+      <location line="-1491"/>
       <source>Show apps from all monitors</source>
       <translation type="unfinished"/>
     </message>
@@ -15043,12 +15257,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1480"/>
+      <location line="+1486"/>
       <source>Preview window on desktop</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1474"/>
+      <location line="-1480"/>
       <source>Icon size</source>
       <translation>圖示大小</translation>
     </message>
@@ -15119,12 +15333,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1542"/>
+      <location line="+1548"/>
       <source>Screen edge</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1541"/>
+      <location line="-1547"/>
       <source>Position of the floating dock on the screen</source>
       <translation type="unfinished"/>
     </message>
@@ -15175,12 +15389,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1507"/>
+      <location line="+1513"/>
       <source>Dodge focused window only</source>
       <translation>僅避開聚焦的視窗</translation>
     </message>
     <message>
-      <location line="-1506"/>
+      <location line="-1512"/>
       <source>Only hide when the focused window overlaps the dock</source>
       <translation type="unfinished"/>
     </message>
@@ -15221,12 +15435,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1445"/>
+      <location line="+1451"/>
       <source>Island mode</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1444"/>
+      <location line="-1450"/>
       <source>Detach the dock from screen edges into a floating island pill</source>
       <translation type="unfinished"/>
     </message>
@@ -15848,12 +16062,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+714"/>
+      <location line="+720"/>
       <source>Vim keybinds</source>
       <translation>Vim 快捷鍵</translation>
     </message>
     <message>
-      <location line="-713"/>
+      <location line="-719"/>
       <source>Navigate results with Ctrl+hjkl</source>
       <translation>使用 Ctrl+hjkl 導航結果</translation>
     </message>
@@ -16322,7 +16536,7 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+861"/>
+      <location line="+867"/>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
@@ -16332,13 +16546,13 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-894"/>
+      <location line="-900"/>
       <source>Fullscreen behavior, appearance, and sound</source>
       <translation>全屏行為、外觀與聲音</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+769"/>
+      <location line="+775"/>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -16356,7 +16570,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-846"/>
+      <location line="-852"/>
       <source>Choose which system changes show a toast</source>
       <translation>選擇哪些系統變化顯示提示</translation>
     </message>
@@ -16403,12 +16617,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+713"/>
+      <location line="+719"/>
       <source>Volume</source>
       <translation>音量</translation>
     </message>
     <message>
-      <location line="-712"/>
+      <location line="-718"/>
       <source>Show indicator on speaker volume changes</source>
       <translation type="unfinished"/>
     </message>
@@ -16424,12 +16638,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+706"/>
+      <location line="+712"/>
       <source>Brightness</source>
       <translation>亮度</translation>
     </message>
     <message>
-      <location line="-705"/>
+      <location line="-711"/>
       <source>Show indicator on display brightness changes</source>
       <translation type="unfinished"/>
     </message>
@@ -16507,6 +16721,7 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+6"/>
+      <location line="+6"/>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
@@ -16516,7 +16731,7 @@ Click to continue</source>
       <translation>概覽</translation>
     </message>
     <message>
-      <location line="-107"/>
+      <location line="-113"/>
       <source>Open overview by hovering a corner instead of dragging</source>
       <translation>通過懸停角落而非拖動來開啟概覽</translation>
     </message>
@@ -16583,6 +16798,11 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <source>Blur the overview wallpaper</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>Overview blur intensity</source>
       <translation type="unfinished"/>
     </message>
     <message>
@@ -16655,12 +16875,12 @@ Click to continue</source>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+770"/>
+      <location line="+771"/>
       <source>Quick Share</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-778"/>
+      <location line="-779"/>
       <source>Advertise this machine so nearby devices can send to it</source>
       <translation type="unfinished"/>
     </message>
@@ -17492,17 +17712,22 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
+      <source>Wait before offering a release</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>A new release is offered once it has settled</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+6"/>
       <source>System packages</source>
       <translation type="unfinished"/>
     </message>
     <message>
       <location line="+1"/>
       <source>Also notify about distribution and Flatpak updates. Turn off if your system already does</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Backup folder</source>
       <translation type="unfinished"/>
     </message>
     <message>
@@ -17823,7 +18048,7 @@ Click to continue</source>
   <context>
     <name>Performance</name>
     <message>
-      <location filename="../modules/dashboard/Performance.qml" line="+49"/>
+      <location filename="../modules/dashboard/Performance.qml" line="+47"/>
       <source>No widgets enabled</source>
       <translation>未啟用任何小元件</translation>
     </message>
@@ -17996,7 +18221,7 @@ Click to continue</source>
   <context>
     <name>Players</name>
     <message>
-      <location filename="../services/Players.qml" line="+298"/>
+      <location filename="../services/Players.qml" line="+287"/>
       <source>Now Playing</source>
       <translation>正在播放</translation>
     </message>
@@ -18039,7 +18264,7 @@ Click to continue</source>
   <context>
     <name>PluginSettingsPopup</name>
     <message>
-      <location filename="../modules/nexus/pages/PluginSettingsPopup.qml" line="+99"/>
+      <location filename="../modules/nexus/pages/PluginSettingsPopup.qml" line="+94"/>
       <source>Settings</source>
       <translation>設定</translation>
     </message>
@@ -18052,7 +18277,7 @@ Click to continue</source>
   <context>
     <name>PluginStore</name>
     <message>
-      <location filename="../services/PluginStore.qml" line="+82"/>
+      <location filename="../services/PluginStore.qml" line="+77"/>
       <source>Plugin update available</source>
       <translation type="unfinished"/>
     </message>
@@ -18072,7 +18297,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+245"/>
+      <location line="+235"/>
       <source>Enter a valid git URL</source>
       <translation type="unfinished"/>
     </message>
@@ -18091,12 +18316,12 @@ Click to continue</source>
   <context>
     <name>PluginsPage</name>
     <message>
-      <location filename="../modules/nexus/pages/PluginsPage.qml" line="+86"/>
+      <location filename="../modules/nexus/pages/PluginsPage.qml" line="+84"/>
       <source>Plugins</source>
       <translation>外掛</translation>
     </message>
     <message>
-      <location line="+6"/>
+      <location line="+4"/>
       <source>Updating %1 of %2</source>
       <translation type="unfinished"/>
     </message>
@@ -18116,7 +18341,7 @@ Click to continue</source>
       <translation>重啟 Shell</translation>
     </message>
     <message>
-      <location line="+42"/>
+      <location line="+40"/>
       <source>Plugin safe mode is active</source>
       <translation type="unfinished"/>
     </message>
@@ -18127,12 +18352,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+11"/>
-      <location line="+367"/>
+      <location line="+366"/>
       <source>Installed</source>
       <translation>已安裝</translation>
     </message>
     <message>
-      <location line="-358"/>
+      <location line="-357"/>
       <source>Store</source>
       <translation>商店</translation>
     </message>
@@ -18173,12 +18398,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+7"/>
-      <location line="+90"/>
+      <location line="+89"/>
       <source>Install</source>
       <translation>安裝</translation>
     </message>
     <message>
-      <location line="-50"/>
+      <location line="-49"/>
       <source>Loading store...</source>
       <translation>正在載入商店…</translation>
     </message>
@@ -18248,7 +18473,7 @@ Click to continue</source>
   <context>
     <name>Proxy</name>
     <message>
-      <location filename="../services/Proxy.qml" line="+21"/>
+      <location filename="../services/Proxy.qml" line="+20"/>
       <source>Manual, no address set</source>
       <translation type="unfinished"/>
     </message>
@@ -18263,7 +18488,7 @@ Click to continue</source>
       <translation>關閉</translation>
     </message>
     <message>
-      <location line="+51"/>
+      <location line="+49"/>
       <source>The proxy settings could not be written.</source>
       <translation type="unfinished"/>
     </message>
@@ -18271,7 +18496,7 @@ Click to continue</source>
   <context>
     <name>QuickShare</name>
     <message>
-      <location filename="../services/QuickShare.qml" line="+111"/>
+      <location filename="../services/QuickShare.qml" line="+101"/>
       <source>Sending %1 to %2.
 Check that %3 shows the same code before sending: %4</source>
       <translation type="unfinished"/>
@@ -18282,7 +18507,7 @@ Check that %3 shows the same code before sending: %4</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+5"/>
+      <location line="+4"/>
       <source>
 Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
@@ -18292,12 +18517,12 @@ Check that %1 shows this code before accepting: %2</source>
       <location line="+8"/>
       <location line="+28"/>
       <location line="+28"/>
-      <location line="+21"/>
+      <location line="+20"/>
       <source>Quick Share</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-84"/>
+      <location line="-83"/>
       <source>Quick Share needs administrator rights to start Avahi and open the transfer port.</source>
       <translation type="unfinished"/>
     </message>
@@ -18358,7 +18583,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>QuickShareDeviceSelector</name>
     <message>
-      <location filename="../modules/utilities/QuickShareDeviceSelector.qml" line="+45"/>
+      <location filename="../modules/utilities/QuickShareDeviceSelector.qml" line="+44"/>
       <source>Send a file</source>
       <translation type="unfinished"/>
     </message>
@@ -18548,7 +18773,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>QuickShareSetup</name>
     <message>
-      <location filename="../services/QuickShareSetup.qml" line="+55"/>
+      <location filename="../services/QuickShareSetup.qml" line="+45"/>
       <source>Avahi and the transfer port are ready</source>
       <translation type="unfinished"/>
     </message>
@@ -18568,8 +18793,8 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+20"/>
-      <location line="+16"/>
+      <location line="+18"/>
+      <location line="+14"/>
       <source>Quick Share&apos;s setup helper is missing; reinstall Caelestia to restore it</source>
       <translation type="unfinished"/>
     </message>
@@ -18579,7 +18804,7 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+36"/>
+      <location line="+34"/>
       <source>Quick Share&apos;s system setup helper could not be run</source>
       <translation type="unfinished"/>
     </message>
@@ -18735,24 +18960,6 @@ Check that %1 shows this code before accepting: %2</source>
       <comment>charger or thermal warning: the battery cannot draw full power</comment>
       <translation type="unfinished"/>
     </message>
-    <message>
-      <location filename="../modules/dashboard/performance/BatteryTank.qml" line="-27"/>
-      <source/>
-      <comment>%1 = power draw in watts</comment>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+9"/>
-      <source/>
-      <comment>%1 = battery health percentage</comment>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location filename="../modules/dashboard/performance/MemoryCard.qml" line="-1"/>
-      <source/>
-      <comment>%1 = swap used / total, e.g. &quot;1.2 / 16 GiB&quot;</comment>
-      <translation type="unfinished"/>
-    </message>
   </context>
   <context>
     <name>SavedNetworksPage</name>
@@ -18790,7 +18997,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>ScreenshotAction</name>
     <message>
-      <location filename="../modules/screenshot/ScreenshotAction.qml" line="+29"/>
+      <location filename="../modules/screenshot/ScreenshotAction.qml" line="+28"/>
       <source>Screenshot</source>
       <translation type="unfinished"/>
     </message>
@@ -19413,7 +19620,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>SettingResetButton</name>
     <message>
-      <location filename="../components/controls/SettingResetButton.qml" line="+60"/>
+      <location filename="../components/controls/SettingResetButton.qml" line="+58"/>
       <source>Reset to default</source>
       <translation type="unfinished"/>
     </message>
@@ -19935,7 +20142,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>ShowDesktop</name>
     <message>
-      <location filename="../modules/bar/components/ShowDesktop.qml" line="+61"/>
+      <location filename="../modules/bar/components/ShowDesktop.qml" line="+59"/>
       <source>Show desktop</source>
       <translation>顯示桌面</translation>
     </message>
@@ -20152,7 +20359,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>StatsPage</name>
     <message>
-      <location filename="../modules/bar/popouts/clock/StatsPage.qml" line="+35"/>
+      <location filename="../modules/bar/popouts/clock/StatsPage.qml" line="+32"/>
       <source>%1h %2m</source>
       <translation type="unfinished"/>
     </message>
@@ -20167,12 +20374,12 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+44"/>
+      <location line="+42"/>
       <source>Focus stats</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+50"/>
+      <location line="+48"/>
       <source>day streak</source>
       <translation type="unfinished"/>
     </message>
@@ -20202,7 +20409,7 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+12"/>
+      <location line="+11"/>
       <source>Focused</source>
       <translation type="unfinished"/>
     </message>
@@ -20217,7 +20424,7 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+30"/>
+      <location line="+29"/>
       <source>Last 7 days</source>
       <translation>最近 7 天</translation>
     </message>
@@ -20230,7 +20437,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>StickerWidget</name>
     <message>
-      <location filename="../modules/background/desktopicons/widgets/StickerWidget.qml" line="+29"/>
+      <location filename="../modules/background/desktopicons/widgets/StickerWidget.qml" line="+27"/>
       <source>Double click to choose an image</source>
       <translation type="unfinished"/>
     </message>
@@ -20248,7 +20455,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>StopwatchPage</name>
     <message>
-      <location filename="../modules/bar/popouts/clock/StopwatchPage.qml" line="+131"/>
+      <location filename="../modules/bar/popouts/clock/StopwatchPage.qml" line="+126"/>
       <source>Lap %1  %2</source>
       <translation type="unfinished"/>
     </message>
@@ -20263,7 +20470,7 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+132"/>
+      <location line="+130"/>
       <source>Lap %1</source>
       <translation type="unfinished"/>
     </message>
@@ -20314,12 +20521,12 @@ Check that %1 shows this code before accepting: %2</source>
       <translation>儲存</translation>
     </message>
     <message>
-      <location line="+24"/>
+      <location line="+22"/>
       <source>No disks were reported by lsblk.</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+53"/>
+      <location line="+48"/>
       <source>Eject</source>
       <translation type="unfinished"/>
     </message>
@@ -20360,26 +20567,26 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>SystemWidget</name>
     <message>
-      <location filename="../modules/background/desktopicons/widgets/SystemWidget.qml" line="+71"/>
-      <location line="+39"/>
+      <location filename="../modules/background/desktopicons/widgets/SystemWidget.qml" line="+61"/>
+      <location line="+36"/>
       <source>CPU</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-33"/>
-      <location line="+43"/>
+      <location line="-30"/>
+      <location line="+40"/>
       <source>GPU</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-38"/>
-      <location line="+48"/>
+      <location line="-35"/>
+      <location line="+45"/>
       <source>Memory</source>
       <translation>記憶體</translation>
     </message>
     <message>
-      <location line="-43"/>
-      <location line="+53"/>
+      <location line="-40"/>
+      <location line="+50"/>
       <source>Disk</source>
       <translation type="unfinished"/>
     </message>
@@ -20886,39 +21093,39 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>Time</name>
     <message>
-      <location filename="../services/Time.qml" line="+24"/>
+      <location filename="../services/Time.qml" line="+20"/>
       <source>dddd, MMMM d</source>
-      <extracomment>Qt date pattern with the full weekday and month names, e.g. &quot;Tuesday, December 8&quot;. Reorder the fields for your language; keep the letters (dddd, MMMM, d).</extracomment>
+      <extracomment>Qt date pattern with the full weekday and month names, e.g. &quot;Tuesday, December 8&quot;.</extracomment>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+3"/>
+      <location line="+2"/>
       <source>ddd, MMM d</source>
-      <extracomment>Qt date pattern with the short weekday and month names, e.g. &quot;Tue, Dec 8&quot;. Reorder the fields for your language; keep the letters (ddd, MMM, d).</extracomment>
+      <extracomment>Qt date pattern with the short weekday and month names, e.g. &quot;Tue, Dec 8&quot;.</extracomment>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+3"/>
+      <location line="+2"/>
       <source>MMM d</source>
-      <extracomment>Qt date pattern with the short month name and the day, e.g. &quot;Dec 8&quot;. Reorder the fields for your language; keep the letters (MMM, d).</extracomment>
+      <extracomment>Qt date pattern with the short month name and the day, e.g. &quot;Dec 8&quot;.</extracomment>
       <translation type="unfinished"/>
     </message>
   </context>
   <context>
     <name>TimerPage</name>
     <message>
-      <location filename="../modules/bar/popouts/clock/TimerPage.qml" line="+66"/>
+      <location filename="../modules/bar/popouts/clock/TimerPage.qml" line="+60"/>
       <source>Timer</source>
       <translation type="unfinished"/>
     </message>
     <message>
       <location line="+4"/>
-      <location line="+330"/>
+      <location line="+311"/>
       <source>Focus</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-125"/>
+      <location line="-119"/>
       <source>Time&apos;s up</source>
       <translation type="unfinished"/>
     </message>
@@ -20953,7 +21160,7 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+2"/>
+      <location line="+1"/>
       <source>Ready</source>
       <translation type="unfinished"/>
     </message>
@@ -20963,18 +21170,18 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+54"/>
+      <location line="+52"/>
       <source>%1h</source>
       <translation type="unfinished"/>
     </message>
     <message>
       <location line="+0"/>
-      <location line="+214"/>
+      <location line="+210"/>
       <source>%1m</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-151"/>
+      <location line="-150"/>
       <source>Break</source>
       <translation type="unfinished"/>
     </message>
@@ -20984,7 +21191,7 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+52"/>
+      <location line="+51"/>
       <source>Do Not Disturb while focusing</source>
       <translation type="unfinished"/>
     </message>
@@ -21208,7 +21415,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>ToggleRow</name>
     <message>
-      <location filename="../modules/nexus/common/ToggleRow.qml" line="+30"/>
+      <location filename="../modules/nexus/common/ToggleRow.qml" line="+29"/>
       <source>Beta</source>
       <translation type="unfinished"/>
     </message>
@@ -21316,7 +21523,7 @@ Check that %1 shows this code before accepting: %2</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+186"/>
+      <location line="+176"/>
       <source>Quick Toggles</source>
       <translation>快捷開關</translation>
     </message>
@@ -21324,7 +21531,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>ToolCard</name>
     <message>
-      <location filename="../modules/sidebar/ai/ToolCard.qml" line="+169"/>
+      <location filename="../modules/sidebar/ai/ToolCard.qml" line="+160"/>
       <source>+%1 earlier steps</source>
       <translation type="unfinished"/>
     </message>
@@ -21332,17 +21539,17 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>TrayIcons</name>
     <message>
-      <location filename="../modules/bar/popouts/TrayIcons.qml" line="+126"/>
+      <location filename="../modules/bar/popouts/TrayIcons.qml" line="+116"/>
       <source>Show icons</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+91"/>
+      <location line="+86"/>
       <source>Nothing to place yet</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+48"/>
+      <location line="+46"/>
       <source>Tray settings</source>
       <translation type="unfinished"/>
     </message>
@@ -21363,7 +21570,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>TrayMenu</name>
     <message>
-      <location filename="../modules/bar/popouts/TrayMenu.qml" line="+374"/>
+      <location filename="../modules/bar/popouts/TrayMenu.qml" line="+372"/>
       <source>Back</source>
       <translation>返回</translation>
     </message>
@@ -21389,7 +21596,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>TypographyPage</name>
     <message>
-      <location filename="../modules/nexus/pages/wallandstyle/TypographyPage.qml" line="+18"/>
+      <location filename="../modules/nexus/pages/wallandstyle/TypographyPage.qml" line="+16"/>
       <location line="+6"/>
       <location line="+22"/>
       <source>Follow system</source>
@@ -21486,7 +21693,7 @@ Check that %1 shows this code before accepting: %2</source>
   <context>
     <name>UninstallDialog</name>
     <message>
-      <location filename="../modules/nexus/common/UninstallDialog.qml" line="+18"/>
+      <location filename="../modules/nexus/common/UninstallDialog.qml" line="+15"/>
       <source>Uninstall Caelestia?</source>
       <translation type="unfinished"/>
     </message>
@@ -21523,7 +21730,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>Units</name>
     <message>
-      <location filename="../services/Units.qml" line="+22"/>
+      <location filename="../services/Units.qml" line="+21"/>
       <source>%1°</source>
       <comment>temperature</comment>
       <translation type="unfinished"/>
@@ -21715,32 +21922,15 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>UpdateChecker</name>
     <message>
-      <location filename="../services/UpdateChecker.qml" line="+528"/>
-      <location line="+23"/>
+      <location filename="../services/UpdateChecker.qml" line="+327"/>
       <source>The update check failed</source>
       <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+39"/>
-      <location line="+20"/>
-      <source>Release</source>
-      <translation>釋出</translation>
-    </message>
-    <message>
-      <location line="-18"/>
-      <source>GitHub release</source>
-      <translation>GitHub 釋出</translation>
-    </message>
-    <message>
-      <location line="+20"/>
-      <source>Tag</source>
-      <translation>標記</translation>
     </message>
   </context>
   <context>
     <name>UpdateConfirmDialog</name>
     <message>
-      <location filename="../modules/nexus/common/UpdateConfirmDialog.qml" line="+16"/>
+      <location filename="../modules/nexus/common/UpdateConfirmDialog.qml" line="+13"/>
       <source>Restore %1?</source>
       <translation type="unfinished"/>
     </message>
@@ -21761,9 +21951,279 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
     </message>
   </context>
   <context>
+    <name>UpdateDetails</name>
+    <message>
+      <location filename="../modules/nexus/common/UpdateDetails.qml" line="+48"/>
+      <source>Details</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>Hide</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Show</source>
+      <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>UpdateHero</name>
+    <message>
+      <location filename="../modules/nexus/common/UpdateHero.qml" line="+142"/>
+      <source>%1, %2 percent</source>
+      <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>UpdateHistory</name>
+    <message>
+      <location filename="../modules/nexus/common/UpdateHistory.qml" line="+40"/>
+      <source>Release history</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>What changed</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Recent commits on %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+2"/>
+      <source>%1 commits since %2</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+2"/>
+      <source>1 release since yours</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>%1 releases since yours</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>1 commit on %1 since your build</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>%1 commits on %2 since your build</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>No release newer than yours</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Your build is the newest on %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>1 change since your build</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>%1 changes since your build</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>%1 new</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+2"/>
+      <source>%1 fixed</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>%1 other</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+8"/>
+      <source>Loading…</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Show the commit</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <location line="+7"/>
+      <source>Show all %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="-6"/>
+      <location line="+5"/>
+      <location line="+8"/>
+      <source>Show newest %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="-7"/>
+      <source>Show the newer commit</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Show %1 older</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+8"/>
+      <source>Hide housekeeping</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Show housekeeping (%1)</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+20"/>
+      <source>Today</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+2"/>
+      <source>Yesterday</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+112"/>
+      <source>Copy digest</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+12"/>
+      <source>No releases recorded yet.</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>No commits recorded yet.</source>
+      <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>UpdateIdentity</name>
+    <message>
+      <location filename="../modules/nexus/common/UpdateIdentity.qml" line="+42"/>
+      <source>Not on %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+2"/>
+      <source>%1 is out</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>1 commit behind</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>%1 commits behind</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Up to date</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Build unknown</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+10"/>
+      <source>Released %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+2"/>
+      <source>1 release behind</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>%1 releases behind</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+2"/>
+      <source>Offered on %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Committed %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>%1 ago</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+56"/>
+      <source>Installed</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>You&apos;re on</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+81"/>
+      <source>Copy version</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Copy hash</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+10"/>
+      <source>View commit</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+10"/>
+      <source>Compare 1 commit</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Compare %1 commits</source>
+      <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
     <name>UpdateIndicator</name>
     <message>
-      <location filename="../modules/bar/components/UpdateIndicator.qml" line="+21"/>
+      <location filename="../modules/bar/components/UpdateIndicator.qml" line="+19"/>
       <source>Caelestia updates: %1</source>
       <translation type="unfinished"/>
     </message>
@@ -21774,389 +22234,99 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
     </message>
   </context>
   <context>
-    <name>UpdateStatus</name>
+    <name>UpdateNotes</name>
     <message>
-      <location filename="../services/UpdateStatus.qml" line="+48"/>
-      <source>less than a minute</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+3"/>
-      <source>%1 min</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+3"/>
-      <source>%1 h</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>%1 d</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+12"/>
-      <source>checking now</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>not checked yet</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>checked %1 ago</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>next in %1</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+10"/>
-      <source>last success %1 ago</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>never checked successfully</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+15"/>
-      <source>Restore %1?</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Reinstall %1?</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>Update to %1?</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+5"/>
-      <source>Restore %1</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>Reinstall %1</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <location line="+121"/>
-      <source>Update to %1</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="-115"/>
-      <source>Log out and back in when it finishes</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>The shell restarts when it finishes</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+5"/>
-      <source>also upgrades system packages</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>the shell restarts</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>%1 downloaded</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>%1 · %2</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+7"/>
-      <source>From %1</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>older version</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>settings are backed up</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+22"/>
-      <source>Couldn&apos;t start the update</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Run %1 in a terminal instead</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <location line="+20"/>
-      <location line="+7"/>
-      <source>Copy command</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="-27"/>
-      <location line="+11"/>
-      <location line="+9"/>
-      <location line="+7"/>
-      <source>Run in terminal</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="-17"/>
-      <source>Step %1 of %2</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+10"/>
-      <source>Updating in the terminal</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+7"/>
-      <source>Starting the update…</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Running %1</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+12"/>
-      <source>Dismiss</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+2"/>
-      <source>The last update did not finish</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Run the update again to see why</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>%1 did not finish</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Updated to %1</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Update finished</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Log out and back in to load it</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>The %1 channel was updated</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Clear selection</source>
-      <translation>清除選擇</translation>
-    </message>
-    <message>
-      <location line="+7"/>
-      <source>Checking for updates…</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Couldn&apos;t check for updates</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Try again</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+9"/>
-      <source>Caelestia %1 is available</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>An update is available</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>%1 new commits on %2</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>Restart &amp; Update</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Update now</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+4"/>
-      <location line="+11"/>
-      <location line="+3"/>
-      <source>Check again</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="-14"/>
-      <source>Download first</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+7"/>
-      <source>Update checking is off</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Turn on</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Installed version unknown</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+3"/>
-      <source>You&apos;re up to date</source>
+      <location filename="../modules/nexus/common/UpdateNotes.qml" line="+17"/>
+      <source>Release page</source>
       <translation type="unfinished"/>
     </message>
   </context>
   <context>
-    <name>UpdateTimeline</name>
+    <name>UpdateProgress</name>
     <message>
-      <location filename="../modules/nexus/common/UpdateTimeline.qml" line="+30"/>
-      <source>New</source>
+      <location filename="../modules/nexus/common/UpdateProgress.qml" line="+19"/>
+      <source>Download</source>
       <translation type="unfinished"/>
     </message>
     <message>
       <location line="+1"/>
-      <source>Fixed</source>
+      <source>Install</source>
       <translation type="unfinished"/>
     </message>
     <message>
       <location line="+1"/>
-      <source>Faster</source>
+      <location line="+15"/>
+      <source>Restart</source>
+      <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>UpdateRuns</name>
+    <message>
+      <location filename="../modules/nexus/common/UpdateRuns.qml" line="+28"/>
+      <source>installed</source>
       <translation type="unfinished"/>
     </message>
     <message>
       <location line="+1"/>
-      <source>Refactor</source>
+      <source>rolled back</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+1"/>
-      <source>Style</source>
+      <location line="+32"/>
+      <source>failed</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+1"/>
-      <source>Docs</source>
+      <location line="+8"/>
+      <source>%1 s</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+1"/>
-      <source>Tests</source>
+      <location line="+31"/>
+      <source>Recent updates</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+1"/>
-      <source>Build</source>
+      <location line="+7"/>
+      <source>Less</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+1"/>
-      <source>CI</source>
+      <location line="+0"/>
+      <source>More</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+1"/>
-      <source>Chore</source>
+      <location line="+26"/>
+      <source>%1 → %2</source>
       <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>Reverted</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+11"/>
-      <location line="+49"/>
-      <source>Available</source>
-      <translation>可用</translation>
-    </message>
-    <message>
-      <location line="-44"/>
-      <source>Your version</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>Earlier</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+45"/>
-      <source>Current</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>Past</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+273"/>
-      <source>Clear</source>
-      <translation>清除</translation>
     </message>
   </context>
   <context>
     <name>Updates</name>
     <message>
-      <location filename="../modules/bar/popouts/Updates.qml" line="+32"/>
+      <location filename="../modules/bar/popouts/Updates.qml" line="+34"/>
+      <source>%1 → %2</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>%1 installed</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>%1 on %2</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>%1 → %2 on %3</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+7"/>
       <source>Checking…</source>
       <translation>正在檢查…</translation>
     </message>
@@ -22171,9 +22341,14 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation>檢查更新</translation>
     </message>
     <message>
-      <location line="+147"/>
+      <location line="+158"/>
       <source>Open Updates</source>
       <translation>開啟更新</translation>
+    </message>
+    <message>
+      <location line="+38"/>
+      <source>Later</source>
+      <translation type="unfinished"/>
     </message>
     <message>
       <location line="+37"/>
@@ -22184,32 +22359,58 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>UpdatesPage</name>
     <message>
-      <location filename="../modules/nexus/pages/UpdatesPage.qml" line="+160"/>
+      <location filename="../modules/nexus/pages/UpdatesPage.qml" line="+71"/>
+      <source>None yet</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+13"/>
+      <source>The last install checked out</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Failed: %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <source>Not checked since an install</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+125"/>
       <source>Updates</source>
       <translation>更新</translation>
     </message>
     <message>
-      <location line="+143"/>
-      <source>Dismiss</source>
+      <location line="+87"/>
+      <source>Offer immediately</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+0"/>
+      <location line="+133"/>
+      <source>%1 days</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="-107"/>
+      <source>Couldn&apos;t open the folder. It is at %1</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+48"/>
+      <source>What&apos;s new</source>
       <translation type="unfinished"/>
     </message>
     <message>
       <location line="+23"/>
-      <source>Checking…</source>
-      <translation>正在檢查…</translation>
-    </message>
-    <message>
-      <location line="+38"/>
-      <source>Release notes</source>
+      <source>Update</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+15"/>
-      <source>Open on GitHub</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+22"/>
+      <location line="+6"/>
       <source>Automatic Updates</source>
       <translation type="unfinished"/>
     </message>
@@ -22234,7 +22435,17 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+19"/>
+      <location line="+16"/>
+      <source>Wait before offering a release</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>A new release is offered once it has settled</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+15"/>
       <source>System packages</source>
       <translation type="unfinished"/>
     </message>
@@ -22244,58 +22455,28 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+35"/>
+      <source>Undo point</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+25"/>
+      <source>Next</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+25"/>
+      <source>Install check</source>
+      <translation type="unfinished"/>
+    </message>
+    <message>
+      <location line="+25"/>
       <source>Backup folder</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+1"/>
-      <source>Your settings are saved here before each update</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+34"/>
-      <source>Commit history</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Version history</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+7"/>
-      <source>More…</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+10"/>
-      <source>Less</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+10"/>
-      <source>Hide internal</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Internal (%1)</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+24"/>
-      <source>No history yet.</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+8"/>
-      <source>Loading…</source>
-      <translation>正在載入…</translation>
-    </message>
-    <message>
-      <location line="+0"/>
-      <source>Load older commits</source>
+      <location line="+14"/>
+      <source>Open</source>
       <translation type="unfinished"/>
     </message>
     <message>
@@ -22303,16 +22484,11 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <source>Troubleshooting</source>
       <translation type="unfinished"/>
     </message>
-    <message>
-      <location line="+40"/>
-      <source>Couldn&apos;t open the folder. It is at ~/.config/caelestia-update/backups</source>
-      <translation type="unfinished"/>
-    </message>
   </context>
   <context>
     <name>User</name>
     <message>
-      <location filename="../modules/dashboard/dash/User.qml" line="+216"/>
+      <location filename="../modules/dashboard/dash/User.qml" line="+217"/>
       <source>up %1</source>
       <translation type="unfinished"/>
     </message>
@@ -22569,7 +22745,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation>VPN 斷開失敗</translation>
     </message>
     <message>
-      <location line="+73"/>
+      <location line="+69"/>
       <source>Login required</source>
       <translation type="unfinished"/>
     </message>
@@ -22628,7 +22804,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
     </message>
     <message>
       <location line="+197"/>
-      <location line="+68"/>
+      <location line="+67"/>
       <source>Could not start %1. Is it installed?</source>
       <translation>無法啟動 %1。是否已安裝？</translation>
     </message>
@@ -22666,7 +22842,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+24"/>
+      <location line="+23"/>
       <source>Arrange automatically</source>
       <translation type="unfinished"/>
     </message>
@@ -22724,7 +22900,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>VolumeWidget</name>
     <message>
-      <location filename="../modules/background/desktopicons/widgets/VolumeWidget.qml" line="+25"/>
+      <location filename="../modules/background/desktopicons/widgets/VolumeWidget.qml" line="+23"/>
       <source>Muted</source>
       <translation>已靜音</translation>
     </message>
@@ -22750,7 +22926,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WallhavenTab</name>
     <message>
-      <location filename="../modules/dashboard/WallhavenTab.qml" line="+136"/>
+      <location filename="../modules/dashboard/WallhavenTab.qml" line="+134"/>
       <source>Wallhaven</source>
       <translation type="unfinished"/>
     </message>
@@ -22780,7 +22956,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation>載入更多</translation>
     </message>
     <message>
-      <location line="+142"/>
+      <location line="+140"/>
       <source>Downloading...</source>
       <translation>正在下載…</translation>
     </message>
@@ -22815,7 +22991,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>Wallpaper</name>
     <message>
-      <location filename="../modules/background/Wallpaper.qml" line="+179"/>
+      <location filename="../modules/background/Wallpaper.qml" line="+172"/>
       <source>Wallpaper missing?</source>
       <translation>缺少桌布？</translation>
     </message>
@@ -22870,7 +23046,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation>桌布</translation>
     </message>
     <message>
-      <location line="+58"/>
+      <location line="+55"/>
       <source>Current wallpaper</source>
       <translation type="unfinished"/>
     </message>
@@ -22962,7 +23138,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+15"/>
+      <location line="+14"/>
       <source>Wallpaper for %1</source>
       <translation type="unfinished"/>
     </message>
@@ -23028,12 +23204,12 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
     </message>
     <message>
       <location line="+6"/>
-      <location line="+110"/>
+      <location line="+106"/>
       <source>Shaders &amp; Effects</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-109"/>
+      <location line="-105"/>
       <source>Post-processing, blur, and visual filters</source>
       <translation type="unfinished"/>
     </message>
@@ -23063,7 +23239,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+7"/>
+      <location line="+6"/>
       <source>Wallpaper scaling</source>
       <translation type="unfinished"/>
     </message>
@@ -23073,7 +23249,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+10"/>
+      <location line="+9"/>
       <source>Span across screens</source>
       <translation type="unfinished"/>
     </message>
@@ -23083,7 +23259,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+14"/>
+      <location line="+13"/>
       <source>Per-screen wallpapers</source>
       <translation type="unfinished"/>
     </message>
@@ -23098,7 +23274,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+24"/>
+      <location line="+23"/>
       <source>Using the shared wallpaper</source>
       <translation type="unfinished"/>
     </message>
@@ -23241,7 +23417,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>Weather</name>
     <message>
-      <location filename="../modules/bar/popouts/Weather.qml" line="+59"/>
+      <location filename="../modules/bar/popouts/Weather.qml" line="+57"/>
       <source>H:%1 L:%2</source>
       <translation type="unfinished"/>
     </message>
@@ -23298,7 +23474,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WeatherCards</name>
     <message>
-      <location filename="../components/widgets/WeatherCards.qml" line="+253"/>
+      <location filename="../components/widgets/WeatherCards.qml" line="+245"/>
       <source>Now</source>
       <comment>hourly forecast, current hour</comment>
       <translation type="unfinished"/>
@@ -23307,7 +23483,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WeatherTab</name>
     <message>
-      <location filename="../modules/dashboard/WeatherTab.qml" line="+57"/>
+      <location filename="../modules/dashboard/WeatherTab.qml" line="+47"/>
       <source>%1 mph</source>
       <translation type="unfinished"/>
     </message>
@@ -23337,7 +23513,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+11"/>
+      <location line="+10"/>
       <source>Same as the air</source>
       <translation type="unfinished"/>
     </message>
@@ -23352,7 +23528,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+7"/>
+      <location line="+6"/>
       <source>Calm</source>
       <translation type="unfinished"/>
     </message>
@@ -23417,7 +23593,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+24"/>
+      <location line="+22"/>
       <source>%1 now</source>
       <translation type="unfinished"/>
     </message>
@@ -23503,7 +23679,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+70"/>
+      <location line="+68"/>
       <source>7-day forecast</source>
       <translation type="unfinished"/>
     </message>
@@ -23520,7 +23696,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+283"/>
+      <location line="+273"/>
       <source>Now</source>
       <comment>hourly forecast, current hour</comment>
       <translation type="unfinished"/>
@@ -23529,7 +23705,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WeatherWidget</name>
     <message>
-      <location filename="../modules/background/desktopicons/widgets/WeatherWidget.qml" line="+30"/>
+      <location filename="../modules/background/desktopicons/widgets/WeatherWidget.qml" line="+26"/>
       <source>Loading weather…</source>
       <translation type="unfinished"/>
     </message>
@@ -23568,13 +23744,13 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WhatsNewWindow</name>
     <message>
-      <location filename="../modules/whatsnew/WhatsNewWindow.qml" line="+161"/>
+      <location filename="../modules/whatsnew/WhatsNewWindow.qml" line="+155"/>
       <location line="+133"/>
       <source>What&apos;s New in Caelestia</source>
       <translation>Caelestia 的新變化</translation>
     </message>
     <message>
-      <location line="+67"/>
+      <location line="+64"/>
       <source>Skip</source>
       <translation type="unfinished"/>
     </message>
@@ -23608,7 +23784,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WidgetCatalog</name>
     <message>
-      <location filename="../modules/background/desktopicons/WidgetCatalog.qml" line="+14"/>
+      <location filename="../modules/background/desktopicons/WidgetCatalog.qml" line="+11"/>
       <source>Clock &amp; Weather</source>
       <translation type="unfinished"/>
     </message>
@@ -23814,7 +23990,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+4"/>
+      <location line="+3"/>
       <source>Large Folder</source>
       <translation type="unfinished"/>
     </message>
@@ -23842,12 +24018,12 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WidgetGallery</name>
     <message>
-      <location filename="../modules/background/desktopicons/WidgetGallery.qml" line="+45"/>
+      <location filename="../modules/background/desktopicons/WidgetGallery.qml" line="+44"/>
       <source>Add Widget</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+85"/>
+      <location line="+83"/>
       <source>Drag a widget&apos;s border or corner to resize it; its gear in edit mode opens its settings</source>
       <translation type="unfinished"/>
     </message>
@@ -23855,12 +24031,12 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WidgetSettings</name>
     <message>
-      <location filename="../modules/background/desktopicons/WidgetSettings.qml" line="+27"/>
+      <location filename="../modules/background/desktopicons/WidgetSettings.qml" line="+22"/>
       <source>Widget</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+107"/>
+      <location line="+97"/>
       <source>Edit the widget&apos;s settings</source>
       <translation type="unfinished"/>
     </message>
@@ -23873,12 +24049,12 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WidgetSettingsForm</name>
     <message>
-      <location filename="../modules/background/desktopicons/WidgetSettingsForm.qml" line="+273"/>
+      <location filename="../modules/background/desktopicons/WidgetSettingsForm.qml" line="+268"/>
       <source>Choose…</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+20"/>
+      <location line="+18"/>
       <source>Choose a folder</source>
       <translation type="unfinished"/>
     </message>
@@ -23961,7 +24137,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+41"/>
+      <location line="+34"/>
       <source>no reason given</source>
       <translation type="unfinished"/>
     </message>
@@ -23969,7 +24145,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>WorldPage</name>
     <message>
-      <location filename="../modules/bar/popouts/clock/WorldPage.qml" line="+53"/>
+      <location filename="../modules/bar/popouts/clock/WorldPage.qml" line="+48"/>
       <source>Same time</source>
       <translation type="unfinished"/>
     </message>
@@ -24010,7 +24186,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+59"/>
+      <location line="+58"/>
       <source>World</source>
       <translation type="unfinished"/>
     </message>
@@ -24020,22 +24196,22 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+96"/>
+      <location line="+95"/>
       <source>Search for a city</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+80"/>
+      <location line="+79"/>
       <source>No matching cities</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+24"/>
+      <location line="+22"/>
       <source>You</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+247"/>
+      <location line="+240"/>
       <source>See the time anywhere</source>
       <translation type="unfinished"/>
     </message>
@@ -24053,7 +24229,7 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
   <context>
     <name>Wrapper</name>
     <message>
-      <location filename="../modules/dashboard/Wrapper.qml" line="+22"/>
+      <location filename="../modules/dashboard/Wrapper.qml" line="+19"/>
       <source>Select a profile picture</source>
       <translation>選擇頭像</translation>
     </message>
