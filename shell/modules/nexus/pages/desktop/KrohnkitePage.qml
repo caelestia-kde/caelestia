@@ -363,36 +363,33 @@ PageBase {
             }
         }
 
-        SectionHeader {
-            Layout.topMargin: Tokens.spacing.medium
-            text: qsTr("Window Animations")
-        }
+        SettingsSection {
+            title: qsTr("Window Animations")
 
-        SelectRow {
-            first: true
-            last: true
-            label: qsTr("Animation Set")
-            subtext: qsTr("Opening, minimizing and closing in a single preset")
-            menuItems: root.animationItems
-            active: root.animationItemFor(root.animationSet)
-            fallbackText: qsTr("Select Animation...")
-            fallbackIcon: "animation"
-            onSelected: item => root.applyAnimationSet(item.value)
-        }
+            SelectRow {
+                label: qsTr("Animation Set")
+                subtext: qsTr("Opening, minimizing and closing in a single preset")
+                menuItems: root.animationItems
+                active: root.animationItemFor(root.animationSet)
+                fallbackText: qsTr("Select Animation...")
+                fallbackIcon: "animation"
+                onSelected: item => root.applyAnimationSet(item.value)
+            }
 
-        WindowAnimationPreview {
-            Layout.topMargin: Tokens.spacing.extraSmall
-            animationSet: root.animationSet
-        }
+            WindowAnimationPreview {
+                Layout.topMargin: Tokens.spacing.extraSmall
+                animationSet: root.animationSet
+            }
 
-        KrohnkitePreview {
-            Layout.fillWidth: true
-            layout: Config.general.krohnkiteLastLayout
-            gapBetween: KrohnkiteConfig.screenGapBetween
-            gapTop: KrohnkiteConfig.screenGapTop
-            gapBottom: KrohnkiteConfig.screenGapBottom
-            gapLeft: KrohnkiteConfig.screenGapLeft
-            gapRight: KrohnkiteConfig.screenGapRight
+            KrohnkitePreview {
+                Layout.fillWidth: true
+                layout: Config.general.krohnkiteLastLayout
+                gapBetween: KrohnkiteConfig.screenGapBetween
+                gapTop: KrohnkiteConfig.screenGapTop
+                gapBottom: KrohnkiteConfig.screenGapBottom
+                gapLeft: KrohnkiteConfig.screenGapLeft
+                gapRight: KrohnkiteConfig.screenGapRight
+            }
         }
 
         SettingsSection {
