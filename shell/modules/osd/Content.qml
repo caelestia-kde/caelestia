@@ -21,6 +21,10 @@ Item {
     required property bool sourceMuted
     required property real brightness
 
+    readonly property bool micActive: Config.osd.enableMicrophone && (!Config.osd.enableBrightness || !root.visibilities.session)
+    readonly property bool brightnessActive: Config.osd.enableBrightness
+    readonly property bool popupOpen: outputSelector.popupOpen || micPopup.popupOpen
+
     function getVolumeIcon(value: real, muted: bool): string {
         return OsdFunctions.getVolumeIcon(value, muted);
     }
@@ -54,124 +58,73 @@ Item {
         anchors.centerIn: parent
         spacing: Tokens.spacing.medium
 
-        WrappedLoader {
+        ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
-            shouldBeActive: Config.osd.enableVolume !== false
-            targetWidth: Tokens.sizes.osd.sliderWidth
-            targetHeight: Tokens.sizes.osd.sliderHeight
+            spacing: Math.floor(Tokens.spacing.extraSmall / 2)
 
-            sourceComponent: CustomMouseArea {
-                function onWheel(event: WheelEvent) {
-                    if (event.angleDelta.y > 0)
-                        Audio.incrementVolume();
-                    else if (event.angleDelta.y < 0)
-                        Audio.decrementVolume();
-                }
+            StyledRect {
+                id: volumeCapsule
 
+                Layout.alignment: Qt.AlignHCenter
                 implicitWidth: Tokens.sizes.osd.sliderWidth
-                implicitHeight: Tokens.sizes.osd.sliderHeight
+                implicitHeight: Config.osd.enableVolume !== false ? Tokens.sizes.osd.sliderHeight : 0
+                visible: Config.osd.enableVolume !== false
+                color: Colours.layer(Colours.palette.m3surfaceContainer, 2)
+                topLeftRadius: Tokens.rounding.full
+                topRightRadius: Tokens.rounding.full
+                bottomLeftRadius: Tokens.rounding.medium / 2
+                bottomRightRadius: Tokens.rounding.medium / 2
 
-                FilledSlider {
+                CustomMouseArea {
+                    function onWheel(event: WheelEvent) {
+                        if (event.angleDelta.y > 0)
+                            Audio.incrementVolume();
+                        else if (event.angleDelta.y < 0)
+                            Audio.decrementVolume();
+                    }
+
                     anchors.fill: parent
 
-                    icon: root.getVolumeIcon(value, root.muted)
-                    value: root.volume
-                    to: GlobalConfig.services.maxVolume
-                    animationMode: Config.osd.sliderAnimation
-                    onMoved: Audio.setVolume(value)
+                    FilledSlider {
+                        anchors.fill: parent
+
+                        trackColour: "transparent"
+                        bottomRadius: Tokens.rounding.medium / 2
+                        icon: root.getVolumeIcon(value, root.muted)
+                        value: root.volume
+                        to: GlobalConfig.services.maxVolume
+                        animationMode: Config.osd.sliderAnimation
+                        onMoved: Audio.setVolume(value)
+                    }
                 }
+            }
+
+            OutputSelector {
+                id: outputSelector
+
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: Tokens.sizes.osd.sliderWidth
+                Layout.preferredHeight: Tokens.sizes.osd.sliderWidth
             }
         }
 
-        WrappedLoader {
+        MicControls {
+            id: micPopup
+
             Layout.alignment: Qt.AlignHCenter
-            shouldBeActive: Config.osd.enableMicrophone && (!Config.osd.enableBrightness || !root.visibilities.session)
-            targetWidth: Tokens.sizes.osd.sliderWidth
-            targetHeight: Tokens.sizes.osd.sliderHeight
-
-            sourceComponent: CustomMouseArea {
-                function onWheel(event: WheelEvent) {
-                    if (event.angleDelta.y > 0)
-                        Audio.incrementSourceVolume();
-                    else if (event.angleDelta.y < 0)
-                        Audio.decrementSourceVolume();
-                }
-
-                implicitWidth: Tokens.sizes.osd.sliderWidth
-                implicitHeight: Tokens.sizes.osd.sliderHeight
-
-                FilledSlider {
-                    anchors.fill: parent
-
-                    icon: root.getMicIcon(value, root.sourceMuted)
-                    value: root.sourceVolume
-                    to: GlobalConfig.services.maxVolume
-                    animationMode: Config.osd.sliderAnimation
-                    onMoved: Audio.setSourceVolume(value)
-                }
-            }
+            Layout.preferredWidth: Tokens.sizes.osd.sliderWidth
+            Layout.preferredHeight: root.micActive ? implicitHeight : 0
+            visible: root.micActive
         }
 
-        WrappedLoader {
+        BrightnessControls {
+            id: brightnessControls
+
             Layout.alignment: Qt.AlignHCenter
-            shouldBeActive: Config.osd.enableBrightness
-            targetWidth: Tokens.sizes.osd.sliderWidth
-            targetHeight: Tokens.sizes.osd.sliderHeight
-
-            sourceComponent: CustomMouseArea {
-                function onWheel(event: WheelEvent) {
-                    const monitor = root.monitor;
-                    if (!monitor)
-                        return;
-                    if (event.angleDelta.y > 0)
-                        monitor.stepBrightness(GlobalConfig.services.brightnessIncrement);
-                    else if (event.angleDelta.y < 0)
-                        monitor.stepBrightness(-GlobalConfig.services.brightnessIncrement);
-                }
-
-                implicitWidth: Tokens.sizes.osd.sliderWidth
-                implicitHeight: Tokens.sizes.osd.sliderHeight
-
-                FilledSlider {
-                    anchors.fill: parent
-
-                    icon: root.getBrightnessIcon(value)
-                    value: root.brightness
-                    animationMode: Config.osd.sliderAnimation
-                    onMoved: root.monitor?.setBrightness(value)
-                }
-            }
-        }
-    }
-
-    component WrappedLoader: Loader {
-        required property bool shouldBeActive
-        property real targetWidth: 0
-        property real targetHeight: 0
-
-        asynchronous: true
-        Layout.preferredWidth: shouldBeActive ? targetWidth : 0
-        Layout.preferredHeight: shouldBeActive ? targetHeight : 0
-        opacity: shouldBeActive ? 1 : 0
-        active: opacity > 0
-        visible: active
-
-        Behavior on Layout.preferredWidth {
-            Anim {
-                type: Anim.Emphasized
-            }
-        }
-
-        Behavior on Layout.preferredHeight {
-            Anim {
-                type: Anim.Emphasized
-            }
-        }
-
-        Behavior on opacity {
-            Anim {
-                type: Anim.DefaultEffects
-            }
+            Layout.preferredWidth: Tokens.sizes.osd.sliderWidth
+            Layout.preferredHeight: root.brightnessActive ? implicitHeight : 0
+            visible: root.brightnessActive
+            monitor: root.monitor
         }
     }
 }

@@ -222,7 +222,7 @@ CustomMouseArea {
             if (dockPanel)
                 dockPanel.pointerInReach = false;
 
-            if (!osdShortcutActive) {
+            if (!osdShortcutActive && !root.panels.osd.contentPopupOpen) {
                 visibilities.osd = false;
                 root.panels.osd.hovered = false;
             }
@@ -254,7 +254,7 @@ CustomMouseArea {
         const dragY = y - dragStart.y;
 
         if (fullscreen) {
-            root.panels.osd.hovered = inRightPanel(panels.osdWrapper, x, y, Config.osd.hoverThickness, Config.osd.hoverWidth);
+            root.panels.osd.hovered = inRightPanel(panels.osdWrapper, x, y, Config.osd.hoverThickness, Config.osd.hoverWidth) || panels.osd.contentPopupOpen;
             return;
         }
 
@@ -317,8 +317,8 @@ CustomMouseArea {
             const showOsd = Config.osd.enabled && (Config.osd.showOnHover ? inOsd : (panels.osd.offsetScale < 1 && inOsd));
 
             if (!osdShortcutActive) {
-                visibilities.osd = showOsd;
-                root.panels.osd.hovered = showOsd;
+                visibilities.osd = showOsd || panels.osd.contentPopupOpen;
+                root.panels.osd.hovered = showOsd || panels.osd.contentPopupOpen;
             } else if (inOsd) {
                 osdShortcutActive = false;
                 root.panels.osd.hovered = true;
@@ -357,8 +357,8 @@ CustomMouseArea {
             const showOsd = Config.osd.enabled && (Config.osd.showOnHover ? inOsd : (panels.osd.offsetScale < 1 && inOsd));
 
             if (!osdShortcutActive) {
-                visibilities.osd = showOsd;
-                root.panels.osd.hovered = showOsd;
+                visibilities.osd = showOsd || panels.osd.contentPopupOpen;
+                root.panels.osd.hovered = showOsd || panels.osd.contentPopupOpen;
             } else if (inOsd) {
                 osdShortcutActive = false;
                 root.panels.osd.hovered = true;
@@ -543,7 +543,7 @@ CustomMouseArea {
                 if (!inDashboardArea) {
                     root.visibilities.dashboard = false;
                 }
-                if (!inOsdArea) {
+                if (!inOsdArea && !root.panels.osd.contentPopupOpen) {
                     root.visibilities.osd = false;
                     root.panels.osd.hovered = false;
                 }

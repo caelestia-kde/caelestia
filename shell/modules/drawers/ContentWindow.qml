@@ -47,7 +47,7 @@ StyledWindow {
     readonly property bool foreignLauncherOpen: Visibilities.launcherOpen && !visibilities.launcher
     // A context menu on another screen still needs this layer to take the dismiss
     // click; it must not lift the fullscreen suppression above, which is per screen.
-    readonly property bool capturesOverlayInput: hasOpenOverlay || Visibilities.contextPopoutOpen
+    readonly property bool capturesOverlayInput: hasOpenOverlay || Visibilities.contextPopoutOpen || (panels.osd.contentPopupOpen ?? false)
 
     readonly property bool sidebarPassthrough: visibilities.sidebar && (Visibilities.sidebarPinned || Visibilities.openDialogs > 0)
         && !(transientOverlayOpen || (TrayRegistry.isTrayPopout(panels.popouts.currentName) && (panels.popouts.current as StackView)?.depth > 1))
