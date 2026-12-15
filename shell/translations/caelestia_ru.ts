@@ -9016,6 +9016,61 @@ Click to continue</source>
         <source>Splits the screen into equal vertical columns</source>
         <translation>Делит экран на равные вертикальные колонки</translation>
     </message>
+    <message>
+        <location line="+6"/>
+        <source>Animation Set</source>
+        <translation>Набор анимаций</translation>
+    </message>
+    <message>
+        <location line="+228"/>
+        <source>Animation set not applied</source>
+        <translation>Набор анимаций не применён</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Dissolve</source>
+        <translation>Растворение</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Glide</source>
+        <translation>Скольжение</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>KWin could not load the animations for this set. Check that KWin is running and its effects are installed.</source>
+        <translation>KWin не смог загрузить анимации для этого набора. Проверьте, что KWin запущен, а эффекты установлены.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Magic Lamp</source>
+        <translation>Волшебная лампа</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>No Animation</source>
+        <translation>Без анимации</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Quick</source>
+        <translation>Быстрый</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Select Animation...</source>
+        <translation>Выбрать анимацию...</translation>
+    </message>
+    <message>
+        <location line="-349"/>
+        <source>Smooth</source>
+        <translation>Плавный</translation>
+    </message>
+    <message>
+        <location line="-249"/>
+        <source>Window Animations</source>
+        <translation>Анимация окон</translation>
+    </message>
 </context>
 <context>
     <name>KrohnkitePreview</name>
@@ -12974,6 +13029,16 @@ Click to continue</source>
 </context>
 <context>
     <name>PageRowIndex</name>
+    <message>
+        <location line="+6"/>
+        <source>Animation Set</source>
+        <translation type="unfinished">Набор анимаций</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Opening, minimizing and closing in a single preset</source>
+        <translation type="unfinished">Появление, сворачивание и закрытие окон одним набором</translation>
+    </message>
     <message>
         <location filename="../modules/nexus/PageRowIndex.qml" line="+14"/>
         <location line="+7"/>
@@ -23992,6 +24057,49 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
         <location line="+0"/>
         <source>Images</source>
         <translation>Изображения</translation>
+    </message>
+</context>
+<context>
+    <name>WindowAnimationPreview</name>
+    <message>
+        <location filename="../modules/nexus/pages/desktop/WindowAnimationPreview.qml" line="+45"/>
+        <source>Animation is off</source>
+        <translation>Анимация отключена</translation>
+    </message>
+    <message>
+        <location line="+216"/>
+        <source>Animation Preview</source>
+        <translation>Предпросмотр анимации</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Replay animation</source>
+        <translation>Повторить анимацию</translation>
+    </message>
+    <message>
+        <location line="-81"/>
+        <source>Appear</source>
+        <translation>Появление</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Minimize</source>
+        <translation>Сворачивание</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Restore</source>
+        <translation>Восстановление</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Close</source>
+        <translation>Закрытие</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Idle</source>
+        <translation>Пауза</translation>
     </message>
 </context>
 <context>

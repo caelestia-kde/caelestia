@@ -1741,6 +1741,13 @@ QtObject {
             subPage: "krohnkite"
         },
         {
+            label: qsTr("Animation Set"),
+            description: qsTr("Opening, minimizing and closing in a single preset"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "krohnkite"
+        },
+        {
             label: qsTr("Gap between windows"),
             description: qsTr("Space between tiled windows"),
             section: qsTr("Window Tiling"),
