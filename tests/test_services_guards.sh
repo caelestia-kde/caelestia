@@ -9,6 +9,7 @@ UPDATE="$REPO_ROOT/shell/services/UpdateChecker.qml"
 DISCORD="$REPO_ROOT/shell/services/DiscordRPC.qml"
 NOTIFS="$REPO_ROOT/shell/services/Notifs.qml"
 VPN="$REPO_ROOT/shell/services/VPN.qml"
+TICKING="$REPO_ROOT/shell/plugin/src/Caelestia/Services/tickingservice.cpp"
 
 test_the_periodic_update_check_survives_its_first_run() {
     assert_file_contains "$UPDATE" 'repeat: true' \
@@ -35,6 +36,13 @@ test_vpn_registration_runs_once_per_auth_wall() {
         "needs-auth must be a transition, not a per-poll event"
     assert_file_contains "$VPN" 'property int statusGen: 0' \
         "and a provider switch must invalidate in-flight status output"
+}
+
+test_the_ticking_services_do_not_deadlock_shutdown() {
+    assert_file_not_contains "$TICKING" 'BlockingQueuedConnection' \
+        "a destructor must not block the same thread it is running on"
+    assert_file_not_contains "$TICKING" 'sharedWorkerThread' \
+        "the service must not target a QThread object from its own thread"
 }
 
 run_tests

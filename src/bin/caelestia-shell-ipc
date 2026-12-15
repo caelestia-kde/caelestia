@@ -118,15 +118,112 @@ _qs_direct() {
     "$QS" -p "$SHELL_CONFIG" "$@"
 }
 
+# The PID(s) of the shell that launched our config. Zombies are not a running
+# shell; keeping them would make a stop wait forever after a process dies.
+_shell_pids() {
+    local pid state pids
+    pids="$(pgrep -f "quickshell.*$SHELL_CONFIG" 2>/dev/null || true)"
+    while IFS= read -r pid; do
+        [[ -n "$pid" ]] || continue
+        state="$(ps -o stat= -p "$pid" 2>/dev/null || true)"
+        case "$state" in
+            Z*) continue ;;
+        esac
+        printf '%s\n' "$pid"
+    done <<< "$pids"
+}
+
 # Match the exact quickshell command line that launched our config.
 _is_running() {
-    pgrep -f "quickshell.*$SHELL_CONFIG" >/dev/null 2>&1
+    [[ -n "$(_shell_pids)" ]]
+}
+
+_wait_for_stop() {
+    local attempts="$1" i
+    for ((i = 0; i < attempts; i++)); do
+        _is_running || return 0
+        sleep 0.2
+    done
+    return 1
+}
+
+# Stop the shell, escalating when it cannot process its own IPC request. `qs kill`
+# only posts a request to the shell's event loop; a shell blocked in a deadlock
+# never answers it. systemd handles that on its side (and kills on TimeoutStopSec),
+# while a manually started shell needs TERM and finally KILL.
+_stop_shell() {
+    if ! _is_running; then
+        return 0
+    fi
+
+    if command -v timeout >/dev/null 2>&1; then
+        timeout 5 "$QS" -p "$SHELL_CONFIG" kill >/dev/null 2>&1 || true
+    else
+        "$QS" -p "$SHELL_CONFIG" kill >/dev/null 2>&1 || true
+    fi
+    _wait_for_stop 30 && return 0
+
+    local pid
+    while IFS= read -r pid; do
+        if [[ -n "$pid" ]]; then
+            kill -TERM "$pid" 2>/dev/null || true
+        fi
+    done <<< "$(_shell_pids)"
+    _wait_for_stop 25 && return 0
+
+    while IFS= read -r pid; do
+        if [[ -n "$pid" ]]; then
+            kill -KILL "$pid" 2>/dev/null || true
+        fi
+    done <<< "$(_shell_pids)"
+    _wait_for_stop 10
+}
+
+_service_active() {
+    command -v systemctl >/dev/null 2>&1 || return 1
+    case "$(systemctl --user is-active "$1" 2>/dev/null || true)" in
+        active|activating|reloading|deactivating) return 0 ;;
+    esac
+    return 1
+}
+
+# The unit that owns the running shell, if any. The login unit is the normal
+# session owner; the transient unit is what `caelestia shell` itself starts.
+_shell_unit() {
+    local unit
+    for unit in caelestia-shell.service caelestia-shell-start.service; do
+        if _service_active "$unit"; then
+            printf '%s\n' "$unit"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# systemd stops a wedged shell itself (and kills it on TimeoutStopSec), then
+# starts it with the login environment. Stopping it through the unit also keeps
+# Restart=on-failure from reviving a shell that was explicitly stopped.
+_stop_managed_shell() {
+    local unit
+    unit="$(_shell_unit)" || return 1
+    systemctl --user stop "$unit"
+}
+
+_restart_managed_shell() {
+    local unit
+    unit="$(_shell_unit)" || return 1
+    systemctl --user restart "$unit"
 }
 
 case "${1:-}" in
     quit|kill|stop)
-        if _is_running; then
-            _qs_ipc quit 2>/dev/null || _qs_direct kill 2>/dev/null || true
+        if _stop_managed_shell; then
+            echo "Shell stop signal sent."
+        elif _is_running; then
+            if ! _stop_shell; then
+                echo "[ERR] the running shell did not stop" >&2
+                exit 1
+            fi
             echo "Shell stop signal sent."
         else
             echo "Shell is not running."
@@ -169,20 +266,11 @@ case "${1:-}" in
         ;;
 
     restart)
+        if _restart_managed_shell; then
+            exit 0
+        fi
         if _is_running; then
-            _qs_ipc quit 2>/dev/null || _qs_direct kill 2>/dev/null || true
-            for _ in {1..100}; do
-                _is_running || break
-                sleep 0.2
-            done
-            if _is_running; then
-                _qs_direct kill 2>/dev/null || true
-                for _ in {1..50}; do
-                    _is_running || break
-                    sleep 0.2
-                done
-            fi
-            if _is_running; then
+            if ! _stop_shell; then
                 echo "[ERR] the running shell did not stop" >&2
                 exit 1
             fi
