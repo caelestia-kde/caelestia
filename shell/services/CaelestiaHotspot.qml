@@ -111,8 +111,6 @@ Singleton {
     }
 
     IpcHandler {
-        target: "hotspot"
-
         function start(): void {
             const { hotspotSsid, hotspotPassword } = GlobalConfig.services;
             root.enable(HotspotSwitch.resolveName(hotspotSsid), hotspotPassword, HotspotSwitch.report);
@@ -133,5 +131,7 @@ Singleton {
                 ssid: root.ssid
             });
         }
+
+        target: "hotspot"
     }
 }

@@ -76,14 +76,14 @@ Item {
                 bottomRightRadius: Tokens.rounding.medium / 2
 
                 CustomMouseArea {
-                    anchors.fill: parent
-
                     function onWheel(event: WheelEvent) {
                         if (event.angleDelta.y > 0)
                             Audio.incrementVolume();
                         else if (event.angleDelta.y < 0)
                             Audio.decrementVolume();
                     }
+
+                    anchors.fill: parent
 
                     FilledSlider {
                         anchors.fill: parent
