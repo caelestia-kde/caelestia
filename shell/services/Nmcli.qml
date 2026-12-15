@@ -6,6 +6,7 @@ import Quickshell
 import Caelestia
 import Caelestia.Config
 import Caelestia.Services
+import qs.services
 
 Singleton {
     id: root
@@ -34,7 +35,9 @@ Singleton {
     /// copied properties: supported, enabled, the name and whether an enable is
     /// in flight all change together, and splitting them across an adapter is
     /// what makes a switch have to guess which of the three is authoritative.
-    readonly property HotspotController hotspot: NmQt.hotspot
+    /// The access point runs outside NetworkManager on a second virtual
+    /// interface, so enabling it keeps the station connection alive.
+    readonly property var hotspot: CaelestiaHotspot
 
     property list<string> savedConnections: NmQt.savedConnections
     property list<string> savedConnectionSsids: NmQt.savedConnectionSsids

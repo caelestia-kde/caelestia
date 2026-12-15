@@ -150,11 +150,24 @@ NetworkManager::Connection::Ptr findConnectionByName(const QString& name) {
 }
 
 NetworkManager::WirelessDevice::Ptr findWirelessDevice() {
+    // The concurrent hotspot's AP interface (ap0) is a wireless device too, but it
+    // is unmanaged and unavailable, and a scan on it fails with
+    // "Scanning not allowed while unavailable". Prefer the associated device, then
+    // any other available one, and fall back to the first.
+    NetworkManager::WirelessDevice::Ptr first;
+    NetworkManager::WirelessDevice::Ptr available;
     for (const auto& dev : NetworkManager::networkInterfaces()) {
-        if (auto wd = dev.dynamicCast<NetworkManager::WirelessDevice>())
+        auto wd = dev.dynamicCast<NetworkManager::WirelessDevice>();
+        if (!wd)
+            continue;
+        if (!first)
+            first = wd;
+        if (dev->state() == NetworkManager::Device::State::Activated)
             return wd;
+        if (!available && dev->state() != NetworkManager::Device::State::Unavailable)
+            available = wd;
     }
-    return {};
+    return available ? available : first;
 }
 
 } // namespace
@@ -582,15 +595,9 @@ void NmQt::rescanWifi() {
         return;
     }
 
-    NetworkManager::WirelessDevice::Ptr wifiDev;
-    for (const auto& dev : NetworkManager::networkInterfaces()) {
-        auto wd = dev.dynamicCast<NetworkManager::WirelessDevice>();
-        if (wd) {
-            wifiDev = wd;
-            m_wirelessDeviceUni = dev->uni();
-            break;
-        }
-    }
+    NetworkManager::WirelessDevice::Ptr wifiDev = findWirelessDevice();
+    if (wifiDev)
+        m_wirelessDeviceUni = wifiDev->uni();
 
     if (!wifiDev) {
         qCWarning(lcNmQt) << "rescanWifi: no wireless device found";
@@ -1181,15 +1188,9 @@ void NmQt::onNetworkManagerReady() {
 }
 
 void NmQt::refreshNetworks() {
-    NetworkManager::WirelessDevice::Ptr wifiDev;
-    for (const auto& dev : NetworkManager::networkInterfaces()) {
-        auto wd = dev.dynamicCast<NetworkManager::WirelessDevice>();
-        if (wd) {
-            wifiDev = wd;
-            m_wirelessDeviceUni = dev->uni();
-            break;
-        }
-    }
+    NetworkManager::WirelessDevice::Ptr wifiDev = findWirelessDevice();
+    if (wifiDev)
+        m_wirelessDeviceUni = wifiDev->uni();
 
     if (!wifiDev) {
         if (!m_networks.isEmpty()) {

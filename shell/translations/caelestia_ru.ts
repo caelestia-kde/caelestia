@@ -4460,6 +4460,14 @@
     </message>
 </context>
 <context>
+    <name>CaelestiaHotspot</name>
+    <message>
+        <location filename="../services/CaelestiaHotspot.qml" line="+110"/>
+        <source>The hotspot helper failed</source>
+        <translation>Сбой хелпера точки доступа</translation>
+    </message>
+</context>
+<context>
     <name>CaelestiafetchCard</name>
     <message>
         <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/CaelestiafetchCard.qml" line="+38"/>
@@ -8428,6 +8436,11 @@ Click to continue</source>
         <location line="+21"/>
         <source>Save</source>
         <translation>Сохранить</translation>
+    </message>
+    <message>
+        <location line="-19"/>
+        <source>Share this machine&apos;s connection over Wi-Fi. The hotspot runs on a second virtual interface, so the Wi-Fi connection this machine is using stays up.</source>
+        <translation>Делиться подключением этого компьютера по Wi-Fi. Точка доступа работает на втором виртуальном интерфейсе, поэтому Wi-Fi-подключение этого компьютера остаётся активным.</translation>
     </message>
 </context>
 <context>
