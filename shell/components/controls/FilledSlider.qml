@@ -13,12 +13,16 @@ Slider {
     property real oldValue
     property bool initialized
     property string animationMode: "default"
+    property color trackColour: Colours.layer(Colours.palette.m3surfaceContainer, 2)
+    property real bottomRadius: Tokens.rounding.full
 
     orientation: Qt.Vertical
 
     background: StyledRect {
-        color: Colours.layer(Colours.palette.m3surfaceContainer, 2)
+        color: root.trackColour
         radius: Tokens.rounding.full
+        bottomLeftRadius: root.bottomRadius
+        bottomRightRadius: root.bottomRadius
 
         StyledRect {
             anchors.left: parent.left
@@ -29,6 +33,8 @@ Slider {
 
             color: Colours.palette.m3secondary
             radius: parent.radius
+            bottomLeftRadius: root.bottomRadius
+            bottomRightRadius: root.bottomRadius
         }
     }
 
@@ -72,6 +78,7 @@ Slider {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: Centering.pixelAlign(parent.height, height)
                 text: moving ? Math.round(root.value * 100) : root.icon
+                animate: !moving
                 color: Colours.palette.m3inverseOnSurface
                 font: moving ? Tokens.font.body.small : Tokens.font.icon.medium
 

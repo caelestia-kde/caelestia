@@ -4334,6 +4334,37 @@
     </message>
 </context>
 <context>
+    <name>BrightnessControls</name>
+    <message>
+        <location filename="../modules/osd/BrightnessControls.qml" line="98"/>
+        <source>Switch to dark theme</source>
+        <translation>Переключить на тёмную тему</translation>
+    </message>
+    <message>
+        <source>Switch to light theme</source>
+        <translation>Переключить на светлую тему</translation>
+    </message>
+    <message>
+        <location filename="../modules/osd/BrightnessControls.qml" line="136"/>
+        <source>Night mode unavailable</source>
+        <translation>Ночной режим недоступен</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Night Color is not available on this system.</source>
+        <translation>Night Color недоступен в этой системе.</translation>
+    </message>
+    <message>
+        <location filename="../modules/osd/BrightnessControls.qml" line="147"/>
+        <source>Disable night mode</source>
+        <translation>Выключить ночной режим</translation>
+    </message>
+    <message>
+        <source>Enable night mode</source>
+        <translation>Включить ночной режим</translation>
+    </message>
+</context>
+<context>
     <name>BtDeviceInfo</name>
     <message>
         <location filename="../modules/nexus/pages/bluetooth/BtDeviceInfo.qml" line="+23"/>
@@ -10263,6 +10294,19 @@ Click to continue</source>
     </message>
 </context>
 <context>
+    <name>MicControls</name>
+    <message>
+        <location filename="../modules/osd/MicControls.qml" line="35"/>
+        <source>Unknown device</source>
+        <translation>Неизвестное устройство</translation>
+    </message>
+    <message>
+        <location filename="../modules/osd/MicControls.qml" line="125"/>
+        <source>Microphone source</source>
+        <translation>Источник микрофона</translation>
+    </message>
+</context>
+<context>
     <name>NavPane</name>
     <message>
         <location filename="../modules/nexus/NavPane.qml" line="+105"/>
@@ -11691,6 +11735,19 @@ Click to continue</source>
         <location line="+26"/>
         <source>Edge Drawer</source>
         <translation>Выдвижная панель</translation>
+    </message>
+</context>
+<context>
+    <name>OutputSelector</name>
+    <message>
+        <location filename="../modules/osd/OutputSelector.qml" line="51"/>
+        <source>Unknown device</source>
+        <translation>Неизвестное устройство</translation>
+    </message>
+    <message>
+        <location filename="../modules/osd/OutputSelector.qml" line="89"/>
+        <source>Output device</source>
+        <translation>Устройство вывода</translation>
     </message>
 </context>
 <context>
