@@ -170,6 +170,41 @@ NetworkManager::WirelessDevice::Ptr findWirelessDevice() {
     return available ? available : first;
 }
 
+QString wifiSecurity(const NetworkManager::AccessPoint::Ptr& ap) {
+    const auto wpaFlags = ap->wpaFlags();
+    const auto rsnFlags = ap->rsnFlags();
+    if (!wpaFlags && !rsnFlags) {
+        if (ap->capabilities().testFlag(NetworkManager::AccessPoint::Privacy))
+            return QStringLiteral("WEP");
+        return {};
+    }
+
+    if (rsnFlags.testFlag(NetworkManager::AccessPoint::KeyMgmtSAE) &&
+        rsnFlags.testFlag(NetworkManager::AccessPoint::KeyMgmtPsk))
+        return QStringLiteral("WPA2/WPA3");
+    if (rsnFlags.testFlag(NetworkManager::AccessPoint::KeyMgmtSAE))
+        return QStringLiteral("WPA3");
+    if (rsnFlags)
+        return QStringLiteral("WPA2");
+    if (wpaFlags)
+        return QStringLiteral("WPA");
+    return QStringLiteral("encrypted");
+}
+
+bool replacesExistingNetwork(const QVariantMap& existing, bool isActive, int strength) {
+    if (existing.value(QStringLiteral("active")).toBool())
+        return false;
+    return isActive || strength > existing.value(QStringLiteral("strength")).toInt();
+}
+
+bool networkSortsBefore(const QVariant& a, const QVariant& b) {
+    const auto ma = a.toMap();
+    const auto mb = b.toMap();
+    if (ma.value(QStringLiteral("active")).toBool() != mb.value(QStringLiteral("active")).toBool())
+        return ma.value(QStringLiteral("active")).toBool();
+    return ma.value(QStringLiteral("strength")).toInt() > mb.value(QStringLiteral("strength")).toInt();
+}
+
 } // namespace
 
 NmQt::NmQt(QObject* parent)
@@ -595,7 +630,7 @@ void NmQt::rescanWifi() {
         return;
     }
 
-    NetworkManager::WirelessDevice::Ptr wifiDev = findWirelessDevice();
+    const NetworkManager::WirelessDevice::Ptr wifiDev = findWirelessDevice();
     if (wifiDev)
         m_wirelessDeviceUni = wifiDev->uni();
 
@@ -1188,7 +1223,7 @@ void NmQt::onNetworkManagerReady() {
 }
 
 void NmQt::refreshNetworks() {
-    NetworkManager::WirelessDevice::Ptr wifiDev = findWirelessDevice();
+    const NetworkManager::WirelessDevice::Ptr wifiDev = findWirelessDevice();
     if (wifiDev)
         m_wirelessDeviceUni = wifiDev->uni();
 
@@ -1222,24 +1257,7 @@ void NmQt::refreshNetworks() {
         const auto activeAccessPoint = wifiDev->activeAccessPoint();
         bool isActive = activeAccessPoint && activeAccessPoint->uni() == apPath;
 
-        QString security;
-        auto wpaFlags = ap->wpaFlags();
-        auto rsnFlags = ap->rsnFlags();
-        if (wpaFlags || rsnFlags) {
-            if (rsnFlags.testFlag(NetworkManager::AccessPoint::KeyMgmtSAE) &&
-                rsnFlags.testFlag(NetworkManager::AccessPoint::KeyMgmtPsk))
-                security = QStringLiteral("WPA2/WPA3");
-            else if (rsnFlags.testFlag(NetworkManager::AccessPoint::KeyMgmtSAE))
-                security = QStringLiteral("WPA3");
-            else if (rsnFlags)
-                security = QStringLiteral("WPA2");
-            else if (wpaFlags)
-                security = QStringLiteral("WPA");
-            else
-                security = QStringLiteral("encrypted");
-        } else if (ap->capabilities().testFlag(NetworkManager::AccessPoint::Privacy)) {
-            security = QStringLiteral("WEP");
-        }
+        const QString security = wifiSecurity(ap);
 
         auto map = buildApMap(ap->ssid(), ap->hardwareAddress(), strength, frequency, isActive, security);
         const int existingIndex = networkIndexes.value(ap->ssid(), -1);
@@ -1248,10 +1266,7 @@ void NmQt::refreshNetworks() {
             newList.append(map);
         } else {
             const auto existing = newList.at(existingIndex).toMap();
-            const bool replace = (isActive && !existing.value(QStringLiteral("active")).toBool()) ||
-                                 (!isActive && !existing.value(QStringLiteral("active")).toBool() &&
-                                     strength > existing.value(QStringLiteral("strength")).toInt());
-            if (replace)
+            if (replacesExistingNetwork(existing, isActive, strength))
                 newList[existingIndex] = map;
         }
 
@@ -1259,13 +1274,7 @@ void NmQt::refreshNetworks() {
             activeAp = map;
     }
 
-    std::sort(newList.begin(), newList.end(), [](const QVariant& a, const QVariant& b) {
-        auto ma = a.toMap();
-        auto mb = b.toMap();
-        if (ma.value(QStringLiteral("active")).toBool() != mb.value(QStringLiteral("active")).toBool())
-            return ma.value(QStringLiteral("active")).toBool();
-        return ma.value(QStringLiteral("strength")).toInt() > mb.value(QStringLiteral("strength")).toInt();
-    });
+    std::ranges::sort(newList, networkSortsBefore);
 
     bool changed = (m_networks != newList);
     if (changed) {
