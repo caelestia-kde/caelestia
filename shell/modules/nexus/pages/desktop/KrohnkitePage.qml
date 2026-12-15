@@ -11,6 +11,7 @@ import qs.components
 import qs.components.controls
 import qs.services
 import qs.modules.nexus.common
+import "WindowAnimationSets.js" as AnimSets
 
 PageBase {
     id: root
@@ -19,6 +20,36 @@ PageBase {
     property bool updateAvailable: false
     property bool updating: false
     property string latestVersion: ""
+    property string animationSet: "smooth"
+    property string pendingAnimationSet: ""
+    property string animationScript: ""
+
+    property list<MenuItem> animationItems: [
+        MenuItem {
+            text: qsTr("Smooth")
+            value: "smooth"
+        },
+        MenuItem {
+            text: qsTr("Quick")
+            value: "snappy"
+        },
+        MenuItem {
+            text: qsTr("Glide")
+            value: "glide"
+        },
+        MenuItem {
+            text: qsTr("Dissolve")
+            value: "fade"
+        },
+        MenuItem {
+            text: qsTr("Magic Lamp")
+            value: "lamp"
+        },
+        MenuItem {
+            text: qsTr("No Animation")
+            value: "none"
+        }
+    ]
 
     property list<MenuItem> layoutItems: [
         MenuItem { text: qsTr("BTree"); visible: KrohnkiteConfig.binaryTreeLayoutEnabled },
@@ -50,6 +81,104 @@ PageBase {
         }
     }
 
+    function animationItemFor(id: string): var {
+        for (let i = 0; i < root.animationItems.length; i++) {
+            if (root.animationItems[i].value === id)
+                return root.animationItems[i];
+        }
+        return null;
+    }
+
+    // Reads back what KWin actually has loaded instead of trusting a stored
+    // value: another settings page, a manual KWin change or a failed load all
+    // have to show up in the dropdown.
+    function readAnimationProbe(output: string): void {
+        const loaded = {};
+        let scaleDuration = 0;
+        const lines = String(output ?? "").split("\n");
+        for (let i = 0; i < lines.length; i++) {
+            const separator = lines[i].indexOf("=");
+            if (separator < 0)
+                continue;
+            const key = lines[i].slice(0, separator).trim();
+            const value = lines[i].slice(separator + 1).trim();
+            if (value === "")
+                continue;
+            if (key === "scaleDuration")
+                scaleDuration = Number(value) || 0;
+            else
+                loaded[key] = value === "true";
+        }
+        root.animationSet = AnimSets.idFor(loaded, scaleDuration);
+    }
+
+    function refreshAnimation(): void {
+        animationProbe.running = true;
+    }
+
+    function applyAnimationSet(id: string): void {
+        if (!id)
+            return;
+        root.pendingAnimationSet = id;
+        root.animationSet = id;
+        // A second pick while the first script is still talking to KWin would be
+        // dropped, so replace the running one: every script starts by unloading
+        // what it does not want, which makes the interrupted state harmless.
+        if (animationApply.running)
+            animationApply.running = false;
+        root.animationScript = root.buildAnimationScript(id);
+        animationApply.running = true;
+    }
+
+    // Builds the KWin side of a preset: the effect switches, the duration each
+    // effect reads back, and a verification pass so a silent `loadEffect`
+    // failure reaches the user instead of leaving the page on a lie.
+    function buildAnimationScript(id: string): string {
+        const preset = AnimSets.spec(id);
+        const want = AnimSets.effectsFor(id);
+        const commands = [];
+
+        if (preset.openClose === "scale") {
+            commands.push("kwriteconfig6 --file kwinrc --group Effect-scale --key Duration " + preset.duration);
+            commands.push("kwriteconfig6 --file kwinrc --group Effect-scale --key InScale " + preset.scale);
+            commands.push("kwriteconfig6 --file kwinrc --group Effect-scale --key OutScale " + preset.scale);
+        } else if (preset.openClose === "glide") {
+            commands.push("kwriteconfig6 --file kwinrc --group Effect-glide --key Duration " + preset.duration);
+        } else if (preset.openClose === "fade") {
+            commands.push("kwriteconfig6 --file kwinrc --group Effect-fade --key FadeWindows true");
+            commands.push("kwriteconfig6 --file kwinrc --group Effect-fade --key FadeInTime " + preset.duration);
+            commands.push("kwriteconfig6 --file kwinrc --group Effect-fade --key FadeOutTime " + preset.duration);
+        }
+        if (preset.minimize === "magiclamp")
+            commands.push("kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration " + AnimSets.minimizeDuration("magiclamp"));
+
+        const unload = [];
+        const load = [];
+        const checks = [];
+        const effects = ["scale", "glide", "fade", "magiclamp", "squash"];
+        for (let i = 0; i < effects.length; i++) {
+            const effect = effects[i];
+            commands.push("kwriteconfig6 --file kwinrc --group Plugins --key " + effect + "Enabled " + (want[effect] ? "true" : "false"));
+            if (want[effect]) {
+                load.push("qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect " + effect);
+                checks.push('[[ "$(qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded ' + effect + ' 2>/dev/null)" == "true" ]] || failed="' + effect + '"');
+            } else {
+                unload.push("qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect " + effect);
+            }
+        }
+
+        return [].concat(
+            commands,
+            unload,
+            load,
+            ["qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true",
+                "sleep 0.2",
+                'failed=""'],
+            checks,
+            ['if [[ -n "$failed" ]]; then echo "KWin did not load:$failed" >&2; exit 1; fi']
+        ).join("\n");
+    }
+
     title: qsTr("Window Tiling")
     isSubPage: true
 
@@ -66,6 +195,7 @@ PageBase {
 
     Component.onCompleted: {
         root.checkForUpdates();
+        root.refreshAnimation();
     }
 
     resources: [
@@ -116,6 +246,51 @@ PageBase {
             id: disableProc
 
             command: ["bash", root.setupScript, "--disable"]
+        },
+
+        Process {
+            id: animationProbe
+
+            command: ["bash", "-c", `
+                for effect in scale glide fade magiclamp squash; do
+                    loaded="$(qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded "$effect" 2>/dev/null || echo false)"
+                    printf '%s=%s\n' "$effect" "$loaded"
+                done
+                printf 'scaleDuration=%s\n' "$(kreadconfig6 --file kwinrc --group Effect-scale --key Duration 2>/dev/null || true)"
+            `]
+            stdout: StdioCollector {
+                onStreamFinished: root.readAnimationProbe(this.text)
+            }
+        },
+
+        Process {
+            id: animationApply
+
+            command: ["bash", "-c", root.animationScript]
+            onExited: exitCode => {
+                if (exitCode === 0) {
+                    GlobalConfig.general.magicLampEnabled = root.pendingAnimationSet === "lamp";
+                    GlobalConfig.save();
+                } else {
+                    Notifs.addShellNotification({
+                        appName: "Caelestia",
+                        summary: qsTr("Animation set not applied"),
+                        body: qsTr("KWin could not load the animations for this set. Check that KWin is running and its effects are installed."),
+                        materialIcon: "warning",
+                        resident: false
+                    });
+                }
+                root.pendingAnimationSet = "";
+                animationRefreshTimer.restart();
+            }
+        },
+
+        Timer {
+            id: animationRefreshTimer
+
+            interval: 500
+            repeat: false
+            onTriggered: root.refreshAnimation()
         }
     ]
 
@@ -184,17 +359,37 @@ PageBase {
                     fi
                     qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
                 `]);
+                animationRefreshTimer.restart();
             }
         }
 
-        KrohnkitePreview {
-            Layout.fillWidth: true
-            layout: Config.general.krohnkiteLastLayout
-            gapBetween: KrohnkiteConfig.screenGapBetween
-            gapTop: KrohnkiteConfig.screenGapTop
-            gapBottom: KrohnkiteConfig.screenGapBottom
-            gapLeft: KrohnkiteConfig.screenGapLeft
-            gapRight: KrohnkiteConfig.screenGapRight
+        SettingsSection {
+            title: qsTr("Window Animations")
+
+            SelectRow {
+                label: qsTr("Animation Set")
+                subtext: qsTr("Opening, minimizing and closing in a single preset")
+                menuItems: root.animationItems
+                active: root.animationItemFor(root.animationSet)
+                fallbackText: qsTr("Select Animation...")
+                fallbackIcon: "animation"
+                onSelected: item => root.applyAnimationSet(item.value)
+            }
+
+            WindowAnimationPreview {
+                Layout.topMargin: Tokens.spacing.extraSmall
+                animationSet: root.animationSet
+            }
+
+            KrohnkitePreview {
+                Layout.fillWidth: true
+                layout: Config.general.krohnkiteLastLayout
+                gapBetween: KrohnkiteConfig.screenGapBetween
+                gapTop: KrohnkiteConfig.screenGapTop
+                gapBottom: KrohnkiteConfig.screenGapBottom
+                gapLeft: KrohnkiteConfig.screenGapLeft
+                gapRight: KrohnkiteConfig.screenGapRight
+            }
         }
 
         SettingsSection {
