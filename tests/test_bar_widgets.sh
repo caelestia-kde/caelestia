@@ -28,6 +28,8 @@ APPMENU="$REPO_ROOT/shell/modules/bar/components/AppMenu.qml"
 CONTENT_WINDOW="$REPO_ROOT/shell/modules/drawers/ContentWindow.qml"
 INTERACTIONS="$REPO_ROOT/shell/modules/drawers/Interactions.qml"
 VISIBILITIES="$REPO_ROOT/shell/services/Visibilities.qml"
+BAR_WRAPPER="$REPO_ROOT/shell/modules/bar/BarWrapper.qml"
+DOCK_ITEM="$REPO_ROOT/shell/components/widgets/DockItem.qml"
 
 registry_entries() {
     sed -nE 's/^ *\{ id: "([A-Za-z0-9_]+)", zone: "([a-z]+)" \},?$/\1 \2/p' "$REGISTRY"
@@ -844,6 +846,15 @@ test_bar_interaction_area_reveals_on_bottom_and_right() {
         "bar reach on right must offset by clampedThickness so collapsed bars reveal on hover"
     assert_file_contains "$INTERACTIONS" 'y > bar.y + bar.height - bar.clampedThickness && x >= bar.x && x <= bar.x + bar.width' \
         "bar reach on bottom must offset by clampedThickness so collapsed bars reveal on hover"
+}
+
+test_the_pointer_keeps_a_revealed_bar_and_its_popout_alive() {
+    assert_file_contains "$BAR_WRAPPER" 'popoutActiveOnBar || pointerHovered ||' \
+        "the bar stays visible while the pointer is on it, even over fullscreen"
+    assert_file_contains "$CONTENT_WINDOW" '(actualFullscreen && (bar.pointerHovered || dockPanel.pointerHovered))' \
+        "the fullscreen overlay must stay active while the pointer is on a revealed bar or dock"
+    assert_file_contains "$DOCK_ITEM" 'root.popouts.isContextPopout' \
+        "hovering a dock icon must not replace an open context menu"
 }
 
 test_a_zone_rewrites_only_the_rows_that_changed() {

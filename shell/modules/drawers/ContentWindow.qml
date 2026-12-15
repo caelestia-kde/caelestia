@@ -44,7 +44,9 @@ StyledWindow {
     // right-click context menu must not lose the overlay when its popout type
     // becomes known a binding pass after `hasCurrent` (isContext/isDockPopout
     // feed each other), which used to flip hasFullscreen and close the popout.
-    readonly property bool transientOverlayOpen: panels.popouts.isDetached || panels.popouts.hasCurrent || root.desktopMenus.some(menu => menu.expanded) || root.desktopPopups.some(popup => popup.open) || visibilities.overview || (Visibilities.launcherOpen && Config.launcher.enabled) || (Config.dashboard.enabled && visibilities.dashboard) || (Config.session.enabled && visibilities.session) || (Config.utilities.enabled && visibilities.utilities)
+    // The pointer resting on a bar or dock revealed for a popout keeps it
+    // interactive after the popout closes, until the pointer leaves it.
+    readonly property bool transientOverlayOpen: panels.popouts.isDetached || panels.popouts.hasCurrent || (actualFullscreen && (bar.pointerHovered || dockPanel.pointerHovered)) || root.desktopMenus.some(menu => menu.expanded) || root.desktopPopups.some(popup => popup.open) || visibilities.overview || (Visibilities.launcherOpen && Config.launcher.enabled) || (Config.dashboard.enabled && visibilities.dashboard) || (Config.session.enabled && visibilities.session) || (Config.utilities.enabled && visibilities.utilities)
     readonly property bool hasOpenOverlay: focusGrabState.active || transientOverlayOpen || (Config.sidebar.enabled && visibilities.sidebar)
     readonly property bool shellOwnsInput: Boolean(panels.popouts.hasCurrent && root.active)
     readonly property bool hasFullscreen: actualFullscreen && !hasOpenOverlay && !shellOwnsInput

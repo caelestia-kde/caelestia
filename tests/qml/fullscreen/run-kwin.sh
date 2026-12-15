@@ -135,13 +135,22 @@ expect launcherReady true
 expect dockContextOpen true
 expect launcherReady false
 expect barOpen true
-call clickDesktop
+[[ $(call crossDock) == true ]] || { echo "The pinned dock item is missing" >&2; exit 1; }
+expect dockContextOpen true
+call closePopout
+expect barHeldByPointer true
+call hoverDesktop
 expect barHidden true
 call openLauncher
 expect launcherReady true
 [[ $(call rightClickAudio) == true ]] || { echo "The audio icon is missing" >&2; exit 1; }
 expect statusContextOpen true
 expect launcherReady false
+expect barOpen true
+[[ $(call crossDock) == true ]] || { echo "The pinned dock item is missing" >&2; exit 1; }
+expect statusContextOpen true
+[[ $(call clickAudio) == true ]] || { echo "The audio icon is missing" >&2; exit 1; }
+expect audioOpen true
 expect barOpen true
 call clickDesktop
 expect barHidden true

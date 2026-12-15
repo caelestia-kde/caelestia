@@ -60,12 +60,18 @@ Item {
     readonly property bool popoutActiveOnBar: popouts.hasCurrent && (popouts.sourcePanel === "bar" || (!popouts.isDockPanelPopout && popouts.sourcePanel !== "dockPanel"))
     // A popout anchored to the bar keeps it on screen, even over a fullscreen
     // window: hiding the bar under its own menu or preview would strand it.
-    readonly property bool shouldBeVisible: !disabled && !visibilities.overview && (popoutActiveOnBar || (!fullscreen && (keptOpen || visibilities.bar || hovered || visibilities.launcher)))
+    // Hovering the revealed bar keeps it there too, so closing a popout (or
+    // switching to another one) does not make the bar collapse under the pointer.
+    readonly property bool shouldBeVisible: !disabled && !visibilities.overview && (popoutActiveOnBar || pointerHovered || (!fullscreen && (keptOpen || visibilities.bar || hovered || visibilities.launcher)))
     // Written by Interactions from the pointer position: a collapsed bar is
     // invisible and cannot report hover itself, so its reach is computed instead.
     // The timer only covers reports that go stale because no further pointer
     // events arrive, e.g. once a bar item takes the hover.
     property bool pointerInReach: false
+    // The actual pointer over the bar, without the reveal latch `hovered` keeps
+    // for touch/mouse-edge users. Fullscreen visibility uses this so a stale
+    // edge reveal cannot keep the shell out of the fullscreen state.
+    readonly property bool pointerHovered: barHover.hovered
     readonly property bool hovered: barHover.hovered || pointerInReach
     readonly property bool isHorizontal: root.position === "top" || root.position === "bottom"
     readonly property int clampedThickness: Math.max(Config.border.minThickness, isHorizontal ? implicitHeight : implicitWidth)

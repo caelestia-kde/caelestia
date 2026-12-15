@@ -73,6 +73,15 @@ ShellRoot {
         function clickDesktop(): void {
             input.mouseClick(drawer.contentItem, 5, 5, Qt.LeftButton);
         }
+        function hoverDesktop(): void {
+            input.mouseMove(drawer.contentItem, 5, 5);
+        }
+        function closePopout(): void {
+            drawer.bar.popouts.hasCurrent = false;
+        }
+        function barHeldByPointer(): bool {
+            return drawer.bar.shouldBeVisible && drawer.bar.pointerHovered && !drawer.hasFullscreen;
+        }
         function barHidden(): bool {
             return !drawer.bar.shouldBeVisible && drawer.hasFullscreen;
         }

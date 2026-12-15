@@ -75,7 +75,7 @@ Item {
     readonly property bool popoutActiveOnDock: Boolean(popouts && (popouts.hasCurrent || popouts.offsetScale < 0.99) && (popouts.sourcePanel === "dockPanel" || (popouts.sourcePanel === "" && popouts.isDockPanelPopout)))
     readonly property int magReach: 0
     // See BarWrapper: an active dock popout keeps the dock shown over fullscreen.
-    readonly property bool shouldBeVisible: !disabled && !visibilities.overview && (popoutActiveOnDock || (!fullscreen && (keptOpen || visibilities.dockPanel || hovered || (hasLauncher && visibilities.launcher))))
+    readonly property bool shouldBeVisible: !disabled && !visibilities.overview && (popoutActiveOnDock || pointerHovered || (!fullscreen && (keptOpen || visibilities.dockPanel || hovered || (hasLauncher && visibilities.launcher))))
     property bool pointerInReach: false
     property bool revealActive: false
     // `hovered` latches the reveal animation for a moment, so it cannot answer "is the

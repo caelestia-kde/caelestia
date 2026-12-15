@@ -28,7 +28,10 @@ Item {
     readonly property bool currentOwnsSurface: (content.item as Content)?.currentOwnsSurface ?? false
     readonly property real currentMargin: (content.item as Content)?.popoutMargin ?? Tokens.padding.large
     readonly property bool blocksHoverNames: hasCurrent && !currentOwnsSurface && currentName !== "trayOverflow"
-    readonly property bool isContextPopout: hasCurrent && currentIsContext
+    // Content reports isContext once it is loaded. The name fallback keeps a
+    // menu recognised during that first binding pass too, so hover routing does
+    // not replace or dismiss it right after it opens.
+    readonly property bool isContextPopout: hasCurrent && (currentIsContext || currentName.endsWith("context") || currentName === "trayicons" || currentName === "keepawakemenu" || currentName === "keepawakeexpiry")
     // hover previews and context menus are transient, so shoving panels around for
     // them feels jittery. The clock popout is deliberately NOT here — the calendar
     // is a real panel-sized popout and displaces notifications like audio/network do.
