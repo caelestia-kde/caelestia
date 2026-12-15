@@ -50,6 +50,7 @@ test_restart_also_handles_the_transient_start_unit() {
 if [[ \"\$*\" == *'is-active caelestia-shell.service'* ]]; then echo inactive; exit 3; fi
 if [[ \"\$*\" == *'is-active caelestia-shell-start.service'* ]]; then echo active; exit 0; fi
 exit 0"
+    stub_bin "$stub" quickshell "exit 0"
 
     PATH="$stub:$PATH" CAELESTIA_SHELL_CONFIG="$tmp/shell.qml" bash "$IPC_BIN" restart >/dev/null 2>&1
     status=$?
