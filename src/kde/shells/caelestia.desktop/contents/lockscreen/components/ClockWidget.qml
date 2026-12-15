@@ -34,7 +34,7 @@ ColumnLayout {
         id: clockDisplay
         Layout.alignment: Qt.AlignHCenter
 
-        implicitWidth: hours.implicitWidth + minutes.implicitWidth + (8 * root.centerScale)
+        implicitWidth: hours.implicitWidth + colonMetrics.width + minutes.implicitWidth + (14 * root.centerScale)
         implicitHeight: hourMetrics.tightBoundingRect.height
 
         Text {
@@ -60,6 +60,26 @@ ColumnLayout {
                 id: hourMetrics
                 text: hours.text
                 font: hours.font
+            }
+        }
+
+        Text {
+            id: clockColon
+            x: hours.x + hours.implicitWidth + Math.round(2 * root.centerScale)
+            y: hours.y
+            text: ":"
+            color: root.clSecondary
+            font {
+                family: root.clockFontFamily
+                pointSize: Math.max(1, Math.round(72 * root.centerScale))
+                weight: Font.Normal
+                variableAxes: ({ "wdth": 100 })
+            }
+
+            TextMetrics {
+                id: colonMetrics
+                text: clockColon.text
+                font: clockColon.font
             }
         }
 

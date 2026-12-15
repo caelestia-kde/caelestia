@@ -304,20 +304,19 @@ Item {
         }
     }
 
+    // Whether this session has a sensor with enrolled prints. The lock screen itself only
+    // reacts to the bridge's state file; this flag decides which auth UI starts out visible.
+    // Start on the sensor view while the probe is unknown; a "no usable sensor"
+    // answer then changes the property and reveals the password field.
+    property bool fprintSensorAvailable: true
+
     Plasma5Support.DataSource {
-        id: fetchLoader
-
-        property var fetchInfo: null
-
+        id: fprintAvailabilitySource
         engine: "executable"
-        connectedSources: ["python3 " + lockScreenUi.sysinfoScriptPath]
+        connectedSources: ["cat \"${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/fprint-available\" 2>/dev/null"]
         onNewData: (source, data) => {
-            var stdout = data["stdout"] || "";
             disconnectSource(source);
-            if (!stdout) return;
-            try {
-                fetchInfo = JSON.parse(stdout);
-            } catch(e) {}
+            lockScreenUi.fprintSensorAvailable = ((data["stdout"] || "").trim() === "1");
         }
     }
 
@@ -376,6 +375,7 @@ Item {
         viewVisible: lockScreenUi.viewVisible && lockScreenUi.ready
         maxFprintTries: lockScreenUi.maxFprintTries
         onShakeRequested: if (activePasswordPill) activePasswordPill.shake()
+        onFingerprintAttemptFailed: if (activePasswordPill) activePasswordPill.showFingerprint()
         onFocusSecretRequested: {
             if (activePasswordPill) {
                 activePasswordPill.showPassword = false;
@@ -383,6 +383,8 @@ Item {
             }
         }
         onSucceeded: {
+            // Show the check mark while the unlock animation runs.
+            if (activePasswordPill) activePasswordPill.showSuccess();
             lockIntro.stop();
             if (lockScreenUi.animateTransitions)
                 unlockIntro.restart();
@@ -634,7 +636,11 @@ Item {
 
         Keys.onPressed: event => {
             authHandler.ensureAuthenticating();
-            if (activePasswordPill) activePasswordPill.forceActiveFocus();
+            // Any keystroke means "I want to type": morph the sensor button into the field.
+            if (activePasswordPill) {
+                activePasswordPill.enterPasswordMode();
+                activePasswordPill.forceActiveFocus();
+            }
             event.accepted = false;
         }
         Keys.onEscapePressed: {
@@ -656,7 +662,10 @@ Item {
             cursorShape: Qt.ArrowCursor
             onPressed: mouse => {
                 authHandler.ensureAuthenticating();
-                if (activePasswordPill) activePasswordPill.forceActiveFocus();
+                if (activePasswordPill) {
+                    activePasswordPill.enterPasswordMode();
+                    activePasswordPill.forceActiveFocus();
+                }
                 mouse.accepted = false;
             }
         }
@@ -763,28 +772,6 @@ Item {
                         clPrimary: lockScreenUi.clPrimary
                     }
 
-                    CaelestiafetchCard {
-                        id: fetchCard
-                        opacity: Math.pow(lockScreenUi.transitionSideOpacity, 1.2)
-                        transform: Translate { x: -4.5 * lockScreenUi.transitionSideOffset; y: 0 * lockScreenUi.transitionSideOffset }
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Math.round(landscapeContent.leftCardPool * 0.35)
-                        implicitHeight: Layout.preferredHeight
-                        cardRadius: lockScreenUi.cardRadius
-                        centerScale: lockScreenUi.centerScale
-                        fetchInfo: fetchLoader.fetchInfo
-                        clTerms: lockScreenUi.clTerms
-                        recolourLogo: lockScreenUi.recolourLogo
-                        clSurface: lockScreenUi.clSurface
-                        clSurfaceContainer: lockScreenUi.clCardBg
-                        clSurfaceContainerHigh: lockScreenUi.clCardBgHigh
-                        clSurfaceContainerHighest: lockScreenUi.clSurfaceContainerHighest
-                        clSurfaceFg: lockScreenUi.clSurfaceFg
-                        clSurfaceVariantFg: lockScreenUi.clSurfaceVariantFg
-                        clPrimary: lockScreenUi.clPrimary
-                    }
-
                     MediaCard {
                         id: mediaCard
                         opacity: Math.pow(lockScreenUi.transitionSideOpacity, 1.5)
@@ -792,7 +779,7 @@ Item {
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.preferredHeight: Math.max(0, landscapeContent.leftCardPool - weatherCard.Layout.preferredHeight - fetchCard.Layout.preferredHeight)
+                        Layout.preferredHeight: Math.max(0, landscapeContent.leftCardPool - weatherCard.Layout.preferredHeight)
                         implicitHeight: Layout.preferredHeight
                         cardRadius: lockScreenUi.cardRadius
                         centerScale: lockScreenUi.centerScale
@@ -881,7 +868,7 @@ Item {
                             graceLocked: authHandler.graceLocked
                             lockoutActive: authHandler.lockoutActive
                             lockoutText: authHandler.lockoutText
-                            hasFingerprint: lockScreenUi.hasFingerprint
+                            hasFingerprint: lockScreenUi.fprintSensorAvailable
                             fprintDisabledDueToTries: lockScreenUi.fprintDisabledDueToTries
                             clError: lockScreenUi.clError
                             clSurfaceContainer: lockScreenUi.clCardBg
@@ -1156,7 +1143,7 @@ Item {
                     graceLocked: authHandler.graceLocked
                     lockoutActive: authHandler.lockoutActive
                     lockoutText: authHandler.lockoutText
-                    hasFingerprint: lockScreenUi.hasFingerprint
+                    hasFingerprint: lockScreenUi.fprintSensorAvailable
                     fprintDisabledDueToTries: lockScreenUi.fprintDisabledDueToTries
                     clError: lockScreenUi.clError
                     clSurfaceContainer: lockScreenUi.clCardBg

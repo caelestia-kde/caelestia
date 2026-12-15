@@ -43,6 +43,7 @@ Item {
 
     signal messageChanged(string message)
     signal shakeRequested()
+    signal fingerprintAttemptFailed()
     signal focusSecretRequested()
     signal clearPasswordRequested()
     signal notificationRepeated()

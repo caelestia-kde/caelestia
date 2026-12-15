@@ -82,6 +82,7 @@ def main() -> None:
         "wm":       "KDE",
         "user":     current_user(),
         "uptime":   uptime,
+        # Seconds as well, so the card can word the uptime in the user's language.
         "uptimeSeconds": int(uptime_secs) if uptime_secs is not None else None,
         "id":       logo_id,
         "logoPath": logo_path,
