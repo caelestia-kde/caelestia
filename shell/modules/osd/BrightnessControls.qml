@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import QtQml
 import Quickshell
-import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
 import qs.components.controls
@@ -15,9 +15,6 @@ ColumnLayout {
 
     property var monitor
 
-    implicitWidth: Tokens.sizes.osd.sliderWidth
-    spacing: Math.floor(Tokens.spacing.extraSmall / 2)
-
     function brightnessIcon(value: real): string {
         if (value <= 0.2)
             return "brightness_low";
@@ -25,6 +22,9 @@ ColumnLayout {
             return "brightness_high";
         return "brightness_medium";
     }
+
+    implicitWidth: Tokens.sizes.osd.sliderWidth
+    spacing: Math.floor(Tokens.spacing.extraSmall / 2)
 
     StyledRect {
         id: brightnessCapsule
@@ -38,8 +38,6 @@ ColumnLayout {
         bottomRightRadius: Tokens.rounding.medium / 2
 
         CustomMouseArea {
-            anchors.fill: parent
-
             function onWheel(event: WheelEvent) {
                 if (!root.monitor)
                     return;
@@ -48,6 +46,8 @@ ColumnLayout {
                 else if (event.angleDelta.y < 0)
                     root.monitor.stepBrightness(-GlobalConfig.services.brightnessIncrement);
             }
+
+            anchors.fill: parent
 
             FilledSlider {
                 anchors.fill: parent

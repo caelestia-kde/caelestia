@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import QtQml
 import Quickshell
-import QtQuick.Layouts
 import Quickshell.Services.Pipewire
 import Caelestia.Config
 import qs.components
@@ -15,9 +15,6 @@ ColumnLayout {
     id: root
 
     readonly property alias popupOpen: sourceMenu.expanded
-
-    implicitWidth: Tokens.sizes.osd.sliderWidth
-    spacing: Math.floor(Tokens.spacing.extraSmall / 2)
 
     function sourceIcon(node: PwNode): string {
         if (!node)
@@ -45,6 +42,9 @@ ColumnLayout {
         sourceMenu.dynamicModel = entries;
     }
 
+    implicitWidth: Tokens.sizes.osd.sliderWidth
+    spacing: Math.floor(Tokens.spacing.extraSmall / 2)
+
     Component.onCompleted: refreshMenu()
 
     StyledRect {
@@ -59,14 +59,14 @@ ColumnLayout {
         bottomRightRadius: Tokens.rounding.medium / 2
 
         CustomMouseArea {
-            anchors.fill: parent
-
             function onWheel(event: WheelEvent) {
                 if (event.angleDelta.y > 0)
                     Audio.incrementSourceVolume();
                 else if (event.angleDelta.y < 0)
                     Audio.decrementSourceVolume();
             }
+
+            anchors.fill: parent
 
             FilledSlider {
                 anchors.fill: parent
@@ -152,6 +152,14 @@ ColumnLayout {
         attachTo: sourceButton
         dynamicModel: []
 
+        onExpandedChanged: hover.entered = false
+
+        onItemSelected: item => {
+            if (item?.value)
+                Audio.setAudioSource(item.value);
+            sourceMenu.close();
+        }
+
         HoverHandler {
             id: hover
 
@@ -169,16 +177,5 @@ ColumnLayout {
                     sourceMenu.close();
             }
         }
-
-        onExpandedChanged: hover.entered = false
-
-        onItemSelected: item => {
-            if (item?.value)
-                Audio.setAudioSource(item.value);
-            sourceMenu.close();
-        }
     }
-
-
-
 }

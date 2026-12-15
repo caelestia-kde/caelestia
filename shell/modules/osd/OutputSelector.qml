@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import QtQml
 import Quickshell
 import Quickshell.Services.Pipewire
@@ -16,14 +17,6 @@ StyledRect {
     readonly property alias popupOpen: selectorMenu.expanded
 
     property bool hovered: buttonState.containsMouse
-
-    implicitWidth: Tokens.sizes.osd.sliderWidth
-    implicitHeight: Tokens.sizes.osd.sliderWidth
-    color: Colours.palette.m3inverseSurface
-    topLeftRadius: Tokens.rounding.medium / 2
-    topRightRadius: Tokens.rounding.medium / 2
-    bottomLeftRadius: Tokens.rounding.full
-    bottomRightRadius: Tokens.rounding.full
 
     function outputIcon(node: PwNode): string {
         if (!node)
@@ -60,6 +53,14 @@ StyledRect {
         }
         selectorMenu.dynamicModel = entries;
     }
+
+    implicitWidth: Tokens.sizes.osd.sliderWidth
+    implicitHeight: Tokens.sizes.osd.sliderWidth
+    color: Colours.palette.m3inverseSurface
+    topLeftRadius: Tokens.rounding.medium / 2
+    topRightRadius: Tokens.rounding.medium / 2
+    bottomLeftRadius: Tokens.rounding.full
+    bottomRightRadius: Tokens.rounding.full
 
     Component.onCompleted: refreshMenu()
 
@@ -113,6 +114,14 @@ StyledRect {
         attachTo: root
         dynamicModel: []
 
+        onExpandedChanged: hover.entered = false
+
+        onItemSelected: item => {
+            if (item?.value)
+                Audio.setAudioSink(item.value);
+            selectorMenu.close();
+        }
+
         HoverHandler {
             id: hover
 
@@ -130,17 +139,5 @@ StyledRect {
                     selectorMenu.close();
             }
         }
-
-        onExpandedChanged: hover.entered = false
-
-        onItemSelected: item => {
-            if (item?.value)
-                Audio.setAudioSink(item.value);
-            selectorMenu.close();
-        }
     }
-
-
-
-
 }
