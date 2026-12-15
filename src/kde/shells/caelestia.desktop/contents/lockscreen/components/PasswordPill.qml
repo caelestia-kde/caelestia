@@ -5,6 +5,8 @@ import QtQuick.Layouts
 import M3Shapes
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.private.sessions
+import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
+import org.kde.plasma.plasma5support as Plasma5Support
 
 FocusScope {
     id: root
@@ -30,6 +32,54 @@ FocusScope {
     property color clError: "#fa746f"
 
     property alias text: passwordBox.text
+
+    // Keyboard group shown in the pill; the badge switches it on click.
+    property string layoutCode: ""
+
+    function refreshLayout() {
+        layoutSource.connectSource(layoutCommand());
+    }
+
+    function nextLayout() {
+        layoutSwitcher.connectSource("qdbus6 org.kde.keyboard /Layouts org.kde.KeyboardLayouts.switchToNextLayout 2>/dev/null || true");
+    }
+
+    function layoutCommand() {
+        return "i=$(qdbus6 org.kde.keyboard /Layouts org.kde.KeyboardLayouts.getLayout 2>/dev/null || echo 0); "
+             + "qdbus6 --literal org.kde.keyboard /Layouts org.kde.KeyboardLayouts.getLayoutsList 2>/dev/null "
+             + "| grep -o '\"[a-z][a-z][a-z_]*\"' | sed -n \"$((i+1))p\" | tr -d '\"'";
+    }
+
+    Plasma5Support.DataSource {
+        id: layoutSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            const out = (data["stdout"] || "").trim();
+            disconnectSource(source);
+            if (out.length > 0)
+                root.layoutCode = out;
+        }
+    }
+
+    Plasma5Support.DataSource {
+        id: layoutSwitcher
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            refreshTimer.restart();
+        }
+    }
+
+    Timer {
+        id: refreshTimer
+        interval: 400
+        repeat: true
+        running: root.visible
+        onTriggered: root.refreshLayout()
+    }
+
     property real shakeX: 0
 
     // Shows the typed password as text instead of the shape-per-character drawing the
@@ -72,7 +122,73 @@ FocusScope {
     onActiveFocusChanged: if (activeFocus) root.focusInput()
     onVisibleChanged: if (visible) root.focusInput()
 
-    Component.onCompleted: root.focusInput()
+    Component.onCompleted: {
+        root.focusInput();
+        root.refreshLayout();
+    }
+
+    // fprintd results arrive through the bridge service, because the lock screen never sees
+    // them itself (kscreenlocker kills its fingerprint worker before reporting).
+    property string fprintStateLine: ""
+    property bool fprintPollPending: false
+    property bool fprintStateInit: false
+    property double lastTypeMs: 0
+
+    Plasma5Support.DataSource {
+        id: fprintStateSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            root.fprintPollPending = false;
+            const line = (data["stdout"] || "").trim();
+            if (line.length === 0 || line === root.fprintStateLine)
+                return;
+            root.fprintStateLine = line;
+            // The first read only remembers where the bridge stands: a "failed" left over from
+            // the previous lock must not shake the freshly opened lock screen.
+            if (!root.fprintStateInit) {
+                root.fprintStateInit = true;
+                return;
+            }
+            const parts = line.split(" ");
+            const state = parts[0];
+            const stampMs = parseInt(parts[1] || "0", 10) / 1e6;
+            const fresh = (Date.now() - stampMs) < 3000;
+            if (state === "failed" && fresh) {
+                // Do not yank the field away in the middle of typing; a real bad read while
+                // the field is idle still morphs back to the sensor button.
+                if (root.passwordMode && (Date.now() - root.lastTypeMs) < 800)
+                    root.shake();
+                else {
+                    root.showFingerprint();
+                    root.shake();
+                }
+            } else if (state === "matched") {
+                root.showSuccess();
+            }
+        }
+    }
+
+    Timer {
+        interval: 300
+        repeat: true
+        running: root.visible
+        onTriggered: {
+            if (root.fprintPollPending) return;
+            root.fprintPollPending = true;
+            fprintStateSource.connectSource("cat \"${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/fprint-state\" 2>/dev/null");
+        }
+    }
+
+    Connections {
+        target: passwordBox
+        function onTextChanged() {
+            root.lastTypeMs = Date.now();
+            if (passwordBox.text.length > 0 && !root.passwordMode)
+                root.passwordMode = true;
+        }
+    }
 
     readonly property var shapeQueue: {
         var shapes = [
@@ -109,13 +225,59 @@ FocusScope {
     readonly property real targetExpandedWidth: root.pillWidth > 0 ? root.pillWidth : root.centerWidth
     readonly property real expandedWidth: Math.max(collapsedWidth, targetExpandedWidth)
 
-    implicitWidth: passwordBox.text.length > 0 ? expandedWidth : collapsedWidth
-    implicitHeight: Math.max(28, Math.round(42 * root.centerScale))
+    // The field keeps the same width whether it is empty or filled, and the fingerprint
+    // state uses a taller box for the big sensor button.
+    property bool passwordMode: false
+    property real rowHeight: Math.max(28, Math.round(42 * root.centerScale))
+    // All three segments share the reference's accent surface and a rounded (not capsule) corner.
+    readonly property real segmentRadius: Math.round(root.rowHeight * 0.30)
+    readonly property real innerRadius: Math.max(3, Math.round(root.rowHeight * 0.16))
+    readonly property bool segmentError: root.lockoutActive || root.graceLocked || root.isError || rejectAnim.running
+    readonly property color segmentColor: root.segmentError
+        ? Qt.tint(root.clSurfaceContainerHigh, Qt.rgba(root.clError.r, root.clError.g, root.clError.b, 0.55))
+        : Qt.tint(root.clSurfaceContainerHigh, Qt.rgba(root.clPrimary.r, root.clPrimary.g, root.clPrimary.b, 0.45))
+    property real bigHeight: Math.max(56, Math.round(94 * root.centerScale))
+    property real morph: 0
+    onPasswordModeChanged: root.morph = root.passwordMode ? 1 : 0
+    property bool successMode: false
+
+    implicitWidth: expandedWidth
+    implicitHeight: root.bigHeight + (root.rowHeight - root.bigHeight) * root.morph
     transform: Translate { x: root.shakeX }
 
-    Behavior on implicitWidth {
-        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+    function enterPasswordMode() {
+        root.passwordMode = true;
+        root.focusInput();
     }
+
+    // A fingerprint attempt failed while the field was out: morph back to the sensor button.
+    function showFingerprint() {
+        root.successMode = false;
+        root.passwordMode = false;
+    }
+
+    // A successful read (or password) morphs into a check mark before the session unlocks.
+    function showSuccess() {
+        root.successMode = true;
+        root.passwordMode = false;
+        successPop.restart();
+    }
+
+    // The availability probe lands asynchronously: while it is unknown the sensor button is
+    // shown, and the field only appears once the probe says there is no usable fingerprint
+    // (or the user starts typing).
+    onHasFingerprintChanged: {
+        if (root.hasFingerprint) {
+            if (passwordBox.text.length === 0)
+                root.passwordMode = false;
+        } else {
+            root.passwordMode = true;
+            if (root.visible) root.focusInput();
+        }
+    }
+
+    Behavior on implicitHeight { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+    Behavior on morph { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
 
     SequentialAnimation {
         id: rejectAnim
@@ -125,36 +287,133 @@ FocusScope {
         NumberAnimation { target: root; property: "shakeX"; to: 0; duration: 120; easing.type: Easing.OutQuad }
     }
 
-    Rectangle {
-        id: pillBg
+    Item {
+        id: morphRoot
         anchors.fill: parent
-        radius: height / 2
-        color: root.clSurfaceContainer
-        border.color: (root.lockoutActive || root.graceLocked || root.isError || rejectAnim.running) ? root.clError : "transparent"
-        border.width: (root.lockoutActive || root.graceLocked || root.isError || rejectAnim.running) ? Math.max(1, Math.round(1.5 * root.centerScale)) : 0
-        Behavior on border.color { ColorAnimation { duration: 250 } }
 
-        MouseArea {
+        // Big sensor button shown while a fingerprint is usable and nobody typed yet.
+        Item {
+            id: fingerprintView
             anchors.fill: parent
-            cursorShape: Qt.IBeamCursor
-            onClicked: root.focusInput()
+            opacity: (1 - root.morph) * (root.successMode ? 0 : 1)
+            scale: 0.82 + 0.18 * (1 - root.morph)
+            visible: opacity > 0.01
+
+            Rectangle {
+                id: fprintCircle
+                anchors.centerIn: parent
+                width: Math.min(parent.width, Math.min(parent.height, root.bigHeight))
+                height: width
+                radius: width / 2
+                color: root.clSurfaceContainer
+                border.color: (root.lockoutActive || root.graceLocked || root.isError || rejectAnim.running) ? root.clError : "transparent"
+                border.width: (root.lockoutActive || root.graceLocked || root.isError || rejectAnim.running) ? Math.max(1, Math.round(1.5 * root.centerScale)) : 0
+                Behavior on border.color { ColorAnimation { duration: 250 } }
+
+                Text {
+                    id: fprintGlyph
+                    anchors.centerIn: parent
+                    text: root.fprintDisabledDueToTries ? "fingerprint_off" : "fingerprint"
+                    font.family: LockScreenConfig.fontIcon
+                    font.pixelSize: Math.round(44 * root.centerScale)
+                    color: (root.graceLocked || root.lockoutActive || root.isError || rejectAnim.running) ? root.clError : (root.fprintDisabledDueToTries ? root.clError : root.clPrimary)
+                    Behavior on color { ColorAnimation { duration: 250 } }
+                }
+
+                Rectangle {
+                    id: readPulse
+                    anchors.centerIn: parent
+                    width: parent.width - Math.max(4, Math.round(6 * root.centerScale))
+                    height: width
+                    radius: width / 2
+                    color: "transparent"
+                    border.color: root.clPrimary
+                    border.width: Math.max(1, Math.round(1.5 * root.centerScale))
+                    visible: root.hasFingerprint && !root.passwordMode
+                    opacity: 0
+                    SequentialAnimation on opacity {
+                        running: readPulse.visible
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 0.0; to: 0.55; duration: 750; easing.type: Easing.OutQuad }
+                        NumberAnimation { from: 0.55; to: 0.0; duration: 750; easing.type: Easing.InQuad }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !root.passwordMode
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.enterPasswordMode()
+                }
+            }
         }
 
-        RowLayout {
+        // Success: a check mark in the same round button, popped in on every unlock.
+        Item {
+            id: successView
             anchors.fill: parent
-            anchors.leftMargin: Math.max(6, Math.round(10 * root.centerScale))
-            anchors.rightMargin: Math.max(4, Math.round(6 * root.centerScale))
-            spacing: Math.max(3, Math.round(6 * root.centerScale))
+            opacity: root.successMode ? 1 : 0
+            scale: 0.8
+            visible: opacity > 0.01
 
-            Item {
-                id: iconWrapper
-                Layout.preferredWidth: Math.max(16, Math.round(22 * root.centerScale))
-                Layout.preferredHeight: Layout.preferredWidth
-                Layout.alignment: Qt.AlignVCenter
+            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+            SequentialAnimation {
+                id: successPop
+                NumberAnimation { target: successView; property: "scale"; from: 0.7; to: 1.08; duration: 180; easing.type: Easing.OutBack }
+                NumberAnimation { target: successView; property: "scale"; to: 1.0; duration: 120; easing.type: Easing.OutCubic }
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(parent.width, Math.min(parent.height, root.bigHeight))
+                height: width
+                radius: width / 2
+                color: Qt.tint(root.clSurfaceContainerHigh, Qt.rgba(root.clPrimary.r, root.clPrimary.g, root.clPrimary.b, 0.55))
+                border.color: root.clPrimary
+                border.width: Math.max(1, Math.round(1.5 * root.centerScale))
 
                 Text {
                     anchors.centerIn: parent
-                    text: root.showPassword ? "visibility" : (root.fprintDisabledDueToTries ? "fingerprint_off" : (root.hasFingerprint ? "fingerprint" : "lock"))
+                    text: "check"
+                    font.family: LockScreenConfig.fontIcon
+                    font.pixelSize: Math.round(46 * root.centerScale)
+                    color: root.clPrimaryFg
+                }
+            }
+        }
+
+        RowLayout {
+            id: passwordRow
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.pillWidth > 0 ? root.pillWidth : root.centerWidth
+            height: root.rowHeight
+            opacity: root.morph * (root.successMode ? 0 : 1)
+            scale: 0.94 + 0.06 * root.morph
+            spacing: Math.max(4, Math.round(6 * root.centerScale))
+
+            Item {
+                id: iconWrapper
+                Layout.preferredWidth: Math.max(32, Math.round(38 * root.centerScale))
+                Layout.fillHeight: true
+                Layout.alignment: Qt.AlignVCenter
+
+                SegmentShape {
+                    anchors.fill: parent
+                    fillColor: root.segmentColor
+                    lineColor: root.segmentError ? root.clError : "transparent"
+                    lineWidth: root.segmentError ? Math.max(1, Math.round(1.5 * root.centerScale)) : 0
+                    radiusTopLeft: height / 2
+                    radiusBottomLeft: height / 2
+                    radiusTopRight: root.innerRadius
+                    radiusBottomRight: root.innerRadius
+                    Behavior on fillColor { ColorAnimation { duration: 200 } }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: root.showPassword ? "visibility_off" : "visibility"
                     font.family: LockScreenConfig.fontIcon
                     font.pixelSize: Math.max(12, Math.round(16 * root.centerScale))
                     color: (root.graceLocked || root.lockoutActive || root.isError || rejectAnim.running) ? root.clError : (root.fprintDisabledDueToTries ? root.clError : root.clSurfaceVariantFg)
@@ -191,6 +450,18 @@ FocusScope {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
+
+                SegmentShape {
+                    anchors.fill: parent
+                    fillColor: root.segmentColor
+                    lineColor: root.segmentError ? root.clError : "transparent"
+                    lineWidth: root.segmentError ? Math.max(1, Math.round(1.5 * root.centerScale)) : 0
+                    radiusTopLeft: root.innerRadius
+                    radiusBottomLeft: root.innerRadius
+                    radiusTopRight: root.innerRadius
+                    radiusBottomRight: root.innerRadius
+                    Behavior on fillColor { ColorAnimation { duration: 200 } }
+                }
 
                 Text {
                     id: placeholder
@@ -318,46 +589,62 @@ FocusScope {
             }
 
             Item {
-                id: enterButton
-                implicitWidth: Math.max(20, Math.round(28 * root.centerScale))
-                implicitHeight: implicitWidth
-                Layout.preferredWidth: implicitWidth
-                Layout.preferredHeight: implicitHeight
+                id: layoutBadge
+                Layout.preferredWidth: Math.max(32, Math.round(38 * root.centerScale))
+                Layout.fillHeight: true
                 Layout.alignment: Qt.AlignVCenter
 
-                MaterialShape {
-                    id: enterShape
+                // Follows the keyboard group and Caps Lock, like the Windows sign-in screen
+                // does with its layout hint. Clicking switches to the next layout.
+                KeyboardIndicator.KeyState {
+                    id: capsState
+                    key: Qt.Key_CapsLock
+                }
+
+                SegmentShape {
                     anchors.fill: parent
-                    color: passwordBox.text.length > 0 ? ((root.pamTimeout || root.lockoutActive) ? root.clError : root.clPrimary) : root.clSurfaceContainerHigh
-                    shape: passwordBox.text.length > 0 ? MaterialShape.Arrow : MaterialShape.Circle
-                    rotation: 90
-                    scale: passwordBox.text.length === 0 ? 1.0 : (enterMouse.pressed ? 0.6 : (enterMouse.containsMouse ? 0.8 : 0.7))
-
-                    Behavior on color { ColorAnimation { duration: 250 } }
-                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                    MouseArea {
-                        id: enterMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: (passwordBox.text.length > 0 && !root.pamTimeout) ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: {
-                            root.focusInput();
-                            if (passwordBox.text.length > 0 && !root.pamTimeout)
-                                root.loginRequested(passwordBox.text);
-                        }
-                    }
+                    fillColor: capsState.locked
+                        ? Qt.tint(root.clSurfaceContainerHigh, Qt.rgba(root.clError.r, root.clError.g, root.clError.b, 0.55))
+                        : root.segmentColor
+                    lineColor: (capsState.locked || root.segmentError) ? root.clError : "transparent"
+                    lineWidth: (capsState.locked || root.segmentError) ? Math.max(1, Math.round(1.5 * root.centerScale)) : 0
+                    radiusTopLeft: root.innerRadius
+                    radiusBottomLeft: root.innerRadius
+                    radiusTopRight: height / 2
+                    radiusBottomRight: height / 2
+                    Behavior on fillColor { ColorAnimation { duration: 200 } }
                 }
 
                 Text {
-                    id: enterIcon
+                    id: layoutText
                     anchors.centerIn: parent
-                    text: "arrow_forward"
+                    text: root.layoutCode.length > 0 ? root.layoutCode : "--"
+                    color: capsState.locked ? root.clError : (root.showPassword ? root.clPrimary : root.clSurfaceVariantFg)
+                    font {
+                        family: LockScreenConfig.fontMetrics
+                        pixelSize: Math.max(8, Math.round(11 * root.centerScale))
+                        weight: Font.DemiBold
+                        capitalization: Font.AllUppercase
+                    }
+                    Behavior on color { ColorAnimation { duration: 200 } }
+                }
+
+                Text {
+                    anchors.right: parent.right
+                    anchors.rightMargin: Math.max(2, Math.round(3 * root.centerScale))
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: capsState.locked
+                    text: "keyboard_capslock"
+                    color: root.clError
                     font.family: LockScreenConfig.fontIcon
-                    font.pixelSize: Math.max(11, Math.round(14 * root.centerScale))
-                    color: passwordBox.text.length > 0 ? root.clPrimaryFg : root.clSurfaceVariantFg
-                    opacity: passwordBox.text.length > 0 ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    font.pixelSize: Math.max(7, Math.round(9 * root.centerScale))
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.nextLayout()
                 }
             }
         }

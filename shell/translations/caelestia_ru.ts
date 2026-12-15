@@ -8429,6 +8429,11 @@ Click to continue</source>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
+    <message>
+        <location line="-19"/>
+        <source>Share this machine&apos;s connection over Wi-Fi. The hotspot runs on a second virtual interface, so the Wi-Fi connection this machine is using stays up.</source>
+        <translation>Делиться подключением этого компьютера по Wi-Fi. Точка доступа работает на втором виртуальном интерфейсе, поэтому Wi-Fi-подключение этого компьютера остаётся активным.</translation>
+    </message>
 </context>
 <context>
     <name>HotspotSwitch</name>
@@ -9015,6 +9020,61 @@ Click to continue</source>
         <location line="+7"/>
         <source>Splits the screen into equal vertical columns</source>
         <translation>Делит экран на равные вертикальные колонки</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Animation Set</source>
+        <translation>Набор анимаций</translation>
+    </message>
+    <message>
+        <location line="+228"/>
+        <source>Animation set not applied</source>
+        <translation>Набор анимаций не применён</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Dissolve</source>
+        <translation>Растворение</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Glide</source>
+        <translation>Скольжение</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>KWin could not load the animations for this set. Check that KWin is running and its effects are installed.</source>
+        <translation>KWin не смог загрузить анимации для этого набора. Проверьте, что KWin запущен, а эффекты установлены.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Magic Lamp</source>
+        <translation>Волшебная лампа</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>No Animation</source>
+        <translation>Без анимации</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Quick</source>
+        <translation>Быстрый</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Select Animation...</source>
+        <translation>Выбрать анимацию...</translation>
+    </message>
+    <message>
+        <location line="-349"/>
+        <source>Smooth</source>
+        <translation>Плавный</translation>
+    </message>
+    <message>
+        <location line="-249"/>
+        <source>Window Animations</source>
+        <translation>Анимация окон</translation>
     </message>
 </context>
 <context>
@@ -12970,6 +13030,21 @@ Click to continue</source>
         <location line="+6"/>
         <source>This page is not available in this build. Update the shell to get it.</source>
         <translation>Эта страница недоступна в этой сборке. Обновите оболочку.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose the cursor theme and size, with a separate theme for light and dark mode</source>
+        <translation>Выберите тему и размер курсора, отдельную тему для светлого и тёмного режима</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Cursor</source>
+        <translation>Курсор</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Light and dark pointer themes</source>
+        <translation>Светлая и тёмная темы указателя</translation>
     </message>
 </context>
 <context>
@@ -17919,6 +17994,53 @@ Click to continue</source>
         <location line="+6"/>
         <source>Random order</source>
         <translation>Случайный порядок</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Animation Set</source>
+        <translation type="unfinished">Набор анимаций</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+7"/>
+        <location line="+7"/>
+        <source>Cursor</source>
+        <translation>Курсор</translation>
+    </message>
+    <message>
+        <location line="-9"/>
+        <source>Dark mode</source>
+        <translation>Тёмный режим</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>In pixels; a theme uses its nearest available size</source>
+        <translation>В пикселях; тема использует ближайший доступный размер</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Light mode</source>
+        <translation>Светлый режим</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Opening, minimizing and closing in a single preset</source>
+        <translation type="unfinished">Появление, сворачивание и закрытие окон одним набором</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Size</source>
+        <translation type="unfinished">Размер</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Used while the shell is in dark mode</source>
+        <translation>Используется, когда оболочка в тёмном режиме</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Used while the shell is in light mode</source>
+        <translation>Используется, когда оболочка в светлом режиме</translation>
     </message>
 </context>
 <context>
@@ -24283,6 +24405,167 @@ The bar disappears while it runs: Plasma&apos;s own desktop and panel come back 
         <location line="+2"/>
         <source>Unknown</source>
         <translation>Неизвестно</translation>
+    </message>
+</context>
+<context>
+    <name>BrightnessControls</name>
+    <message>
+        <location filename="../modules/osd/BrightnessControls.qml" line="98"/>
+        <source>Switch to dark theme</source>
+        <translation>Переключить на тёмную тему</translation>
+    </message>
+    <message>
+        <source>Switch to light theme</source>
+        <translation>Переключить на светлую тему</translation>
+    </message>
+    <message>
+        <location filename="../modules/osd/BrightnessControls.qml" line="136"/>
+        <source>Night mode unavailable</source>
+        <translation>Ночной режим недоступен</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Night Color is not available on this system.</source>
+        <translation>Night Color недоступен в этой системе.</translation>
+    </message>
+    <message>
+        <location filename="../modules/osd/BrightnessControls.qml" line="147"/>
+        <source>Disable night mode</source>
+        <translation>Выключить ночной режим</translation>
+    </message>
+    <message>
+        <source>Enable night mode</source>
+        <translation>Включить ночной режим</translation>
+    </message>
+</context>
+<context>
+    <name>CursorPage</name>
+    <message>
+        <location filename="../modules/nexus/pages/wallandstyle/CursorPage.qml" line="+23"/>
+        <source>Cursor</source>
+        <translation>Курсор</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>The pointer follows the shell&apos;s light and dark mode. Pick a theme for each mode; the size applies to both.</source>
+        <translation>Указатель следует за светлой и тёмной темой оболочки. Выберите тему для каждого режима; размер применяется к обоим.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Cursor theme</source>
+        <translation>Тема курсора</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Light mode</source>
+        <translation>Светлый режим</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Used while the shell is in light mode</source>
+        <translation>Используется, когда оболочка в светлом режиме</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Dark mode</source>
+        <translation>Тёмный режим</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Used while the shell is in dark mode</source>
+        <translation>Используется, когда оболочка в тёмном режиме</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Cursor size</source>
+        <translation>Размер курсора</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Size</source>
+        <translation type="unfinished">Размер</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>In pixels; a theme uses its nearest available size</source>
+        <translation>В пикселях; тема использует ближайший доступный размер</translation>
+    </message>
+</context>
+<context>
+    <name>MicControls</name>
+    <message>
+        <location filename="../modules/osd/MicControls.qml" line="35"/>
+        <source>Unknown device</source>
+        <translation>Неизвестное устройство</translation>
+    </message>
+    <message>
+        <location filename="../modules/osd/MicControls.qml" line="125"/>
+        <source>Microphone source</source>
+        <translation>Источник микрофона</translation>
+    </message>
+</context>
+<context>
+    <name>OutputSelector</name>
+    <message>
+        <location filename="../modules/osd/OutputSelector.qml" line="51"/>
+        <source>Unknown device</source>
+        <translation>Неизвестное устройство</translation>
+    </message>
+    <message>
+        <location filename="../modules/osd/OutputSelector.qml" line="89"/>
+        <source>Output device</source>
+        <translation>Устройство вывода</translation>
+    </message>
+</context>
+<context>
+    <name>WindowAnimationPreview</name>
+    <message>
+        <location filename="../modules/nexus/pages/desktop/WindowAnimationPreview.qml" line="+45"/>
+        <source>Animation is off</source>
+        <translation>Анимация отключена</translation>
+    </message>
+    <message>
+        <location line="+216"/>
+        <source>Animation Preview</source>
+        <translation>Предпросмотр анимации</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Replay animation</source>
+        <translation>Повторить анимацию</translation>
+    </message>
+    <message>
+        <location line="-81"/>
+        <source>Appear</source>
+        <translation>Появление</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Minimize</source>
+        <translation>Сворачивание</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Restore</source>
+        <translation>Восстановление</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Close</source>
+        <translation>Закрытие</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Idle</source>
+        <translation>Пауза</translation>
+    </message>
+</context>
+<context>
+    <name>CaelestiaHotspot</name>
+    <message>
+        <location filename="../services/CaelestiaHotspot.qml" line="+110"/>
+        <source>The hotspot helper failed</source>
+        <translation>Сбой хелпера точки доступа</translation>
     </message>
 </context>
 </TS>

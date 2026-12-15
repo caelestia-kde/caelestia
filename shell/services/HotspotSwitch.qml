@@ -11,7 +11,7 @@ import qs.utils
 Singleton {
     id: root
 
-    readonly property HotspotController controller: Nmcli.hotspot
+    readonly property var controller: Nmcli.hotspot
 
     function toggle(): void {
         if (root.controller.busy)

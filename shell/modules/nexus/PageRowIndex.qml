@@ -1080,6 +1080,27 @@ QtObject {
             subPage: "clipboard"
         },
         {
+            label: qsTr("Light mode"),
+            description: qsTr("Used while the shell is in light mode"),
+            section: qsTr("Cursor"),
+            pageIdx: 0,
+            subPage: "cursor"
+        },
+        {
+            label: qsTr("Dark mode"),
+            description: qsTr("Used while the shell is in dark mode"),
+            section: qsTr("Cursor"),
+            pageIdx: 0,
+            subPage: "cursor"
+        },
+        {
+            label: qsTr("Size"),
+            description: qsTr("In pixels; a theme uses its nearest available size"),
+            section: qsTr("Cursor"),
+            pageIdx: 0,
+            subPage: "cursor"
+        },
+        {
             label: qsTr("Enable Tab"),
             section: qsTr("Dashboard"),
             pageIdx: 2,
@@ -1736,6 +1757,13 @@ QtObject {
         {
             label: qsTr("Magic lamp minimize"),
             description: qsTr("Enable the magic lamp effect when minimizing windows"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "krohnkite"
+        },
+        {
+            label: qsTr("Animation Set"),
+            description: qsTr("Opening, minimizing and closing in a single preset"),
             section: qsTr("Window Tiling"),
             pageIdx: 1,
             subPage: "krohnkite"

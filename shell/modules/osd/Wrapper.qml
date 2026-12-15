@@ -13,6 +13,7 @@ Item {
     required property DrawerVisibilities visibilities
     required property bool sidebarOrSessionVisible
     property bool hovered
+    readonly property bool contentPopupOpen: content.item ? content.item.popupOpen : false
     readonly property Brightness.Monitor monitor: Brightness.getMonitorForScreen(root.screen)
     readonly property bool shouldBeActive: visibilities.osd && Config.osd.enabled && !(visibilities.utilities && Config.utilities.enabled) && !visibilities.overview && (Config.osd.showInFullscreen || !Kwin.hasFullscreenOn(root.screen?.name ?? ""))
     readonly property bool active: shouldBeActive || offsetScale < 0.99
@@ -106,7 +107,7 @@ Item {
 
         interval: root.Config.osd.hideDelay
         onTriggered: {
-            if (!root.hovered)
+            if (!root.hovered && !root.contentPopupOpen)
                 root.visibilities.osd = false;
         }
     }

@@ -88,7 +88,10 @@ PageBase {
         Variants {
             id: playerVariants
 
-            model: [...new Set(Players.list.map(p => Players.getIdentity(p)).filter(id => id))]
+            model: [...new Set([
+                ...Players.list.map(p => Players.getIdentity(p)).filter(id => id),
+                ...Players.installedPlayerIdentities
+            ])]
 
             MenuItem {
                 required property string modelData

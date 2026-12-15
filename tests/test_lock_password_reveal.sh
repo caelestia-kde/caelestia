@@ -54,7 +54,7 @@ test_the_password_pill_restores_input_focus() {
 
     assert_contains "$qml" 'function focusInput()' "the password pill should expose one focus path"
     assert_contains "$qml" 'onActiveFocusChanged: if (activeFocus) root.focusInput()' "the input should refocus with the pill"
-    assert_contains "$qml" 'onClicked: root.focusInput()' "clicking the pill should refocus the input"
+    assert_contains "$qml" 'onClicked: root.enterPasswordMode()' "clicking the sensor should switch to the password input"
 }
 
 test_reopening_the_lockscreen_restores_input_focus() {

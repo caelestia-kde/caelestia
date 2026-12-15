@@ -71,7 +71,7 @@ PageBase {
         StyledText {
             Layout.fillWidth: true
             Layout.leftMargin: Tokens.padding.extraSmall
-            text: qsTr("Share this machine's connection over Wi-Fi. The hotspot is saved as a connection named \"%1\", so Plasma's own network applet can see it too.").arg(Nmcli.hotspot.profileId)
+            text: qsTr("Share this machine's connection over Wi-Fi. The hotspot runs on a second virtual interface, so the Wi-Fi connection this machine is using stays up.")
             color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.body.small
             wrapMode: Text.WordWrap
