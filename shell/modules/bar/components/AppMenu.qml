@@ -96,6 +96,7 @@ StyledRect {
 
         if (popouts.selectedClientAddress !== undefined)
             popouts.selectedClientAddress = root.activeWindow?.address ?? "";
+        popouts.sourcePanel = "bar";
         popouts.currentName = name;
         popouts.currentCenter = root.centerFor();
         popouts.hasCurrent = true;

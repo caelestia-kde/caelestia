@@ -171,6 +171,7 @@ Item {
                         const popouts = root.bar?.popouts;
                         if (!popouts)
                             return;
+                        popouts.sourcePanel = "bar";
                         popouts.currentName = "workspacescontext";
                         popouts.currentCenter = root.bar.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
                         popouts.hasCurrent = true;

@@ -22,6 +22,7 @@ MouseArea {
             mouse.accepted = true;
             return;
         }
+        root.popouts.sourcePanel = "bar";
         root.popouts.currentName = mouse.button === Qt.RightButton && root.contextName ? root.contextName : root.popoutName;
         root.popouts.currentCenter = root.isHorizontal
             ? root.target.mapToItem(null, root.target.implicitWidth / 2, 0).x

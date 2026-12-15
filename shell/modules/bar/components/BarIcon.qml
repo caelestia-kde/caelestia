@@ -47,6 +47,7 @@ Item {
             return;
         }
 
+        popouts.sourcePanel = "bar";
         popouts.currentName = name;
         popouts.currentCenter = root.isHorizontal ? root.mapToItem(null, root.width / 2, 0).x : root.mapToItem(null, 0, root.height / 2).y;
         popouts.hasCurrent = true;

@@ -831,8 +831,8 @@ test_appmenu_and_pinned_popouts_stay_open_until_dismissed() {
         "bar hover routing must not swap out a pinned popout"
     assert_file_contains "$INTERACTIONS" 'if (popouts.staysOpen)' \
         "the auto-hide timer must not dismiss a pinned popout"
-    assert_file_contains "$CONTENT_WINDOW" '(panels.popouts.staysOpen && panels.popouts.hasCurrent)' \
-        "pinned popouts must be recognized as transient overlays so the input mask covers the screen"
+    assert_file_contains "$CONTENT_WINDOW" 'panels.popouts.isDetached || panels.popouts.hasCurrent' \
+        "any open popout must be recognized as a transient overlay so the input mask covers the screen"
     assert_file_contains "$VISIBILITIES" 'bar?.popouts?.staysOpen && bar?.popouts?.hasCurrent' \
         "visibilities must broadcast pinned popout presence across all screens for dismissal"
     assert_file_contains "$INTERACTIONS" 'const boxOpen = popouts.staysOpen && popouts.hasCurrent;' \

@@ -46,6 +46,36 @@ ShellRoot {
             input.mouseMove(dockItem, dockItem.width / 2, dockItem.height / 2);
             return true;
         }
+        function rightClickDock(): bool {
+            const dockItem = root.findItem(drawer.bar, item => item.tile?.isPinned === true && item.visible);
+            if (!dockItem)
+                return false;
+            input.mouseClick(dockItem, dockItem.width / 2, dockItem.height / 2, Qt.RightButton);
+            return true;
+        }
+        function rightClickAudio(): bool {
+            const audio = root.findItem(drawer.bar, item => item.iconId === "audio" && item.visible);
+            if (!audio)
+                return false;
+            input.mouseClick(audio, audio.width / 2, audio.height / 2, Qt.RightButton);
+            return true;
+        }
+        function dockContextOpen(): bool {
+            return !drawer.visibilities.launcher && drawer.bar.popouts.hasCurrent
+                && drawer.bar.popouts.currentName === "dockcontext"
+                && drawer.bar.shouldBeVisible && !drawer.hasFullscreen;
+        }
+        function statusContextOpen(): bool {
+            return !drawer.visibilities.launcher && drawer.bar.popouts.hasCurrent
+                && drawer.bar.popouts.currentName === "statusiconscontext"
+                && drawer.bar.shouldBeVisible && !drawer.hasFullscreen;
+        }
+        function clickDesktop(): void {
+            input.mouseClick(drawer.contentItem, 5, 5, Qt.LeftButton);
+        }
+        function barHidden(): bool {
+            return !drawer.bar.shouldBeVisible && drawer.hasFullscreen;
+        }
         function clickAudio(): bool {
             const audio = root.findItem(drawer.bar, item => item.iconId === "audio" && item.visible);
             if (!audio)

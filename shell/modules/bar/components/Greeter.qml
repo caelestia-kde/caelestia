@@ -82,6 +82,7 @@ Item {
         onClicked: mouse => {
             const popouts = root.bar.popouts;
             if (mouse.button === Qt.RightButton) {
+                popouts.sourcePanel = "bar";
                 popouts.currentName = "greetercontext";
                 popouts.currentCenter = bar.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
                 popouts.hasCurrent = true;
@@ -89,6 +90,7 @@ Item {
                 if (popouts.hasCurrent && (popouts.currentName === "greeter" || popouts.currentName === "activewindow")) {
                     popouts.hasCurrent = false;
                 } else if (Config.bar.popouts.greeter && !Config.bar.greeter.showOnHover) {
+                    popouts.sourcePanel = "bar";
                     popouts.currentName = "greeter";
                     popouts.currentCenter = bar.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
                     popouts.hasCurrent = true;

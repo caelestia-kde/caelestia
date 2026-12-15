@@ -77,6 +77,7 @@ StyledRect {
         if (!popouts)
             return;
 
+        popouts.sourcePanel = "bar";
         popouts.currentName = name;
         popouts.currentCenter = root.centerFor();
         popouts.hasCurrent = true;

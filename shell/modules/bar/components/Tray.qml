@@ -153,6 +153,7 @@ Item {
             return;
         if (root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow")
             return;
+        root.popouts.sourcePanel = "bar";
         root.popouts.currentName = "trayOverflow";
         root.popouts.currentCenter = root.anchor();
         root.popouts.hasCurrent = true;
@@ -161,6 +162,7 @@ Item {
     function openIcons(): void {
         if (!root.popouts)
             return;
+        root.popouts.sourcePanel = "bar";
         root.popouts.currentName = "trayicons";
         root.popouts.currentCenter = root.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
         root.popouts.hasCurrent = true;
