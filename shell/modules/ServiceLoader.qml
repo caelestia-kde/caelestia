@@ -7,6 +7,7 @@ Scope {
     Component.onCompleted: {
         ConfigMigrations;
         Notifs;
+        Cursors;
     }
 
     Timer {
@@ -26,6 +27,7 @@ Scope {
             WorkspaceTrackerGuard;
             PlasmaWidgets;
             TrayRegistry;
+            WindowPlacement;
 
             if (GlobalConfig.utilities.vpn.enabled)
                 VPN;

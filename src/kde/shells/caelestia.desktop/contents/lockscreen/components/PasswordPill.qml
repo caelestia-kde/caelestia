@@ -86,13 +86,28 @@ FocusScope {
     // pill normally shows. Cleared whenever the field empties, so an attempt never
     // starts with the previous attempt's password on screen.
     property bool showPassword: false
+    property bool editing: false
     readonly property bool canReveal: !root.pamTimeout
 
     signal loginRequested(string password)
 
     function focusInput() {
-        if (passwordBox.enabled)
+        if (passwordBox.enabled) {
             passwordBox.forceActiveFocus();
+            passwordBox.cursorPosition = passwordBox.text.length;
+        }
+    }
+
+    function activateInput() {
+        root.editing = true;
+        root.focusInput();
+    }
+
+    function collapseInput() {
+        if (passwordBox.text.length > 0)
+            return;
+        root.showPassword = false;
+        root.editing = false;
     }
 
     property bool isError: false
@@ -113,17 +128,30 @@ FocusScope {
     function clearPassword() {
         root.isError = false;
         errorResetTimer.stop();
+        root.editing = false;
         root.showPassword = false;
-        root.focusInput();
+        if (root.focus)
+            root.focusInput();
         passwordBox.text = "";
         passwordBox.text = Qt.binding(() => PasswordSync.password);
     }
 
-    onActiveFocusChanged: if (activeFocus) root.focusInput()
-    onVisibleChanged: if (visible) root.focusInput()
+    onActiveFocusChanged: {
+        if (activeFocus) {
+            root.focusInput();
+        } else {
+            root.collapseInput();
+        }
+    }
+    onVisibleChanged: if (visible && root.focus) root.focusInput()
+    onShowPasswordChanged: {
+        if (!showPassword)
+            passwordBox.deselect();
+    }
 
     Component.onCompleted: {
-        root.focusInput();
+        if (root.focus)
+            root.focusInput();
         root.refreshLayout();
     }
 
@@ -247,7 +275,7 @@ FocusScope {
 
     function enterPasswordMode() {
         root.passwordMode = true;
-        root.focusInput();
+        root.activateInput();
     }
 
     // A fingerprint attempt failed while the field was out: morph back to the sensor button.
@@ -390,6 +418,8 @@ FocusScope {
             width: root.pillWidth > 0 ? root.pillWidth : root.centerWidth
             height: root.rowHeight
             opacity: root.morph * (root.successMode ? 0 : 1)
+            visible: opacity > 0.01
+            enabled: root.passwordMode
             scale: 0.94 + 0.06 * root.morph
             spacing: Math.max(4, Math.round(6 * root.centerScale))
 
@@ -425,7 +455,12 @@ FocusScope {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: root.canReveal ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: if (root.canReveal) root.showPassword = !root.showPassword
+                    onClicked: {
+                        if (!root.canReveal)
+                            return;
+                        root.showPassword = !root.showPassword;
+                        root.activateInput();
+                    }
                 }
 
                 Item {
@@ -465,13 +500,16 @@ FocusScope {
 
                 Text {
                     id: placeholder
+                    objectName: "placeholder"
                     anchors.centerIn: parent
                     text: placeholderMetrics.text
                     font: placeholderMetrics.font
                     color: (root.lockoutActive && !root.isAuthenticating && !root.graceLocked) ? root.clError : (root.isAuthenticating ? root.clSecondary : root.clSurfaceVariantFg)
-                    opacity: passwordBox.text.length > 0 ? 0 : 1
+                    opacity: (root.pamTimeout || root.lockoutActive) ? 1 : ((root.editing || passwordBox.text.length > 0) ? 0 : 1)
+                    scale: (root.editing || passwordBox.text.length > 0) ? 0.92 : 1
                     Behavior on color { ColorAnimation { duration: 250 } }
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 }
 
                 ListModel {
@@ -538,34 +576,26 @@ FocusScope {
                     }
                 }
 
-                Text {
-                    anchors.fill: parent
-                    anchors.leftMargin: 2
-                    anchors.rightMargin: 2
-                    elide: Text.ElideMiddle
-                    font.family: LockScreenConfig.fontBody
-                    font.pixelSize: Math.max(11, Math.round(14 * root.centerScale))
-                    color: root.clSurfaceFg
-                    horizontalAlignment: Text.AlignHCenter
-                    maximumLineCount: 1
-                    text: root.showPassword ? passwordBox.text : ""
-                    verticalAlignment: Text.AlignVCenter
-                    visible: root.showPassword && passwordBox.text.length > 0
-                }
-
                 TextInput {
                     id: passwordBox
                     anchors.fill: parent
-                    color: "transparent"
-                    cursorVisible: false
-                    cursorDelegate: Item {}
-                    echoMode: TextInput.NoEcho
+                    color: root.showPassword ? root.clSurfaceFg : "transparent"
+                    selectionColor: Qt.alpha(root.clPrimary, 0.4)
+                    selectedTextColor: root.clSurfaceFg
+                    cursorVisible: root.showPassword && passwordBox.text.length > 0
+                    echoMode: root.showPassword ? TextInput.Normal : TextInput.NoEcho
+                    selectByMouse: true
+                    horizontalAlignment: TextInput.AlignHCenter
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.family: LockScreenConfig.fontBody
+                    font.pixelSize: Math.max(11, Math.round(14 * root.centerScale))
                     focus: true
                     enabled: !root.pamTimeout
                     text: PasswordSync.password
 
                     onTextChanged: {
                         if (text.length === 0) root.showPassword = false;
+                        if (text.length > 0) root.editing = true;
                         var targetLen = text.length;
                         while (charModel.count < targetLen) {
                             var idx = charModel.count;
@@ -585,6 +615,43 @@ FocusScope {
 
                     onAccepted: if (!root.pamTimeout) root.loginRequested(passwordBox.text)
                 }
+
+                Rectangle {
+                    id: caret
+                    objectName: "caret"
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: charList.count > 0
+                        ? (parent.width + charList.width) / 2 + Math.max(2, Math.round(4 * root.centerScale))
+                        : (parent.width - width) / 2
+                    width: Math.max(1.5, Math.round(2 * root.centerScale))
+                    height: Math.max(16, Math.round(20 * root.centerScale))
+                    radius: width / 2
+                    color: root.clSurfaceFg
+                    visible: root.editing && passwordBox.activeFocus && !root.showPassword && !root.pamTimeout && !root.lockoutActive
+                    opacity: blinkTimer.blinkOn ? 1 : 0
+                }
+
+                Timer {
+                    id: blinkTimer
+
+                    interval: 520
+                    repeat: true
+                    running: caret.visible
+                    property bool blinkOn: true
+                    onRunningChanged: if (running) blinkOn = true
+                    onTriggered: blinkOn = !blinkOn
+                }
+
+                MouseArea {
+                    id: inputClickArea
+                    anchors.fill: parent
+                    visible: !root.showPassword
+                    hoverEnabled: true
+                    cursorShape: Qt.IBeamCursor
+                    onClicked: root.activateInput()
+                }
+
                 Binding { target: PasswordSync; property: "password"; value: passwordBox.text }
             }
 

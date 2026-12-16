@@ -135,7 +135,7 @@ private:
     QHash<QString, AppEntry*> m_apps;
     AppRankTree m_rankTree;
     mutable QList<AppEntry*> m_cachedSorted;
-    QVariantList m_cachedAlphaApps;
+    QList<QPointer<QObject>> m_cachedAlphaApps;
 
     QString regexifyString(const QString& original) const;
     void rebuildRankTree();

@@ -65,6 +65,14 @@ test_launcher_content_applies_mode_on_open() {
         "Content search text must be initialized from Visibilities.launcherMode"
 }
 
+test_window_switcher_skips_the_launcher_mode_fade() {
+    local fade
+    fade="$(sed -n '/Behavior on state {/,/^    }/p' "$CONTENT_LIST_FILE")"
+    assert_contains "$fade" '!root.showWindowSwitcher' "opening Alt+Tab must not fade the window list"
+    assert_contains "$fade" 'root.state !== "windowSwitcher"' "releasing Alt must not start a mode fade"
+    assert_contains "$fade" 'root.opacity = 1;' "interrupting a launcher fade must restore the list"
+}
+
 test_launcher_app_list_transition_disabled_while_hidden() {
     local app_list_src
     app_list_src="$(cat "$APP_LIST_FILE")"
