@@ -5321,6 +5321,14 @@
       <source>News</source>
       <translation>Новини</translation>
     </message>
+    <message>
+      <source>Displays</source>
+      <translation>Дисплеї</translation>
+    </message>
+    <message>
+      <source>Display settings</source>
+      <translation>Налаштування дисплея</translation>
+    </message>
   </context>
   <context>
     <name>ContentList</name>
@@ -6626,16 +6634,21 @@ Click to continue</source>
     </message>
   </context>
   <context>
-    <name>DisplayModesPage</name>
+    <name>DisplayArrangement</name>
     <message>
-      <location filename="../modules/nexus/pages/display/DisplayModesPage.qml" line="+22"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <location filename="../modules/nexus/common/DisplayArrangement.qml" line="+323"/>
+      <source>No active displays</source>
+      <translation>Немає активних дисплеїв</translation>
     </message>
     <message>
-      <location line="+12"/>
-      <source>No screen reports any mode to choose from.</source>
-      <translation type="unfinished"/>
+      <location line="+17"/>
+      <source>Identify</source>
+      <translation>Визначити</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Detect</source>
+      <translation>Виявити</translation>
     </message>
   </context>
   <context>
@@ -6643,7 +6656,7 @@ Click to continue</source>
     <message>
       <location filename="../modules/nexus/pages/DisplayPage.qml" line="+57"/>
       <source>Normal</source>
-      <translation type="unfinished"/>
+      <translation>Звичайний</translation>
     </message>
     <message>
       <location line="+4"/>
@@ -6653,7 +6666,7 @@ Click to continue</source>
     <message>
       <location line="+4"/>
       <source>Upside down</source>
-      <translation type="unfinished"/>
+      <translation>Перевернутий</translation>
     </message>
     <message>
       <location line="+4"/>
@@ -6661,99 +6674,252 @@ Click to continue</source>
       <translation>Праворуч</translation>
     </message>
     <message>
-      <location line="+30"/>
-      <source>Unknown mode</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+25"/>
+      <location line="+231"/>
       <source>Displays</source>
-      <translation type="unfinished"/>
+      <translation>Дисплеї</translation>
     </message>
     <message>
-      <location line="+15"/>
+      <location line="+16"/>
       <source>Screen settings need Plasma&apos;s kscreen package. Install it to manage displays here.</source>
-      <translation type="unfinished"/>
+      <translation>Для налаштувань екрана потрібен пакет kscreen із Plasma. Встановіть його, щоб керувати дисплеями тут.</translation>
     </message>
     <message>
-      <location line="+19"/>
+      <location line="-154"/>
       <source>%1 (off)</source>
-      <translation type="unfinished"/>
+      <translation>%1 (вимк.)</translation>
+    </message>
+    <message>
+      <location line="-86"/>
+      <source>Never</source>
+      <translation>Ніколи</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Always</source>
+      <translation>Завжди</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <location line="+7"/>
+      <source>Automatic</source>
+      <translation>Автоматично</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Full</source>
+      <translation>Повний</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Limited</source>
+      <translation>Обмежений</translation>
+    </message>
+    <message>
+      <location line="+32"/>
+      <location line="+403"/>
+      <location line="+41"/>
+      <source>None</source>
+      <translation>Немає</translation>
+    </message>
+    <message>
+      <location line="-234"/>
+      <source>Display arrangement</source>
+      <translation>Розташування дисплеїв</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Drag the displays to match how they sit on your desk</source>
+      <translation>Перетягніть дисплеї, щоб розташувати їх так, як вони стоять на столі</translation>
+    </message>
+    <message>
+      <location line="+23"/>
+      <source>Multiple displays</source>
+      <translation>Кілька дисплеїв</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How the connected screens share the desktop</source>
+      <translation>Як підключені екрани використовують робочий стіл</translation>
+    </message>
+    <message>
+      <location line="+36"/>
+      <source>Layout</source>
+      <translation>Розташування</translation>
     </message>
     <message>
       <location line="+3"/>
+      <source>Remember window locations</source>
+      <translation>Запам&apos;ятовувати розташування вікон</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Повертати вікна на попередні місця під час повторного підключення тих самих екранів</translation>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>Minimize windows on disconnect</source>
+      <translation>Згортати вікна при від&apos;єднанні екрана</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Приховувати вікна, які були на екрані, коли цей екран зникає</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Display settings</source>
+      <translation>Налаштування дисплея</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Display</source>
+      <translation>Дисплей</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Which screen these settings apply to</source>
+      <translation>До якого екрана застосовуються ці налаштування</translation>
+    </message>
+    <message>
+      <location line="+22"/>
       <source>Enabled</source>
       <translation>Увімкнено</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Drives a picture for this screen</source>
-      <translation type="unfinished"/>
+      <translation>Виводить зображення на цей екран</translation>
     </message>
     <message>
       <location line="+0"/>
       <source>The last enabled screen has to stay on</source>
-      <translation type="unfinished"/>
+      <translation>Останній увімкнений екран має залишатися увімкненим</translation>
     </message>
     <message>
       <location line="+8"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <source>Resolution</source>
+      <translation>Роздільна здатність</translation>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+1"/>
+      <source>How many pixels the screen draws</source>
+      <translation>Скільки пікселів малює екран</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Refresh rate</source>
+      <translation>Частота оновлення</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How many times a second the picture updates</source>
+      <translation>Скільки разів на секунду оновлюється зображення</translation>
+    </message>
+    <message>
+      <location line="+21"/>
       <source>Scale</source>
       <translation>Масштаб</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>How large everything is drawn</source>
-      <translation type="unfinished"/>
+      <translation>Наскільки крупно все відображається</translation>
     </message>
     <message>
       <location line="+9"/>
       <source>Rotation</source>
-      <translation type="unfinished"/>
+      <translation>Обертання</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Turn the picture to match how the screen stands</source>
-      <translation type="unfinished"/>
+      <translation>Поверніть зображення так, як стоїть екран</translation>
     </message>
     <message>
-      <location line="+10"/>
+      <location line="+9"/>
       <source>HDR</source>
-      <translation type="unfinished"/>
+      <translation>HDR</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Високий динамічний діапазон і пов&apos;язаний із ним широкий колірний охват</translation>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+7"/>
+      <source>Mirror</source>
+      <translation>Віддзеркалювати</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Show the same picture as another screen</source>
+      <translation>Показувати те саме зображення, що й інший екран</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Variable refresh rate</source>
+      <translation>Змінна частота оновлення</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Слідувати частоті кадрів гри замість фіксованої частоти оновлення</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>RGB range</source>
+      <translation>Діапазон RGB</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Автоматичний, повний або обмежений рівень кольорів</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Color profile</source>
+      <translation>Колірний профіль</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Шлях до профілю ICC або порожньо, щоб використати налаштування дисплея за замовчуванням</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Identify</source>
+      <translation>Визначити</translation>
+    </message>
+    <message>
+      <location line="+7"/>
+      <source>Make this my main display</source>
+      <translation>Зробити основним дисплеєм</translation>
+    </message>
+    <message>
+      <location line="+6"/>
       <source>Input</source>
-      <translation type="unfinished"/>
+      <translation>Ввід</translation>
     </message>
     <message>
       <location line="+4"/>
       <source>Mouse &amp; touchpad</source>
-      <translation type="unfinished"/>
+      <translation>Миша й тачпад</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Speed, tap to click, natural scrolling</source>
-      <translation type="unfinished"/>
+      <translation>Швидкість, дотик для клацання, природне гортання</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Keyboard</source>
-      <translation type="unfinished"/>
+      <translation>Клавіатура</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Repeat rate, layouts, advanced settings</source>
-      <translation type="unfinished"/>
+      <translation>Частота повторення, розкладки, додаткові налаштування</translation>
     </message>
   </context>
   <context>
@@ -6777,6 +6943,39 @@ Click to continue</source>
       <location line="+1"/>
       <source>Revert</source>
       <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>Displays</name>
+    <message>
+      <location filename="../services/Displays.qml" line="+108"/>
+      <source>Built-in screen</source>
+      <translation>Вбудований екран</translation>
+    </message>
+    <message>
+      <location line="+89"/>
+      <source>Extend</source>
+      <translation>Розширити</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Use all connected displays</source>
+      <translation>Використовувати всі підключені дисплеї</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Duplicate</source>
+      <translation>Дублювати</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Show the same picture on every display</source>
+      <translation>Показувати однакове зображення на всіх дисплеях</translation>
+    </message>
+    <message>
+      <location line="+5"/>
+      <source>Only display %1</source>
+      <translation>Використовувати лише %1</translation>
     </message>
   </context>
   <context>
@@ -12653,11 +12852,6 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+4"/>
-      <source>Display Modes</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
       <location line="+5"/>
       <source>Audio</source>
       <translation>Аудіо</translation>
@@ -13611,7 +13805,7 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <source>Input</source>
-      <translation type="unfinished"/>
+      <translation>Ввід</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -14963,12 +15157,7 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <source>Displays</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="-36"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <translation>Дисплеї</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -14978,47 +15167,47 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <source>How large everything is drawn</source>
-      <translation type="unfinished"/>
+      <translation>Наскільки крупно все відображається</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Rotation</source>
-      <translation type="unfinished"/>
+      <translation>Обертання</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Turn the picture to match how the screen stands</source>
-      <translation type="unfinished"/>
+      <translation>Поверніть зображення так, як стоїть екран</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>HDR</source>
-      <translation type="unfinished"/>
+      <translation>HDR</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Високий динамічний діапазон і пов&apos;язаний із ним широкий колірний охват</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Mouse &amp; touchpad</source>
-      <translation type="unfinished"/>
+      <translation>Миша й тачпад</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Speed, tap to click, natural scrolling</source>
-      <translation type="unfinished"/>
+      <translation>Швидкість, дотик для клацання, природне гортання</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Keyboard</source>
-      <translation type="unfinished"/>
+      <translation>Клавіатура</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Repeat rate, layouts, advanced settings</source>
-      <translation type="unfinished"/>
+      <translation>Частота повторення, розкладки, додаткові налаштування</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -17017,7 +17206,7 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <source>Layout</source>
-      <translation type="unfinished"/>
+      <translation>Розташування</translation>
     </message>
     <message>
       <location line="+1"/>
@@ -17797,6 +17986,82 @@ Click to continue</source>
       <location line="+1"/>
       <source>Launch Caelestia wallpaper changer</source>
       <translation type="unfinished"/>
+    </message>
+    <message>
+      <source>Multiple displays</source>
+      <translation>Кілька дисплеїв</translation>
+    </message>
+    <message>
+      <source>How the connected screens share the desktop</source>
+      <translation>Як підключені екрани використовують робочий стіл</translation>
+    </message>
+    <message>
+      <source>Remember window locations</source>
+      <translation>Запам&apos;ятовувати розташування вікон</translation>
+    </message>
+    <message>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Повертати вікна на попередні місця під час повторного підключення тих самих екранів</translation>
+    </message>
+    <message>
+      <source>Minimize windows on disconnect</source>
+      <translation>Згортати вікна при від&apos;єднанні екрана</translation>
+    </message>
+    <message>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Приховувати вікна, які були на екрані, коли цей екран зникає</translation>
+    </message>
+    <message>
+      <source>Display</source>
+      <translation>Дисплей</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Роздільна здатність</translation>
+    </message>
+    <message>
+      <source>How many pixels the screen draws</source>
+      <translation>Скільки пікселів малює екран</translation>
+    </message>
+    <message>
+      <source>Refresh rate</source>
+      <translation>Частота оновлення</translation>
+    </message>
+    <message>
+      <source>How many times a second the picture updates</source>
+      <translation>Скільки разів на секунду оновлюється зображення</translation>
+    </message>
+    <message>
+      <source>Mirror</source>
+      <translation>Віддзеркалювати</translation>
+    </message>
+    <message>
+      <source>Show the same picture as another screen</source>
+      <translation>Показувати те саме зображення, що й інший екран</translation>
+    </message>
+    <message>
+      <source>Variable refresh rate</source>
+      <translation>Змінна частота оновлення</translation>
+    </message>
+    <message>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Слідувати частоті кадрів гри замість фіксованої частоти оновлення</translation>
+    </message>
+    <message>
+      <source>RGB range</source>
+      <translation>Діапазон RGB</translation>
+    </message>
+    <message>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Автоматичний, повний або обмежений рівень кольорів</translation>
+    </message>
+    <message>
+      <source>Color profile</source>
+      <translation>Колірний профіль</translation>
+    </message>
+    <message>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Шлях до профілю ICC або порожньо, щоб використати налаштування дисплея за замовчуванням</translation>
     </message>
   </context>
   <context>
@@ -19930,6 +20195,10 @@ Check that %1 shows this code before accepting: %2</source>
       <location line="+8"/>
       <source>Open new window of dock entry 9</source>
       <translation type="unfinished"/>
+    </message>
+    <message>
+      <source>Display arrangement</source>
+      <translation>Розташування дисплеїв</translation>
     </message>
   </context>
   <context>

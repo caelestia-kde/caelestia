@@ -5321,6 +5321,14 @@
       <source>News</source>
       <translation>Νέα</translation>
     </message>
+    <message>
+      <source>Displays</source>
+      <translation>Οθόνες</translation>
+    </message>
+    <message>
+      <source>Display settings</source>
+      <translation>Ρυθμίσεις οθόνης</translation>
+    </message>
   </context>
   <context>
     <name>ContentList</name>
@@ -6626,16 +6634,21 @@ Click to continue</source>
     </message>
   </context>
   <context>
-    <name>DisplayModesPage</name>
+    <name>DisplayArrangement</name>
     <message>
-      <location filename="../modules/nexus/pages/display/DisplayModesPage.qml" line="+22"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <location filename="../modules/nexus/common/DisplayArrangement.qml" line="+323"/>
+      <source>No active displays</source>
+      <translation>Δεν υπάρχουν ενεργές οθόνες</translation>
     </message>
     <message>
-      <location line="+12"/>
-      <source>No screen reports any mode to choose from.</source>
-      <translation type="unfinished"/>
+      <location line="+17"/>
+      <source>Identify</source>
+      <translation>Αναγνώριση</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Detect</source>
+      <translation>Ανίχνευση</translation>
     </message>
   </context>
   <context>
@@ -6643,7 +6656,7 @@ Click to continue</source>
     <message>
       <location filename="../modules/nexus/pages/DisplayPage.qml" line="+57"/>
       <source>Normal</source>
-      <translation type="unfinished"/>
+      <translation>Κανονικά</translation>
     </message>
     <message>
       <location line="+4"/>
@@ -6653,7 +6666,7 @@ Click to continue</source>
     <message>
       <location line="+4"/>
       <source>Upside down</source>
-      <translation type="unfinished"/>
+      <translation>Ανάποδα</translation>
     </message>
     <message>
       <location line="+4"/>
@@ -6661,99 +6674,252 @@ Click to continue</source>
       <translation>Δεξιά</translation>
     </message>
     <message>
-      <location line="+30"/>
-      <source>Unknown mode</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+25"/>
+      <location line="+231"/>
       <source>Displays</source>
-      <translation type="unfinished"/>
+      <translation>Οθόνες</translation>
     </message>
     <message>
-      <location line="+15"/>
+      <location line="+16"/>
       <source>Screen settings need Plasma&apos;s kscreen package. Install it to manage displays here.</source>
-      <translation type="unfinished"/>
+      <translation>Οι ρυθμίσεις οθόνης απαιτούν το πακέτο kscreen του Plasma. Εγκαταστήστε το για να διαχειρίζεστε εδώ τις οθόνες.</translation>
     </message>
     <message>
-      <location line="+19"/>
+      <location line="-154"/>
       <source>%1 (off)</source>
-      <translation type="unfinished"/>
+      <translation>%1 (ανενεργή)</translation>
+    </message>
+    <message>
+      <location line="-86"/>
+      <source>Never</source>
+      <translation>Ποτέ</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Always</source>
+      <translation>Πάντα</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <location line="+7"/>
+      <source>Automatic</source>
+      <translation>Αυτόματα</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Full</source>
+      <translation>Πλήρες</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Limited</source>
+      <translation>Περιορισμένο</translation>
+    </message>
+    <message>
+      <location line="+32"/>
+      <location line="+403"/>
+      <location line="+41"/>
+      <source>None</source>
+      <translation>Κανένα</translation>
+    </message>
+    <message>
+      <location line="-234"/>
+      <source>Display arrangement</source>
+      <translation>Διάταξη οθονών</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Drag the displays to match how they sit on your desk</source>
+      <translation>Σύρετε τις οθόνες ώστε να αντιστοιχούν στο πώς βρίσκονται στο γραφείο σας</translation>
+    </message>
+    <message>
+      <location line="+23"/>
+      <source>Multiple displays</source>
+      <translation>Πολλαπλές οθόνες</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How the connected screens share the desktop</source>
+      <translation>Πώς οι συνδεδεμένες οθόνες μοιράζονται την επιφάνεια εργασίας</translation>
+    </message>
+    <message>
+      <location line="+36"/>
+      <source>Layout</source>
+      <translation>Διάταξη</translation>
     </message>
     <message>
       <location line="+3"/>
+      <source>Remember window locations</source>
+      <translation>Απομνημόνευση θέσεων παραθύρων</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Επαναφορά παραθύρων στη θέση τους όταν οι ίδιες οθόνες συνδεθούν ξανά</translation>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>Minimize windows on disconnect</source>
+      <translation>Ελαχιστοποίηση παραθύρων κατά την αποσύνδεση της οθόνης</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Απόκρυψη παραθύρων που βρίσκονταν σε μια οθόνη όταν αυτή αποσυνδεθεί</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Display settings</source>
+      <translation>Ρυθμίσεις οθόνης</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Display</source>
+      <translation>Οθόνη</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Which screen these settings apply to</source>
+      <translation>Σε ποια οθόνη εφαρμόζονται αυτές οι ρυθμίσεις</translation>
+    </message>
+    <message>
+      <location line="+22"/>
       <source>Enabled</source>
       <translation>Ενεργοποιημένο</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Drives a picture for this screen</source>
-      <translation type="unfinished"/>
+      <translation>Παρέχει εικόνα σε αυτή την οθόνη</translation>
     </message>
     <message>
       <location line="+0"/>
       <source>The last enabled screen has to stay on</source>
-      <translation type="unfinished"/>
+      <translation>Η τελευταία ενεργοποιημένη οθόνη πρέπει να παραμείνει ενεργή</translation>
     </message>
     <message>
       <location line="+8"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <source>Resolution</source>
+      <translation>Ανάλυση</translation>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+1"/>
+      <source>How many pixels the screen draws</source>
+      <translation>Πόσα εικονοστοιχεία σχεδιάζει η οθόνη</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Refresh rate</source>
+      <translation>Ρυθμός ανανέωσης</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How many times a second the picture updates</source>
+      <translation>Πόσες φορές ανά δευτερόλεπτο ενημερώνεται η εικόνα</translation>
+    </message>
+    <message>
+      <location line="+21"/>
       <source>Scale</source>
       <translation>Κλίμακα</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>How large everything is drawn</source>
-      <translation type="unfinished"/>
+      <translation>Πόσο μεγάλα σχεδιάζονται όλα</translation>
     </message>
     <message>
       <location line="+9"/>
       <source>Rotation</source>
-      <translation type="unfinished"/>
+      <translation>Περιστροφή</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Turn the picture to match how the screen stands</source>
-      <translation type="unfinished"/>
+      <translation>Περιστρέψτε την εικόνα ώστε να ταιριάζει με τη θέση της οθόνης</translation>
     </message>
     <message>
-      <location line="+10"/>
+      <location line="+9"/>
       <source>HDR</source>
-      <translation type="unfinished"/>
+      <translation>HDR</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Υψηλό δυναμικό εύρος και η ευρεία χρωματική γκάμα που το συνοδεύει</translation>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+7"/>
+      <source>Mirror</source>
+      <translation>Κατοπτρισμός</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Show the same picture as another screen</source>
+      <translation>Εμφάνιση της ίδιας εικόνας όπως σε άλλη οθόνη</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Variable refresh rate</source>
+      <translation>Μεταβλητός ρυθμός ανανέωσης</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Ακολούθηση του ρυθμού καρέ του παιχνιδιού αντί για σταθερό ρυθμό ανανέωσης</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>RGB range</source>
+      <translation>Εύρος RGB</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Αυτόματα, πλήρη ή περιορισμένα επίπεδα χρώματος</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Color profile</source>
+      <translation>Χρωματικό προφίλ</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Διαδρομή προς ένα προφίλ ICC ή κενό για χρήση της προεπιλογής της οθόνης</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Identify</source>
+      <translation>Αναγνώριση</translation>
+    </message>
+    <message>
+      <location line="+7"/>
+      <source>Make this my main display</source>
+      <translation>Ορισμός ως κύριας οθόνης</translation>
+    </message>
+    <message>
+      <location line="+6"/>
       <source>Input</source>
-      <translation type="unfinished"/>
+      <translation>Είσοδος</translation>
     </message>
     <message>
       <location line="+4"/>
       <source>Mouse &amp; touchpad</source>
-      <translation type="unfinished"/>
+      <translation>Ποντίκι και επιφάνεια αφής</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Speed, tap to click, natural scrolling</source>
-      <translation type="unfinished"/>
+      <translation>Ταχύτητα, πάτημα για κλικ, φυσική κύλιση</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Keyboard</source>
-      <translation type="unfinished"/>
+      <translation>Πληκτρολόγιο</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Repeat rate, layouts, advanced settings</source>
-      <translation type="unfinished"/>
+      <translation>Ρυθμός επανάληψης, διατάξεις, προηγμένες ρυθμίσεις</translation>
     </message>
   </context>
   <context>
@@ -6777,6 +6943,39 @@ Click to continue</source>
       <location line="+1"/>
       <source>Revert</source>
       <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>Displays</name>
+    <message>
+      <location filename="../services/Displays.qml" line="+108"/>
+      <source>Built-in screen</source>
+      <translation>Ενσωματωμένη οθόνη</translation>
+    </message>
+    <message>
+      <location line="+89"/>
+      <source>Extend</source>
+      <translation>Επέκταση</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Use all connected displays</source>
+      <translation>Χρήση όλων των συνδεδεμένων οθονών</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Duplicate</source>
+      <translation>Διπλασιασμός</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Show the same picture on every display</source>
+      <translation>Εμφάνιση της ίδιας εικόνας σε κάθε οθόνη</translation>
+    </message>
+    <message>
+      <location line="+5"/>
+      <source>Only display %1</source>
+      <translation>Μόνο οθόνη %1</translation>
     </message>
   </context>
   <context>
@@ -12653,11 +12852,6 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+4"/>
-      <source>Display Modes</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
       <location line="+5"/>
       <source>Audio</source>
       <translation>Ήχος</translation>
@@ -13611,7 +13805,7 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <source>Input</source>
-      <translation type="unfinished"/>
+      <translation>Είσοδος</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -14963,12 +15157,7 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <source>Displays</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="-36"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <translation>Οθόνες</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -14978,47 +15167,47 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <source>How large everything is drawn</source>
-      <translation type="unfinished"/>
+      <translation>Πόσο μεγάλα σχεδιάζονται όλα</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Rotation</source>
-      <translation type="unfinished"/>
+      <translation>Περιστροφή</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Turn the picture to match how the screen stands</source>
-      <translation type="unfinished"/>
+      <translation>Περιστρέψτε την εικόνα ώστε να ταιριάζει με τη θέση της οθόνης</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>HDR</source>
-      <translation type="unfinished"/>
+      <translation>HDR</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Υψηλό δυναμικό εύρος και η ευρεία χρωματική γκάμα που το συνοδεύει</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Mouse &amp; touchpad</source>
-      <translation type="unfinished"/>
+      <translation>Ποντίκι και επιφάνεια αφής</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Speed, tap to click, natural scrolling</source>
-      <translation type="unfinished"/>
+      <translation>Ταχύτητα, πάτημα για κλικ, φυσική κύλιση</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Keyboard</source>
-      <translation type="unfinished"/>
+      <translation>Πληκτρολόγιο</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Repeat rate, layouts, advanced settings</source>
-      <translation type="unfinished"/>
+      <translation>Ρυθμός επανάληψης, διατάξεις, προηγμένες ρυθμίσεις</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -17017,7 +17206,7 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <source>Layout</source>
-      <translation type="unfinished"/>
+      <translation>Διάταξη</translation>
     </message>
     <message>
       <location line="+1"/>
@@ -17797,6 +17986,82 @@ Click to continue</source>
       <location line="+1"/>
       <source>Launch Caelestia wallpaper changer</source>
       <translation type="unfinished"/>
+    </message>
+    <message>
+      <source>Multiple displays</source>
+      <translation>Πολλαπλές οθόνες</translation>
+    </message>
+    <message>
+      <source>How the connected screens share the desktop</source>
+      <translation>Πώς οι συνδεδεμένες οθόνες μοιράζονται την επιφάνεια εργασίας</translation>
+    </message>
+    <message>
+      <source>Remember window locations</source>
+      <translation>Απομνημόνευση θέσεων παραθύρων</translation>
+    </message>
+    <message>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Επαναφορά παραθύρων στη θέση τους όταν οι ίδιες οθόνες συνδεθούν ξανά</translation>
+    </message>
+    <message>
+      <source>Minimize windows on disconnect</source>
+      <translation>Ελαχιστοποίηση παραθύρων κατά την αποσύνδεση της οθόνης</translation>
+    </message>
+    <message>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Απόκρυψη παραθύρων που βρίσκονταν σε μια οθόνη όταν αυτή αποσυνδεθεί</translation>
+    </message>
+    <message>
+      <source>Display</source>
+      <translation>Οθόνη</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Ανάλυση</translation>
+    </message>
+    <message>
+      <source>How many pixels the screen draws</source>
+      <translation>Πόσα εικονοστοιχεία σχεδιάζει η οθόνη</translation>
+    </message>
+    <message>
+      <source>Refresh rate</source>
+      <translation>Ρυθμός ανανέωσης</translation>
+    </message>
+    <message>
+      <source>How many times a second the picture updates</source>
+      <translation>Πόσες φορές ανά δευτερόλεπτο ενημερώνεται η εικόνα</translation>
+    </message>
+    <message>
+      <source>Mirror</source>
+      <translation>Κατοπτρισμός</translation>
+    </message>
+    <message>
+      <source>Show the same picture as another screen</source>
+      <translation>Εμφάνιση της ίδιας εικόνας όπως σε άλλη οθόνη</translation>
+    </message>
+    <message>
+      <source>Variable refresh rate</source>
+      <translation>Μεταβλητός ρυθμός ανανέωσης</translation>
+    </message>
+    <message>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Ακολούθηση του ρυθμού καρέ του παιχνιδιού αντί για σταθερό ρυθμό ανανέωσης</translation>
+    </message>
+    <message>
+      <source>RGB range</source>
+      <translation>Εύρος RGB</translation>
+    </message>
+    <message>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Αυτόματα, πλήρη ή περιορισμένα επίπεδα χρώματος</translation>
+    </message>
+    <message>
+      <source>Color profile</source>
+      <translation>Χρωματικό προφίλ</translation>
+    </message>
+    <message>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Διαδρομή προς ένα προφίλ ICC ή κενό για χρήση της προεπιλογής της οθόνης</translation>
     </message>
   </context>
   <context>
@@ -19930,6 +20195,10 @@ Check that %1 shows this code before accepting: %2</source>
       <location line="+8"/>
       <source>Open new window of dock entry 9</source>
       <translation type="unfinished"/>
+    </message>
+    <message>
+      <source>Display arrangement</source>
+      <translation>Διάταξη οθονών</translation>
     </message>
   </context>
   <context>

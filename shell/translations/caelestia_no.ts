@@ -5321,6 +5321,14 @@
       <source>News</source>
       <translation>Nyheter</translation>
     </message>
+    <message>
+      <source>Displays</source>
+      <translation>Skjermer</translation>
+    </message>
+    <message>
+      <source>Display settings</source>
+      <translation>Skjerminnstillinger</translation>
+    </message>
   </context>
   <context>
     <name>ContentList</name>
@@ -6626,16 +6634,21 @@ Click to continue</source>
     </message>
   </context>
   <context>
-    <name>DisplayModesPage</name>
+    <name>DisplayArrangement</name>
     <message>
-      <location filename="../modules/nexus/pages/display/DisplayModesPage.qml" line="+22"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <location filename="../modules/nexus/common/DisplayArrangement.qml" line="+323"/>
+      <source>No active displays</source>
+      <translation>Ingen aktive skjermer</translation>
     </message>
     <message>
-      <location line="+12"/>
-      <source>No screen reports any mode to choose from.</source>
-      <translation type="unfinished"/>
+      <location line="+17"/>
+      <source>Identify</source>
+      <translation>Identifiser</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Detect</source>
+      <translation>Oppdag</translation>
     </message>
   </context>
   <context>
@@ -6643,7 +6656,7 @@ Click to continue</source>
     <message>
       <location filename="../modules/nexus/pages/DisplayPage.qml" line="+57"/>
       <source>Normal</source>
-      <translation type="unfinished"/>
+      <translation>Normal</translation>
     </message>
     <message>
       <location line="+4"/>
@@ -6653,7 +6666,7 @@ Click to continue</source>
     <message>
       <location line="+4"/>
       <source>Upside down</source>
-      <translation type="unfinished"/>
+      <translation>Opp ned</translation>
     </message>
     <message>
       <location line="+4"/>
@@ -6661,99 +6674,252 @@ Click to continue</source>
       <translation>Høyre</translation>
     </message>
     <message>
-      <location line="+30"/>
-      <source>Unknown mode</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+25"/>
+      <location line="+231"/>
       <source>Displays</source>
-      <translation type="unfinished"/>
+      <translation>Skjermer</translation>
     </message>
     <message>
-      <location line="+15"/>
+      <location line="+16"/>
       <source>Screen settings need Plasma&apos;s kscreen package. Install it to manage displays here.</source>
-      <translation type="unfinished"/>
+      <translation>Skjerminnstillinger krever Plasmas kscreen-pakke. Installer den for å administrere skjermer her.</translation>
     </message>
     <message>
-      <location line="+19"/>
+      <location line="-154"/>
       <source>%1 (off)</source>
-      <translation type="unfinished"/>
+      <translation>%1 (av)</translation>
+    </message>
+    <message>
+      <location line="-86"/>
+      <source>Never</source>
+      <translation>Aldri</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Always</source>
+      <translation>Alltid</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <location line="+7"/>
+      <source>Automatic</source>
+      <translation>Automatisk</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Full</source>
+      <translation>Full</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Limited</source>
+      <translation>Begrenset</translation>
+    </message>
+    <message>
+      <location line="+32"/>
+      <location line="+403"/>
+      <location line="+41"/>
+      <source>None</source>
+      <translation>Ingen</translation>
+    </message>
+    <message>
+      <location line="-234"/>
+      <source>Display arrangement</source>
+      <translation>Skjermoppsett</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Drag the displays to match how they sit on your desk</source>
+      <translation>Dra skjermene slik at de samsvarer med hvordan de står på skrivebordet ditt.</translation>
+    </message>
+    <message>
+      <location line="+23"/>
+      <source>Multiple displays</source>
+      <translation>Flere skjermer</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How the connected screens share the desktop</source>
+      <translation>Hvordan de tilkoblede skjermene deler skrivebordet</translation>
+    </message>
+    <message>
+      <location line="+36"/>
+      <source>Layout</source>
+      <translation>Oppsett</translation>
     </message>
     <message>
       <location line="+3"/>
+      <source>Remember window locations</source>
+      <translation>Husk vindusplasseringer</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Sett vinduer tilbake der de var når de samme skjermene kobles til igjen</translation>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>Minimize windows on disconnect</source>
+      <translation>Minimer vinduer ved frakobling</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Skjul vinduer som var på en skjerm når den skjermen forsvinner</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Display settings</source>
+      <translation>Skjerminnstillinger</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Display</source>
+      <translation>Skjerm</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Which screen these settings apply to</source>
+      <translation>Hvilken skjerm disse innstillingene gjelder for</translation>
+    </message>
+    <message>
+      <location line="+22"/>
       <source>Enabled</source>
       <translation>Aktivert</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Drives a picture for this screen</source>
-      <translation type="unfinished"/>
+      <translation>Leverer et bilde til denne skjermen</translation>
     </message>
     <message>
       <location line="+0"/>
       <source>The last enabled screen has to stay on</source>
-      <translation type="unfinished"/>
+      <translation>Den siste aktiverte skjermen må være på</translation>
     </message>
     <message>
       <location line="+8"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <source>Resolution</source>
+      <translation>Oppløsning</translation>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+1"/>
+      <source>How many pixels the screen draws</source>
+      <translation>Hvor mange piksler skjermen viser</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Refresh rate</source>
+      <translation>Oppdateringsfrekvens</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How many times a second the picture updates</source>
+      <translation>Hvor mange ganger i sekundet bildet oppdateres</translation>
+    </message>
+    <message>
+      <location line="+21"/>
       <source>Scale</source>
       <translation>Skala</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>How large everything is drawn</source>
-      <translation type="unfinished"/>
+      <translation>Hvor stort alt vises</translation>
     </message>
     <message>
       <location line="+9"/>
       <source>Rotation</source>
-      <translation type="unfinished"/>
+      <translation>Rotasjon</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Turn the picture to match how the screen stands</source>
-      <translation type="unfinished"/>
+      <translation>Roter bildet slik at det samsvarer med hvordan skjermen står</translation>
     </message>
     <message>
-      <location line="+10"/>
+      <location line="+9"/>
       <source>HDR</source>
-      <translation type="unfinished"/>
+      <translation>HDR</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Høyt dynamisk område og det brede fargespennet som hører med</translation>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+7"/>
+      <source>Mirror</source>
+      <translation>Speil</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Show the same picture as another screen</source>
+      <translation>Vis det samme bildet som en annen skjerm</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Variable refresh rate</source>
+      <translation>Variabel oppdateringsfrekvens</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Følg spillets bildefrekvens i stedet for en fast oppdateringsfrekvens</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>RGB range</source>
+      <translation>RGB-område</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Automatiske, fulle eller begrensede fargenivåer</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Color profile</source>
+      <translation>Fargeprofil</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Sti til en ICC-profil, eller tom for å bruke skjermens standard</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Identify</source>
+      <translation>Identifiser</translation>
+    </message>
+    <message>
+      <location line="+7"/>
+      <source>Make this my main display</source>
+      <translation>Gjør dette til min hovedskjerm</translation>
+    </message>
+    <message>
+      <location line="+6"/>
       <source>Input</source>
-      <translation type="unfinished"/>
+      <translation>Inndata</translation>
     </message>
     <message>
       <location line="+4"/>
       <source>Mouse &amp; touchpad</source>
-      <translation type="unfinished"/>
+      <translation>Mus og styreplate</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Speed, tap to click, natural scrolling</source>
-      <translation type="unfinished"/>
+      <translation>Hastighet, trykk for å klikke, naturlig rulling</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Keyboard</source>
-      <translation type="unfinished"/>
+      <translation>Tastatur</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Repeat rate, layouts, advanced settings</source>
-      <translation type="unfinished"/>
+      <translation>Gjentakelseshastighet, oppsett, avanserte innstillinger</translation>
     </message>
   </context>
   <context>
@@ -6777,6 +6943,39 @@ Click to continue</source>
       <location line="+1"/>
       <source>Revert</source>
       <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>Displays</name>
+    <message>
+      <location filename="../services/Displays.qml" line="+108"/>
+      <source>Built-in screen</source>
+      <translation>Innebygd skjerm</translation>
+    </message>
+    <message>
+      <location line="+89"/>
+      <source>Extend</source>
+      <translation>Utvid</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Use all connected displays</source>
+      <translation>Bruk alle tilkoblede skjermer</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Duplicate</source>
+      <translation>Dupliser</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Show the same picture on every display</source>
+      <translation>Vis det samme bildet på alle skjermer</translation>
+    </message>
+    <message>
+      <location line="+5"/>
+      <source>Only display %1</source>
+      <translation>Kun skjerm %1</translation>
     </message>
   </context>
   <context>
@@ -12653,11 +12852,6 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+4"/>
-      <source>Display Modes</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
       <location line="+5"/>
       <source>Audio</source>
       <translation>Lyd</translation>
@@ -13611,7 +13805,7 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <source>Input</source>
-      <translation type="unfinished"/>
+      <translation>Inndata</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -14963,12 +15157,7 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <source>Displays</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="-36"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <translation>Skjermer</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -14978,47 +15167,47 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <source>How large everything is drawn</source>
-      <translation type="unfinished"/>
+      <translation>Hvor stort alt vises</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Rotation</source>
-      <translation type="unfinished"/>
+      <translation>Rotasjon</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Turn the picture to match how the screen stands</source>
-      <translation type="unfinished"/>
+      <translation>Roter bildet slik at det samsvarer med hvordan skjermen står</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>HDR</source>
-      <translation type="unfinished"/>
+      <translation>HDR</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Høyt dynamisk område og det brede fargespennet som hører med</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Mouse &amp; touchpad</source>
-      <translation type="unfinished"/>
+      <translation>Mus og styreplate</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Speed, tap to click, natural scrolling</source>
-      <translation type="unfinished"/>
+      <translation>Hastighet, trykk for å klikke, naturlig rulling</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Keyboard</source>
-      <translation type="unfinished"/>
+      <translation>Tastatur</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Repeat rate, layouts, advanced settings</source>
-      <translation type="unfinished"/>
+      <translation>Gjentakelseshastighet, oppsett, avanserte innstillinger</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -17017,7 +17206,7 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <source>Layout</source>
-      <translation type="unfinished"/>
+      <translation>Oppsett</translation>
     </message>
     <message>
       <location line="+1"/>
@@ -17797,6 +17986,82 @@ Click to continue</source>
       <location line="+1"/>
       <source>Launch Caelestia wallpaper changer</source>
       <translation type="unfinished"/>
+    </message>
+    <message>
+      <source>Multiple displays</source>
+      <translation>Flere skjermer</translation>
+    </message>
+    <message>
+      <source>How the connected screens share the desktop</source>
+      <translation>Hvordan de tilkoblede skjermene deler skrivebordet</translation>
+    </message>
+    <message>
+      <source>Remember window locations</source>
+      <translation>Husk vindusplasseringer</translation>
+    </message>
+    <message>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Sett vinduer tilbake der de var når de samme skjermene kobles til igjen</translation>
+    </message>
+    <message>
+      <source>Minimize windows on disconnect</source>
+      <translation>Minimer vinduer ved frakobling</translation>
+    </message>
+    <message>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Skjul vinduer som var på en skjerm når den skjermen forsvinner</translation>
+    </message>
+    <message>
+      <source>Display</source>
+      <translation>Skjerm</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Oppløsning</translation>
+    </message>
+    <message>
+      <source>How many pixels the screen draws</source>
+      <translation>Hvor mange piksler skjermen viser</translation>
+    </message>
+    <message>
+      <source>Refresh rate</source>
+      <translation>Oppdateringsfrekvens</translation>
+    </message>
+    <message>
+      <source>How many times a second the picture updates</source>
+      <translation>Hvor mange ganger i sekundet bildet oppdateres</translation>
+    </message>
+    <message>
+      <source>Mirror</source>
+      <translation>Speil</translation>
+    </message>
+    <message>
+      <source>Show the same picture as another screen</source>
+      <translation>Vis det samme bildet som en annen skjerm</translation>
+    </message>
+    <message>
+      <source>Variable refresh rate</source>
+      <translation>Variabel oppdateringsfrekvens</translation>
+    </message>
+    <message>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Følg spillets bildefrekvens i stedet for en fast oppdateringsfrekvens</translation>
+    </message>
+    <message>
+      <source>RGB range</source>
+      <translation>RGB-område</translation>
+    </message>
+    <message>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Automatiske, fulle eller begrensede fargenivåer</translation>
+    </message>
+    <message>
+      <source>Color profile</source>
+      <translation>Fargeprofil</translation>
+    </message>
+    <message>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Sti til en ICC-profil, eller tom for å bruke skjermens standard</translation>
     </message>
   </context>
   <context>
@@ -19930,6 +20195,10 @@ Check that %1 shows this code before accepting: %2</source>
       <location line="+8"/>
       <source>Open new window of dock entry 9</source>
       <translation type="unfinished"/>
+    </message>
+    <message>
+      <source>Display arrangement</source>
+      <translation>Skjermoppsett</translation>
     </message>
   </context>
   <context>

@@ -5321,6 +5321,14 @@
       <source>News</source>
       <translation type="unfinished"/>
     </message>
+    <message>
+      <source>Displays</source>
+      <translation>Màn hình</translation>
+    </message>
+    <message>
+      <source>Display settings</source>
+      <translation>Cài đặt màn hình</translation>
+    </message>
   </context>
   <context>
     <name>ContentList</name>
@@ -6625,16 +6633,21 @@ Click to continue</source>
     </message>
   </context>
   <context>
-    <name>DisplayModesPage</name>
+    <name>DisplayArrangement</name>
     <message>
-      <location filename="../modules/nexus/pages/display/DisplayModesPage.qml" line="+22"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <location filename="../modules/nexus/common/DisplayArrangement.qml" line="+323"/>
+      <source>No active displays</source>
+      <translation>Không có màn hình đang hoạt động</translation>
     </message>
     <message>
-      <location line="+12"/>
-      <source>No screen reports any mode to choose from.</source>
-      <translation type="unfinished"/>
+      <location line="+17"/>
+      <source>Identify</source>
+      <translation>Nhận diện</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Detect</source>
+      <translation>Phát hiện</translation>
     </message>
   </context>
   <context>
@@ -6642,117 +6655,270 @@ Click to continue</source>
     <message>
       <location filename="../modules/nexus/pages/DisplayPage.qml" line="+57"/>
       <source>Normal</source>
-      <translation type="unfinished"/>
+      <translation>Bình thường</translation>
     </message>
     <message>
       <location line="+4"/>
       <source>Left</source>
-      <translation type="unfinished"/>
+      <translation>Trái</translation>
     </message>
     <message>
       <location line="+4"/>
       <source>Upside down</source>
-      <translation type="unfinished"/>
+      <translation>Lộn ngược</translation>
     </message>
     <message>
       <location line="+4"/>
       <source>Right</source>
-      <translation type="unfinished"/>
+      <translation>Phải</translation>
     </message>
     <message>
-      <location line="+30"/>
-      <source>Unknown mode</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="+25"/>
+      <location line="+231"/>
       <source>Displays</source>
-      <translation type="unfinished"/>
+      <translation>Màn hình</translation>
     </message>
     <message>
-      <location line="+15"/>
+      <location line="+16"/>
       <source>Screen settings need Plasma&apos;s kscreen package. Install it to manage displays here.</source>
-      <translation type="unfinished"/>
+      <translation>Cài đặt màn hình cần gói kscreen của Plasma. Hãy cài đặt gói này để quản lý màn hình tại đây.</translation>
     </message>
     <message>
-      <location line="+19"/>
+      <location line="-154"/>
       <source>%1 (off)</source>
-      <translation type="unfinished"/>
+      <translation>%1 (tắt)</translation>
+    </message>
+    <message>
+      <location line="-86"/>
+      <source>Never</source>
+      <translation>Không bao giờ</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Always</source>
+      <translation>Luôn luôn</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <location line="+7"/>
+      <source>Automatic</source>
+      <translation>Tự động</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Full</source>
+      <translation>Đầy đủ</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Limited</source>
+      <translation>Giới hạn</translation>
+    </message>
+    <message>
+      <location line="+32"/>
+      <location line="+403"/>
+      <location line="+41"/>
+      <source>None</source>
+      <translation>Không</translation>
+    </message>
+    <message>
+      <location line="-234"/>
+      <source>Display arrangement</source>
+      <translation>Sắp xếp màn hình</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Drag the displays to match how they sit on your desk</source>
+      <translation>Kéo các màn hình để khớp với vị trí của chúng trên bàn làm việc</translation>
+    </message>
+    <message>
+      <location line="+23"/>
+      <source>Multiple displays</source>
+      <translation>Nhiều màn hình</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How the connected screens share the desktop</source>
+      <translation>Cách các màn hình được kết nối chia sẻ màn hình nền</translation>
+    </message>
+    <message>
+      <location line="+36"/>
+      <source>Layout</source>
+      <translation>Bố cục</translation>
     </message>
     <message>
       <location line="+3"/>
+      <source>Remember window locations</source>
+      <translation>Ghi nhớ vị trí cửa sổ</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Đặt cửa sổ trở lại vị trí cũ khi các màn hình đó kết nối lại</translation>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>Minimize windows on disconnect</source>
+      <translation>Thu nhỏ cửa sổ khi ngắt kết nối</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Ẩn các cửa sổ trên một màn hình khi màn hình đó biến mất</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Display settings</source>
+      <translation>Cài đặt màn hình</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Display</source>
+      <translation>Màn hình</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Which screen these settings apply to</source>
+      <translation>Màn hình để áp dụng các cài đặt này</translation>
+    </message>
+    <message>
+      <location line="+22"/>
       <source>Enabled</source>
-      <translation type="unfinished"/>
+      <translation>Đang bật</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Drives a picture for this screen</source>
-      <translation type="unfinished"/>
+      <translation>Cung cấp hình ảnh cho màn hình này</translation>
     </message>
     <message>
       <location line="+0"/>
       <source>The last enabled screen has to stay on</source>
-      <translation type="unfinished"/>
+      <translation>Màn hình được bật cuối cùng phải luôn bật</translation>
     </message>
     <message>
       <location line="+8"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <source>Resolution</source>
+      <translation>Độ phân giải</translation>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+1"/>
+      <source>How many pixels the screen draws</source>
+      <translation>Số pixel mà màn hình hiển thị</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Refresh rate</source>
+      <translation>Tần số quét</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How many times a second the picture updates</source>
+      <translation>Số lần hình ảnh được cập nhật mỗi giây</translation>
+    </message>
+    <message>
+      <location line="+21"/>
       <source>Scale</source>
-      <translation type="unfinished"/>
+      <translation>Tỷ lệ</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>How large everything is drawn</source>
-      <translation type="unfinished"/>
+      <translation>Mọi thứ được vẽ lớn đến mức nào</translation>
     </message>
     <message>
       <location line="+9"/>
       <source>Rotation</source>
-      <translation type="unfinished"/>
+      <translation>Xoay</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Turn the picture to match how the screen stands</source>
-      <translation type="unfinished"/>
+      <translation>Xoay hình ảnh để khớp với hướng đặt màn hình</translation>
     </message>
     <message>
-      <location line="+10"/>
+      <location line="+9"/>
       <source>HDR</source>
-      <translation type="unfinished"/>
+      <translation>HDR</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Dải động cao và dải màu rộng đi kèm</translation>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+7"/>
+      <source>Mirror</source>
+      <translation>Phản chiếu</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Show the same picture as another screen</source>
+      <translation>Hiển thị cùng hình ảnh với màn hình khác</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Variable refresh rate</source>
+      <translation>Tần số quét thích ứng</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Theo tốc độ khung hình của trò chơi thay vì tần số quét cố định</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>RGB range</source>
+      <translation>Dải RGB</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Mức màu tự động, đầy đủ hoặc giới hạn</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Color profile</source>
+      <translation>Hồ sơ màu</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Đường dẫn đến hồ sơ ICC, hoặc để trống để dùng mặc định của màn hình</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Identify</source>
+      <translation>Nhận diện</translation>
+    </message>
+    <message>
+      <location line="+7"/>
+      <source>Make this my main display</source>
+      <translation>Đặt màn hình này làm màn hình chính</translation>
+    </message>
+    <message>
+      <location line="+6"/>
       <source>Input</source>
-      <translation type="unfinished"/>
+      <translation>Đầu vào</translation>
     </message>
     <message>
       <location line="+4"/>
       <source>Mouse &amp; touchpad</source>
-      <translation type="unfinished"/>
+      <translation>Chuột và bàn di chuột</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Speed, tap to click, natural scrolling</source>
-      <translation type="unfinished"/>
+      <translation>Tốc độ, chạm để nhấp, cuộn tự nhiên</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Keyboard</source>
-      <translation type="unfinished"/>
+      <translation>Bàn phím</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Repeat rate, layouts, advanced settings</source>
-      <translation type="unfinished"/>
+      <translation>Tốc độ lặp phím, bố cục, cài đặt nâng cao</translation>
     </message>
   </context>
   <context>
@@ -6776,6 +6942,39 @@ Click to continue</source>
       <location line="+1"/>
       <source>Revert</source>
       <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>Displays</name>
+    <message>
+      <location filename="../services/Displays.qml" line="+108"/>
+      <source>Built-in screen</source>
+      <translation>Màn hình tích hợp</translation>
+    </message>
+    <message>
+      <location line="+89"/>
+      <source>Extend</source>
+      <translation>Mở rộng</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Use all connected displays</source>
+      <translation>Sử dụng tất cả màn hình đã kết nối</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Duplicate</source>
+      <translation>Nhân bản</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Show the same picture on every display</source>
+      <translation>Hiển thị cùng một hình ảnh trên mọi màn hình</translation>
+    </message>
+    <message>
+      <location line="+5"/>
+      <source>Only display %1</source>
+      <translation>Chỉ hiển thị trên màn hình %1</translation>
     </message>
   </context>
   <context>
@@ -12652,11 +12851,6 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+4"/>
-      <source>Display Modes</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
       <location line="+5"/>
       <source>Audio</source>
       <translation type="unfinished"/>
@@ -13610,7 +13804,7 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <source>Input</source>
-      <translation type="unfinished"/>
+      <translation>Đầu vào</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -14586,7 +14780,7 @@ Click to continue</source>
       <location line="+21"/>
       <location line="+583"/>
       <source>Enabled</source>
-      <translation type="unfinished"/>
+      <translation>Đang bật</translation>
     </message>
     <message>
       <location line="-2264"/>
@@ -14962,62 +15156,57 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <source>Displays</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
-      <location line="-36"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation type="unfinished"/>
+      <translation>Màn hình</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Scale</source>
-      <translation type="unfinished"/>
+      <translation>Tỷ lệ</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>How large everything is drawn</source>
-      <translation type="unfinished"/>
+      <translation>Mọi thứ được vẽ lớn đến mức nào</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Rotation</source>
-      <translation type="unfinished"/>
+      <translation>Xoay</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Turn the picture to match how the screen stands</source>
-      <translation type="unfinished"/>
+      <translation>Xoay hình ảnh để khớp với hướng đặt màn hình</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>HDR</source>
-      <translation type="unfinished"/>
+      <translation>HDR</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Dải động cao và dải màu rộng đi kèm</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Mouse &amp; touchpad</source>
-      <translation type="unfinished"/>
+      <translation>Chuột và bàn di chuột</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Speed, tap to click, natural scrolling</source>
-      <translation type="unfinished"/>
+      <translation>Tốc độ, chạm để nhấp, cuộn tự nhiên</translation>
     </message>
     <message>
       <location line="+6"/>
       <source>Keyboard</source>
-      <translation type="unfinished"/>
+      <translation>Bàn phím</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>Repeat rate, layouts, advanced settings</source>
-      <translation type="unfinished"/>
+      <translation>Tốc độ lặp phím, bố cục, cài đặt nâng cao</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -17016,7 +17205,7 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <source>Layout</source>
-      <translation type="unfinished"/>
+      <translation>Bố cục</translation>
     </message>
     <message>
       <location line="+1"/>
@@ -17796,6 +17985,82 @@ Click to continue</source>
       <location line="+1"/>
       <source>Launch Caelestia wallpaper changer</source>
       <translation type="unfinished"/>
+    </message>
+    <message>
+      <source>Multiple displays</source>
+      <translation>Nhiều màn hình</translation>
+    </message>
+    <message>
+      <source>How the connected screens share the desktop</source>
+      <translation>Cách các màn hình được kết nối chia sẻ màn hình nền</translation>
+    </message>
+    <message>
+      <source>Remember window locations</source>
+      <translation>Ghi nhớ vị trí cửa sổ</translation>
+    </message>
+    <message>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Đặt cửa sổ trở lại vị trí cũ khi các màn hình đó kết nối lại</translation>
+    </message>
+    <message>
+      <source>Minimize windows on disconnect</source>
+      <translation>Thu nhỏ cửa sổ khi ngắt kết nối</translation>
+    </message>
+    <message>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Ẩn các cửa sổ trên một màn hình khi màn hình đó biến mất</translation>
+    </message>
+    <message>
+      <source>Display</source>
+      <translation>Màn hình</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Độ phân giải</translation>
+    </message>
+    <message>
+      <source>How many pixels the screen draws</source>
+      <translation>Số pixel mà màn hình hiển thị</translation>
+    </message>
+    <message>
+      <source>Refresh rate</source>
+      <translation>Tần số quét</translation>
+    </message>
+    <message>
+      <source>How many times a second the picture updates</source>
+      <translation>Số lần hình ảnh được cập nhật mỗi giây</translation>
+    </message>
+    <message>
+      <source>Mirror</source>
+      <translation>Phản chiếu</translation>
+    </message>
+    <message>
+      <source>Show the same picture as another screen</source>
+      <translation>Hiển thị cùng hình ảnh với màn hình khác</translation>
+    </message>
+    <message>
+      <source>Variable refresh rate</source>
+      <translation>Tần số quét thích ứng</translation>
+    </message>
+    <message>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Theo tốc độ khung hình của trò chơi thay vì tần số quét cố định</translation>
+    </message>
+    <message>
+      <source>RGB range</source>
+      <translation>Dải RGB</translation>
+    </message>
+    <message>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Mức màu tự động, đầy đủ hoặc giới hạn</translation>
+    </message>
+    <message>
+      <source>Color profile</source>
+      <translation>Hồ sơ màu</translation>
+    </message>
+    <message>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Đường dẫn đến hồ sơ ICC, hoặc để trống để dùng mặc định của màn hình</translation>
     </message>
   </context>
   <context>
@@ -19929,6 +20194,10 @@ Check that %1 shows this code before accepting: %2</source>
       <location line="+8"/>
       <source>Open new window of dock entry 9</source>
       <translation type="unfinished"/>
+    </message>
+    <message>
+      <source>Display arrangement</source>
+      <translation>Sắp xếp màn hình</translation>
     </message>
   </context>
   <context>

@@ -5321,6 +5321,14 @@
       <source>News</source>
       <translation>Haberler</translation>
     </message>
+    <message>
+      <source>Displays</source>
+      <translation>Ekranlar</translation>
+    </message>
+    <message>
+      <source>Display settings</source>
+      <translation>Ekran ayarları</translation>
+    </message>
   </context>
   <context>
     <name>ContentList</name>
@@ -6629,16 +6637,21 @@ Tıklayarak devam et</translation>
     </message>
   </context>
   <context>
-    <name>DisplayModesPage</name>
+    <name>DisplayArrangement</name>
     <message>
-      <location filename="../modules/nexus/pages/display/DisplayModesPage.qml" line="+22"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation>Çözünürlük ve yenileme hızı</translation>
+      <location filename="../modules/nexus/common/DisplayArrangement.qml" line="+323"/>
+      <source>No active displays</source>
+      <translation>Etkin ekran yok</translation>
     </message>
     <message>
-      <location line="+12"/>
-      <source>No screen reports any mode to choose from.</source>
-      <translation>Seçilecek bir mod rapor eden ekran yok.</translation>
+      <location line="+17"/>
+      <source>Identify</source>
+      <translation>Tanımla</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Detect</source>
+      <translation>Algıla</translation>
     </message>
   </context>
   <context>
@@ -6664,27 +6677,115 @@ Tıklayarak devam et</translation>
       <translation>Sağ</translation>
     </message>
     <message>
-      <location line="+30"/>
-      <source>Unknown mode</source>
-      <translation>Bilinmeyen mod</translation>
-    </message>
-    <message>
-      <location line="+25"/>
+      <location line="+231"/>
       <source>Displays</source>
       <translation>Ekranlar</translation>
     </message>
     <message>
-      <location line="+15"/>
+      <location line="+16"/>
       <source>Screen settings need Plasma&apos;s kscreen package. Install it to manage displays here.</source>
       <translation>Ekran ayarları için Plasma&apos;nın kscreen paketine ihtiyaç var. Buradan ekranları yönetmek için kurun.</translation>
     </message>
     <message>
-      <location line="+19"/>
+      <location line="-154"/>
       <source>%1 (off)</source>
       <translation>%1 (kapalı)</translation>
     </message>
     <message>
+      <location line="-86"/>
+      <source>Never</source>
+      <translation>Asla</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Always</source>
+      <translation>Her zaman</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <location line="+7"/>
+      <source>Automatic</source>
+      <translation>Otomatik</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Full</source>
+      <translation>Tam</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Limited</source>
+      <translation>Sınırlı</translation>
+    </message>
+    <message>
+      <location line="+32"/>
+      <location line="+403"/>
+      <location line="+41"/>
+      <source>None</source>
+      <translation>Yok</translation>
+    </message>
+    <message>
+      <location line="-234"/>
+      <source>Display arrangement</source>
+      <translation>Ekran düzeni</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Drag the displays to match how they sit on your desk</source>
+      <translation>Ekranları masanızdaki konumlarına uyacak şekilde sürükleyin</translation>
+    </message>
+    <message>
+      <location line="+23"/>
+      <source>Multiple displays</source>
+      <translation>Birden çok ekran</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How the connected screens share the desktop</source>
+      <translation>Bağlı ekranların masaüstünü nasıl paylaşacağı</translation>
+    </message>
+    <message>
+      <location line="+36"/>
+      <source>Layout</source>
+      <translation>Düzen</translation>
+    </message>
+    <message>
       <location line="+3"/>
+      <source>Remember window locations</source>
+      <translation>Pencere konumlarını hatırla</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Aynı ekranlar yeniden bağlandığında pencereleri oldukları yere geri koy</translation>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>Minimize windows on disconnect</source>
+      <translation>Bağlantı kesildiğinde pencereleri simge durumuna küçült</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Bir ekranda bulunan pencereleri, o ekran kaybolduğunda gizle</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Display settings</source>
+      <translation>Ekran ayarları</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Display</source>
+      <translation>Ekran</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Which screen these settings apply to</source>
+      <translation>Bu ayarların hangi ekrana uygulanacağı</translation>
+    </message>
+    <message>
+      <location line="+22"/>
       <source>Enabled</source>
       <translation>Etkin</translation>
     </message>
@@ -6700,11 +6801,26 @@ Tıklayarak devam et</translation>
     </message>
     <message>
       <location line="+8"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation>Çözünürlük ve yenileme hızı</translation>
+      <source>Resolution</source>
+      <translation>Çözünürlük</translation>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+1"/>
+      <source>How many pixels the screen draws</source>
+      <translation>Ekranın çizdiği piksel sayısı</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Refresh rate</source>
+      <translation>Yenileme hızı</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How many times a second the picture updates</source>
+      <translation>Görüntünün saniyede kaç kez yenilendiği</translation>
+    </message>
+    <message>
+      <location line="+21"/>
       <source>Scale</source>
       <translation>Ölçek</translation>
     </message>
@@ -6724,7 +6840,7 @@ Tıklayarak devam et</translation>
       <translation>Ekranın duruşuna uymak için resmi döndür</translation>
     </message>
     <message>
-      <location line="+10"/>
+      <location line="+9"/>
       <source>HDR</source>
       <translation>HDR</translation>
     </message>
@@ -6734,7 +6850,57 @@ Tıklayarak devam et</translation>
       <translation>Yüksek dinamik aralık ve buna eşlik eden geniş renk gamı</translation>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+7"/>
+      <source>Mirror</source>
+      <translation>Yansıt</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Show the same picture as another screen</source>
+      <translation>Başka bir ekranla aynı resmi göster</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Variable refresh rate</source>
+      <translation>Değişken yenileme hızı</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Sabit yenileme hızı yerine oyunun kare hızını takip et</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>RGB range</source>
+      <translation>RGB erimi</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Otomatik, tam veya sınırlı renk seviyeleri</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Color profile</source>
+      <translation>Renk profili</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>ICC profilinin yolu, boş bırakılırsa ekranın varsayılanı kullanılır</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Identify</source>
+      <translation>Tanımla</translation>
+    </message>
+    <message>
+      <location line="+7"/>
+      <source>Make this my main display</source>
+      <translation>Bunu ana ekranım yap</translation>
+    </message>
+    <message>
+      <location line="+6"/>
       <source>Input</source>
       <translation>Giriş</translation>
     </message>
@@ -6780,6 +6946,39 @@ Tıklayarak devam et</translation>
       <location line="+1"/>
       <source>Revert</source>
       <translation>Geri al</translation>
+    </message>
+  </context>
+  <context>
+    <name>Displays</name>
+    <message>
+      <location filename="../services/Displays.qml" line="+108"/>
+      <source>Built-in screen</source>
+      <translation>Yerleşik ekran</translation>
+    </message>
+    <message>
+      <location line="+89"/>
+      <source>Extend</source>
+      <translation>Genişlet</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Use all connected displays</source>
+      <translation>Bağlı tüm ekranları kullanır</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Duplicate</source>
+      <translation>Yinele</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Show the same picture on every display</source>
+      <translation>Her ekranda aynı görüntüyü gösterir</translation>
+    </message>
+    <message>
+      <location line="+5"/>
+      <source>Only display %1</source>
+      <translation>Yalnızca %1 ekranını göster</translation>
     </message>
   </context>
   <context>
@@ -12656,11 +12855,6 @@ Tıklayarak devam et</translation>
       <translation>Çözünürlük, yenileme hızı, yönelim, kesirli ölçekleme ve HDR</translation>
     </message>
     <message>
-      <location line="+4"/>
-      <source>Display Modes</source>
-      <translation>Ekran Modları</translation>
-    </message>
-    <message>
       <location line="+5"/>
       <source>Audio</source>
       <translation>Ses</translation>
@@ -14967,11 +15161,6 @@ Tıklayarak devam et</translation>
       <location line="+7"/>
       <source>Displays</source>
       <translation>Ekranlar</translation>
-    </message>
-    <message>
-      <location line="-36"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation>Çözünürlük ve yenileme hızı</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -17801,6 +17990,82 @@ Tıklayarak devam et</translation>
       <source>Launch Caelestia wallpaper changer</source>
       <translation>Caelestia duvar kağıdı değiştiriciyi başlat</translation>
     </message>
+    <message>
+      <source>Multiple displays</source>
+      <translation>Birden çok ekran</translation>
+    </message>
+    <message>
+      <source>How the connected screens share the desktop</source>
+      <translation>Bağlı ekranların masaüstünü nasıl paylaşacağı</translation>
+    </message>
+    <message>
+      <source>Remember window locations</source>
+      <translation>Pencere konumlarını hatırla</translation>
+    </message>
+    <message>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Aynı ekranlar yeniden bağlandığında pencereleri oldukları yere geri koy</translation>
+    </message>
+    <message>
+      <source>Minimize windows on disconnect</source>
+      <translation>Bağlantı kesildiğinde pencereleri simge durumuna küçült</translation>
+    </message>
+    <message>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Bir ekranda bulunan pencereleri, o ekran kaybolduğunda gizle</translation>
+    </message>
+    <message>
+      <source>Display</source>
+      <translation>Ekran</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Çözünürlük</translation>
+    </message>
+    <message>
+      <source>How many pixels the screen draws</source>
+      <translation>Ekranın çizdiği piksel sayısı</translation>
+    </message>
+    <message>
+      <source>Refresh rate</source>
+      <translation>Yenileme hızı</translation>
+    </message>
+    <message>
+      <source>How many times a second the picture updates</source>
+      <translation>Görüntünün saniyede kaç kez yenilendiği</translation>
+    </message>
+    <message>
+      <source>Mirror</source>
+      <translation>Yansıt</translation>
+    </message>
+    <message>
+      <source>Show the same picture as another screen</source>
+      <translation>Başka bir ekranla aynı resmi göster</translation>
+    </message>
+    <message>
+      <source>Variable refresh rate</source>
+      <translation>Değişken yenileme hızı</translation>
+    </message>
+    <message>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Sabit yenileme hızı yerine oyunun kare hızını takip et</translation>
+    </message>
+    <message>
+      <source>RGB range</source>
+      <translation>RGB erimi</translation>
+    </message>
+    <message>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Otomatik, tam veya sınırlı renk seviyeleri</translation>
+    </message>
+    <message>
+      <source>Color profile</source>
+      <translation>Renk profili</translation>
+    </message>
+    <message>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>ICC profilinin yolu, boş bırakılırsa ekranın varsayılanı kullanılır</translation>
+    </message>
   </context>
   <context>
     <name>PasswordPill</name>
@@ -19938,6 +20203,10 @@ Kabul etmeden önce %1&apos;ün bu kodu gösterdiğini kontrol edin: %2</transla
       <location line="+8"/>
       <source>Open new window of dock entry 9</source>
       <translation>9. dock girişinin yeni penceresini aç</translation>
+    </message>
+    <message>
+      <source>Display arrangement</source>
+      <translation>Ekran düzeni</translation>
     </message>
   </context>
   <context>

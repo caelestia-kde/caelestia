@@ -5321,6 +5321,14 @@
       <source>News</source>
       <translation>Notícias</translation>
     </message>
+    <message>
+      <source>Displays</source>
+      <translation>Monitores</translation>
+    </message>
+    <message>
+      <source>Display settings</source>
+      <translation>Configurações dos monitores</translation>
+    </message>
   </context>
   <context>
     <name>ContentList</name>
@@ -6629,16 +6637,21 @@ Clique para continuar</translation>
     </message>
   </context>
   <context>
-    <name>DisplayModesPage</name>
+    <name>DisplayArrangement</name>
     <message>
-      <location filename="../modules/nexus/pages/display/DisplayModesPage.qml" line="+22"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation>Resolução e taxa de atualização</translation>
+      <location filename="../modules/nexus/common/DisplayArrangement.qml" line="+323"/>
+      <source>No active displays</source>
+      <translation>Nenhum monitor ativo</translation>
     </message>
     <message>
-      <location line="+12"/>
-      <source>No screen reports any mode to choose from.</source>
-      <translation>Nenhuma tela informa modos para escolher.</translation>
+      <location line="+17"/>
+      <source>Identify</source>
+      <translation>Identificar</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Detect</source>
+      <translation>Detectar</translation>
     </message>
   </context>
   <context>
@@ -6664,27 +6677,115 @@ Clique para continuar</translation>
       <translation>Direita</translation>
     </message>
     <message>
-      <location line="+30"/>
-      <source>Unknown mode</source>
-      <translation>Modo desconhecido</translation>
-    </message>
-    <message>
-      <location line="+25"/>
+      <location line="+231"/>
       <source>Displays</source>
       <translation>Monitores</translation>
     </message>
     <message>
-      <location line="+15"/>
+      <location line="+16"/>
       <source>Screen settings need Plasma&apos;s kscreen package. Install it to manage displays here.</source>
-      <translation type="unfinished"/>
+      <translation>As configurações de tela exigem o pacote kscreen do Plasma. Instale-o para gerenciar os monitores aqui.</translation>
     </message>
     <message>
-      <location line="+19"/>
+      <location line="-154"/>
       <source>%1 (off)</source>
       <translation>%1 (desligado)</translation>
     </message>
     <message>
+      <location line="-86"/>
+      <source>Never</source>
+      <translation>Nunca</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Always</source>
+      <translation>Sempre</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <location line="+7"/>
+      <source>Automatic</source>
+      <translation>Automático</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Full</source>
+      <translation>Completa</translation>
+    </message>
+    <message>
+      <location line="+4"/>
+      <source>Limited</source>
+      <translation>Limitada</translation>
+    </message>
+    <message>
+      <location line="+32"/>
+      <location line="+403"/>
+      <location line="+41"/>
+      <source>None</source>
+      <translation>Nenhum</translation>
+    </message>
+    <message>
+      <location line="-234"/>
+      <source>Display arrangement</source>
+      <translation>Organização dos monitores</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Drag the displays to match how they sit on your desk</source>
+      <translation>Arraste os monitores para organizá-los como estão na sua mesa</translation>
+    </message>
+    <message>
+      <location line="+23"/>
+      <source>Multiple displays</source>
+      <translation>Vários monitores</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How the connected screens share the desktop</source>
+      <translation>Como as telas conectadas compartilham a área de trabalho</translation>
+    </message>
+    <message>
+      <location line="+36"/>
+      <source>Layout</source>
+      <translation>Layout</translation>
+    </message>
+    <message>
       <location line="+3"/>
+      <source>Remember window locations</source>
+      <translation>Lembrar posições das janelas</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Colocar as janelas de volta onde estavam quando as mesmas telas se reconectarem</translation>
+    </message>
+    <message>
+      <location line="+6"/>
+      <source>Minimize windows on disconnect</source>
+      <translation>Minimizar janelas ao desconectar</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Ocultar janelas que estavam em uma tela quando ela é desconectada</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Display settings</source>
+      <translation>Configurações dos monitores</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Display</source>
+      <translation>Monitor</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Which screen these settings apply to</source>
+      <translation>A qual monitor se aplicam estas configurações</translation>
+    </message>
+    <message>
+      <location line="+22"/>
       <source>Enabled</source>
       <translation>Ativado</translation>
     </message>
@@ -6700,11 +6801,26 @@ Clique para continuar</translation>
     </message>
     <message>
       <location line="+8"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation>Resolução e taxa de atualização</translation>
+      <source>Resolution</source>
+      <translation>Resolução</translation>
     </message>
     <message>
-      <location line="+9"/>
+      <location line="+1"/>
+      <source>How many pixels the screen draws</source>
+      <translation>Quantos pixels a tela exibe</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Refresh rate</source>
+      <translation>Taxa de atualização</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>How many times a second the picture updates</source>
+      <translation>Quantas vezes por segundo a imagem é atualizada</translation>
+    </message>
+    <message>
+      <location line="+21"/>
       <source>Scale</source>
       <translation>Escala</translation>
     </message>
@@ -6724,17 +6840,67 @@ Clique para continuar</translation>
       <translation>Gire a imagem para combinar com a posição da tela</translation>
     </message>
     <message>
-      <location line="+10"/>
+      <location line="+9"/>
       <source>HDR</source>
       <translation>HDR</translation>
     </message>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Alto alcance dinâmico e a ampla gama de cores que o acompanha</translation>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+7"/>
+      <source>Mirror</source>
+      <translation>Espelhar</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Show the same picture as another screen</source>
+      <translation>Mostrar a mesma imagem que outra tela</translation>
+    </message>
+    <message>
+      <location line="+22"/>
+      <source>Variable refresh rate</source>
+      <translation>Taxa de atualização variável</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Acompanhar a taxa de quadros do jogo em vez de uma atualização fixa</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>RGB range</source>
+      <translation>Faixa do RGB</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Níveis de cor automáticos, completos ou limitados</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Color profile</source>
+      <translation>Perfil de cor</translation>
+    </message>
+    <message>
+      <location line="+1"/>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Caminho para um perfil ICC, ou vazio para usar o padrão da tela</translation>
+    </message>
+    <message>
+      <location line="+9"/>
+      <source>Identify</source>
+      <translation>Identificar</translation>
+    </message>
+    <message>
+      <location line="+7"/>
+      <source>Make this my main display</source>
+      <translation>Definir como monitor principal</translation>
+    </message>
+    <message>
+      <location line="+6"/>
       <source>Input</source>
       <translation>Entrada</translation>
     </message>
@@ -6780,6 +6946,39 @@ Clique para continuar</translation>
       <location line="+1"/>
       <source>Revert</source>
       <translation type="unfinished"/>
+    </message>
+  </context>
+  <context>
+    <name>Displays</name>
+    <message>
+      <location filename="../services/Displays.qml" line="+108"/>
+      <source>Built-in screen</source>
+      <translation>Tela integrada</translation>
+    </message>
+    <message>
+      <location line="+89"/>
+      <source>Extend</source>
+      <translation>Estender</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Use all connected displays</source>
+      <translation>Usar todos os monitores conectados</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Duplicate</source>
+      <translation>Duplicar</translation>
+    </message>
+    <message>
+      <location line="+3"/>
+      <source>Show the same picture on every display</source>
+      <translation>Mostrar a mesma imagem em todos os monitores</translation>
+    </message>
+    <message>
+      <location line="+5"/>
+      <source>Only display %1</source>
+      <translation>Mostrar apenas em %1</translation>
     </message>
   </context>
   <context>
@@ -12656,11 +12855,6 @@ Clique para continuar</translation>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+4"/>
-      <source>Display Modes</source>
-      <translation type="unfinished"/>
-    </message>
-    <message>
       <location line="+5"/>
       <source>Audio</source>
       <translation>Áudio</translation>
@@ -14969,11 +15163,6 @@ Clique para continuar</translation>
       <translation>Monitores</translation>
     </message>
     <message>
-      <location line="-36"/>
-      <source>Resolution &amp; refresh rate</source>
-      <translation>Resolução e taxa de atualização</translation>
-    </message>
-    <message>
       <location line="+6"/>
       <source>Scale</source>
       <translation>Escala</translation>
@@ -15001,7 +15190,7 @@ Clique para continuar</translation>
     <message>
       <location line="+1"/>
       <source>High dynamic range, and the wide color gamut that goes with it</source>
-      <translation type="unfinished"/>
+      <translation>Alto alcance dinâmico e a ampla gama de cores que o acompanha</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -17801,6 +17990,82 @@ Clique para continuar</translation>
       <source>Launch Caelestia wallpaper changer</source>
       <translation type="unfinished"/>
     </message>
+    <message>
+      <source>Multiple displays</source>
+      <translation>Vários monitores</translation>
+    </message>
+    <message>
+      <source>How the connected screens share the desktop</source>
+      <translation>Como as telas conectadas compartilham a área de trabalho</translation>
+    </message>
+    <message>
+      <source>Remember window locations</source>
+      <translation>Lembrar posições das janelas</translation>
+    </message>
+    <message>
+      <source>Put windows back where they were when the same screens reconnect</source>
+      <translation>Colocar as janelas de volta onde estavam quando as mesmas telas se reconectarem</translation>
+    </message>
+    <message>
+      <source>Minimize windows on disconnect</source>
+      <translation>Minimizar janelas ao desconectar</translation>
+    </message>
+    <message>
+      <source>Hide windows that were on a screen when that screen goes away</source>
+      <translation>Ocultar janelas que estavam em uma tela quando ela é desconectada</translation>
+    </message>
+    <message>
+      <source>Display</source>
+      <translation>Monitor</translation>
+    </message>
+    <message>
+      <source>Resolution</source>
+      <translation>Resolução</translation>
+    </message>
+    <message>
+      <source>How many pixels the screen draws</source>
+      <translation>Quantos pixels a tela exibe</translation>
+    </message>
+    <message>
+      <source>Refresh rate</source>
+      <translation>Taxa de atualização</translation>
+    </message>
+    <message>
+      <source>How many times a second the picture updates</source>
+      <translation>Quantas vezes por segundo a imagem é atualizada</translation>
+    </message>
+    <message>
+      <source>Mirror</source>
+      <translation>Espelhar</translation>
+    </message>
+    <message>
+      <source>Show the same picture as another screen</source>
+      <translation>Mostrar a mesma imagem que outra tela</translation>
+    </message>
+    <message>
+      <source>Variable refresh rate</source>
+      <translation>Taxa de atualização variável</translation>
+    </message>
+    <message>
+      <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+      <translation>Acompanhar a taxa de quadros do jogo em vez de uma atualização fixa</translation>
+    </message>
+    <message>
+      <source>RGB range</source>
+      <translation>Faixa do RGB</translation>
+    </message>
+    <message>
+      <source>Automatic, full or limited color levels</source>
+      <translation>Níveis de cor automáticos, completos ou limitados</translation>
+    </message>
+    <message>
+      <source>Color profile</source>
+      <translation>Perfil de cor</translation>
+    </message>
+    <message>
+      <source>Path to an ICC profile, or empty to use the display default</source>
+      <translation>Caminho para um perfil ICC, ou vazio para usar o padrão da tela</translation>
+    </message>
   </context>
   <context>
     <name>PasswordPill</name>
@@ -19936,6 +20201,10 @@ Check that %1 shows this code before accepting: %2</source>
       <location line="+8"/>
       <source>Open new window of dock entry 9</source>
       <translation>Abrir nova janela do item 9 da dock</translation>
+    </message>
+    <message>
+      <source>Display arrangement</source>
+      <translation>Organização dos monitores</translation>
     </message>
   </context>
   <context>

@@ -5431,6 +5431,14 @@
         <source>The clipboard is empty</source>
         <translation type="unfinished"/>
     </message>
+    <message>
+        <source>Displays</source>
+        <translation>显示器</translation>
+    </message>
+    <message>
+        <source>Display settings</source>
+        <translation>显示器设置</translation>
+    </message>
 </context>
 <context>
     <name>ContentList</name>
@@ -6707,16 +6715,21 @@ Click to continue</source>
     </message>
 </context>
 <context>
-    <name>DisplayModesPage</name>
+    <name>DisplayArrangement</name>
     <message>
-        <location filename="../modules/nexus/pages/display/DisplayModesPage.qml" line="+22"/>
-        <source>Resolution &amp; refresh rate</source>
-        <translation>分辨率与刷新率</translation>
+        <location filename="../modules/nexus/common/DisplayArrangement.qml" line="+323"/>
+        <source>No active displays</source>
+        <translation>当前没有活动的显示器</translation>
     </message>
     <message>
-        <location line="+12"/>
-        <source>No screen reports any mode to choose from.</source>
-        <translation>没有屏幕报告可供选择的模式。</translation>
+        <location line="+17"/>
+        <source>Identify</source>
+        <translation>识别</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Detect</source>
+        <translation>检测</translation>
     </message>
 </context>
 <context>
@@ -6742,27 +6755,115 @@ Click to continue</source>
         <translation>右</translation>
     </message>
     <message>
-        <location line="+30"/>
-        <source>Unknown mode</source>
-        <translation>未知模式</translation>
-    </message>
-    <message>
-        <location line="+25"/>
+        <location line="+231"/>
         <source>Displays</source>
         <translation>显示器</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Screen settings need Plasma&apos;s kscreen package. Install it to manage displays here.</source>
-        <translation type="unfinished"/>
+        <translation>屏幕设置需要 Plasma 的 kscreen 软件包。要在此处管理显示器，请安装该软件包。</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="-154"/>
         <source>%1 (off)</source>
         <translation>%1（关闭）</translation>
     </message>
     <message>
+        <location line="-86"/>
+        <source>Never</source>
+        <translation>永不</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Always</source>
+        <translation>总是</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <location line="+7"/>
+        <source>Automatic</source>
+        <translation>自动</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Full</source>
+        <translation>完整</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Limited</source>
+        <translation>限幅</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <location line="+403"/>
+        <location line="+41"/>
+        <source>None</source>
+        <translation>无</translation>
+    </message>
+    <message>
+        <location line="-234"/>
+        <source>Display arrangement</source>
+        <translation>显示器排列</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Drag the displays to match how they sit on your desk</source>
+        <translation>拖动显示器，使其排列与书桌上的实际摆放一致</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Multiple displays</source>
+        <translation>多显示器</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>How the connected screens share the desktop</source>
+        <translation>已连接的屏幕如何共享桌面</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Layout</source>
+        <translation>布局</translation>
+    </message>
+    <message>
         <location line="+3"/>
+        <source>Remember window locations</source>
+        <translation>记住窗口位置</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Put windows back where they were when the same screens reconnect</source>
+        <translation>相同的屏幕重新连接时，将窗口恢复到原来的位置</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Minimize windows on disconnect</source>
+        <translation>断开连接时最小化窗口</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hide windows that were on a screen when that screen goes away</source>
+        <translation>屏幕断开时，隐藏原本位于该屏幕上的窗口</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Display settings</source>
+        <translation>显示器设置</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Display</source>
+        <translation>显示器</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Which screen these settings apply to</source>
+        <translation>这些设置适用于哪个屏幕</translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>Enabled</source>
         <translation>已启用</translation>
     </message>
@@ -6778,11 +6879,26 @@ Click to continue</source>
     </message>
     <message>
         <location line="+8"/>
-        <source>Resolution &amp; refresh rate</source>
-        <translation>分辨率与刷新率</translation>
+        <source>Resolution</source>
+        <translation>分辨率</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+1"/>
+        <source>How many pixels the screen draws</source>
+        <translation>屏幕显示的像素数量</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Refresh rate</source>
+        <translation>刷新率</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>How many times a second the picture updates</source>
+        <translation>画面每秒更新的次数</translation>
+    </message>
+    <message>
+        <location line="+21"/>
         <source>Scale</source>
         <translation>缩放</translation>
     </message>
@@ -6802,17 +6918,67 @@ Click to continue</source>
         <translation>旋转画面以匹配屏幕摆放方式</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
         <source>HDR</source>
-        <translation type="unfinished"/>
+        <translation>HDR</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>High dynamic range, and the wide color gamut that goes with it</source>
-        <translation type="unfinished"/>
+        <translation>高动态范围，以及随之而来的广色域</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+7"/>
+        <source>Mirror</source>
+        <translation>镜像</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show the same picture as another screen</source>
+        <translation>显示与另一个屏幕相同的画面</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Variable refresh rate</source>
+        <translation>可变刷新率</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+        <translation>跟随游戏帧率，而非固定刷新率</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>RGB range</source>
+        <translation>RGB 范围</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Automatic, full or limited color levels</source>
+        <translation>自动、完整或限幅色彩级别</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Color profile</source>
+        <translation>颜色配置文件</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Path to an ICC profile, or empty to use the display default</source>
+        <translation>ICC 配置文件的路径，或留空以使用显示器默认值</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Identify</source>
+        <translation>识别</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Make this my main display</source>
+        <translation>将此显示器设为主显示器</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Input</source>
         <translation>输入</translation>
     </message>
@@ -6858,6 +7024,39 @@ Click to continue</source>
         <location line="+1"/>
         <source>Revert</source>
         <translation>恢复</translation>
+    </message>
+</context>
+<context>
+    <name>Displays</name>
+    <message>
+        <location filename="../services/Displays.qml" line="+108"/>
+        <source>Built-in screen</source>
+        <translation>自带屏幕</translation>
+    </message>
+    <message>
+        <location line="+89"/>
+        <source>Extend</source>
+        <translation>扩展</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Use all connected displays</source>
+        <translation>使用所有已连接的显示器</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Duplicate</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Show the same picture on every display</source>
+        <translation>在所有显示器上显示相同的画面</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Only display %1</source>
+        <translation>仅使用显示器 %1</translation>
     </message>
 </context>
 <context>
@@ -12572,11 +12771,6 @@ Click to continue</source>
         <translation>分辨率、刷新率、方向、分数缩放和 HDR</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Display Modes</source>
-        <translation>显示模式</translation>
-    </message>
-    <message>
         <location line="+5"/>
         <source>Audio</source>
         <translation>音频</translation>
@@ -13334,17 +13528,17 @@ Click to continue</source>
     <message>
         <location line="+34"/>
         <source>High dynamic range, and the wide color gamut that goes with it</source>
-        <translation type="unfinished"/>
+        <translation>高动态范围，以及随之而来的广色域</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Speed, tap to click, natural scrolling</source>
-        <translation type="unfinished">速度、轻触点击、自然滚动</translation>
+        <translation>速度、轻触点击、自然滚动</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Repeat rate, layouts, advanced settings</source>
-        <translation type="unfinished">重复速率、布局、高级设置</translation>
+        <translation>按键重复速率、布局、高级设置</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -15590,11 +15784,6 @@ Click to continue</source>
         <translation>显示器</translation>
     </message>
     <message>
-        <location line="-36"/>
-        <source>Resolution &amp; refresh rate</source>
-        <translation>分辨率与刷新率</translation>
-    </message>
-    <message>
         <location line="+7"/>
         <source>How large everything is drawn</source>
         <translation>界面整体缩放大小</translation>
@@ -15617,7 +15806,7 @@ Click to continue</source>
     <message>
         <location line="+6"/>
         <source>HDR</source>
-        <translation type="unfinished"/>
+        <translation>HDR</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -17917,6 +18106,82 @@ Click to continue</source>
         <source>Random order</source>
         <translation>随机顺序</translation>
     </message>
+    <message>
+        <source>Multiple displays</source>
+        <translation>多显示器</translation>
+    </message>
+    <message>
+        <source>How the connected screens share the desktop</source>
+        <translation>已连接的屏幕如何共享桌面</translation>
+    </message>
+    <message>
+        <source>Remember window locations</source>
+        <translation>记住窗口位置</translation>
+    </message>
+    <message>
+        <source>Put windows back where they were when the same screens reconnect</source>
+        <translation>相同的屏幕重新连接时，将窗口恢复到原来的位置</translation>
+    </message>
+    <message>
+        <source>Minimize windows on disconnect</source>
+        <translation>断开连接时最小化窗口</translation>
+    </message>
+    <message>
+        <source>Hide windows that were on a screen when that screen goes away</source>
+        <translation>屏幕断开时，隐藏原本位于该屏幕上的窗口</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>显示器</translation>
+    </message>
+    <message>
+        <source>Resolution</source>
+        <translation>分辨率</translation>
+    </message>
+    <message>
+        <source>How many pixels the screen draws</source>
+        <translation>屏幕显示的像素数量</translation>
+    </message>
+    <message>
+        <source>Refresh rate</source>
+        <translation>刷新率</translation>
+    </message>
+    <message>
+        <source>How many times a second the picture updates</source>
+        <translation>画面每秒更新的次数</translation>
+    </message>
+    <message>
+        <source>Mirror</source>
+        <translation>镜像</translation>
+    </message>
+    <message>
+        <source>Show the same picture as another screen</source>
+        <translation>显示与另一个屏幕相同的画面</translation>
+    </message>
+    <message>
+        <source>Variable refresh rate</source>
+        <translation>可变刷新率</translation>
+    </message>
+    <message>
+        <source>Follow the game&apos;s frame rate instead of a fixed refresh</source>
+        <translation>跟随游戏帧率，而非固定刷新率</translation>
+    </message>
+    <message>
+        <source>RGB range</source>
+        <translation>RGB 范围</translation>
+    </message>
+    <message>
+        <source>Automatic, full or limited color levels</source>
+        <translation>自动、完整或限幅色彩级别</translation>
+    </message>
+    <message>
+        <source>Color profile</source>
+        <translation>颜色配置文件</translation>
+    </message>
+    <message>
+        <source>Path to an ICC profile, or empty to use the display default</source>
+        <translation>ICC 配置文件的路径，或留空以使用显示器默认值</translation>
+    </message>
 </context>
 <context>
     <name>PasswordPill</name>
@@ -20020,6 +20285,10 @@ Check that %1 shows this code before accepting: %2</source>
         <location line="+1"/>
         <source>Toggle dock support</source>
         <translation>切换 Dock 支持</translation>
+    </message>
+    <message>
+        <source>Display arrangement</source>
+        <translation>显示器排列</translation>
     </message>
 </context>
 <context>
