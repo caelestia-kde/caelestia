@@ -8,9 +8,7 @@ import qs.components.controls
 import qs.services
 import qs.modules.nexus.common
 import "../../common/PluginManifest.js" as Manifest
-import "../../common/PluginCapabilities.js" as Capabilities
 import "../../common/PluginCatalog.js" as Catalog
-import "../../common/PluginTeam.js" as Team
 
 PageBase {
     id: root
@@ -41,8 +39,8 @@ PageBase {
     readonly property var capabilities: root.facts.capabilities
     readonly property var unknownCapabilities: root.facts.unknownCapabilities
     readonly property bool official: root.facts.official
-    readonly property var provenance: Team.mark(root.official)
-    readonly property string origin: Team.originMark(root.facts.source)
+    readonly property var provenance: PluginWords.mark(root.official)
+    readonly property string origin: PluginWords.origin(root.facts.source)
 
     readonly property string typeName: {
         const type = root.facts.type;
@@ -63,7 +61,7 @@ PageBase {
         if (root.typeName !== "")
             parts.push(root.typeName);
         if (root.category !== "")
-            parts.push(Catalog.categoryLabel(root.category));
+            parts.push(PluginWords.category(root.category));
         return parts.join(" · ");
     }
 
@@ -81,7 +79,7 @@ PageBase {
     readonly property string requiresShell: root.facts.shellCompat.min
     readonly property string updatedLabel: {
         const ms = Catalog.updatedMs(root.updated);
-        return isNaN(ms) ? "" : Qt.formatDate(new Date(ms), "d MMM yyyy");
+        return isNaN(ms) ? "" : Time.locale.toString(new Date(ms), "d MMM yyyy");
     }
     readonly property bool hasInformation: root.typeName !== "" || root.category !== "" || root.license !== "" || root.requiresShell !== "" || root.updatedLabel !== "" || root.repository !== "" || root.homepage !== "" || root.keywords.length > 0
 
@@ -98,6 +96,7 @@ PageBase {
     }
 
     readonly property string updateVersion: root.installed ? PluginStore.updateVersionFor(root.facts.id, root.facts.version) : ""
+    readonly property string loadError: root.installed ? PluginLoader.errorFor(root.facts.id || root.facts.name) : ""
 
     // Install and update are the same act here: the store's row names the files to put on disk
     // and whether replacing them needs a restart. A page that has no row has nothing to run.
@@ -270,6 +269,52 @@ PageBase {
                     color: Colours.palette.m3outline
                     wrapMode: Text.Wrap
                 }
+
+                StyledRect {
+                    Layout.fillWidth: true
+                    visible: root.loadError !== ""
+                    implicitHeight: failure.implicitHeight + Tokens.padding.medium * 2
+                    radius: Tokens.rounding.medium
+                    color: Colours.palette.m3errorContainer
+
+                    RowLayout {
+                        id: failure
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.margins: Tokens.padding.medium
+                        spacing: Tokens.spacing.small
+
+                        MaterialIcon {
+                            Layout.alignment: Qt.AlignTop
+                            text: "error"
+                            color: Colours.palette.m3onErrorContainer
+                            fontStyle: Tokens.font.icon.medium
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("This plugin is switched on but did not load")
+                                font: Tokens.font.body.medium
+                                color: Colours.palette.m3onErrorContainer
+                                wrapMode: Text.Wrap
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: root.loadError
+                                font: Tokens.font.label.small
+                                color: Colours.palette.m3onErrorContainer
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -344,8 +389,8 @@ PageBase {
 
                     last: root.unknownCapabilities.length === 0 && index === root.capabilities.length - 1
                     icon: "check"
-                    label: Capabilities.label(modelData)
-                    subtext: Capabilities.detail(modelData)
+                    label: PluginWords.capability(modelData)
+                    subtext: PluginWords.capabilityDetail(modelData)
                     wrapSubtext: true
                 }
             }
@@ -390,7 +435,7 @@ PageBase {
                 visible: root.category !== ""
                 icon: "label"
                 label: qsTr("Category")
-                readout: Catalog.categoryLabel(root.category)
+                readout: PluginWords.category(root.category)
             }
 
             SettingsRow {

@@ -1080,6 +1080,13 @@ QtObject {
             subPage: "clipboard"
         },
         {
+            label: qsTr("Size"),
+            description: qsTr("In pixels; a theme uses its nearest available size"),
+            section: qsTr("Cursor"),
+            pageIdx: 0,
+            subPage: "cursor"
+        },
+        {
             label: qsTr("Enable Tab"),
             section: qsTr("Dashboard"),
             pageIdx: 2,
@@ -1352,6 +1359,27 @@ QtObject {
             subPage: "desktop"
         },
         {
+            label: qsTr("Projection"),
+            description: qsTr("Extend the desktop, show the same picture on every screen, or use one screen"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
+            label: qsTr("Remember window locations"),
+            description: qsTr("Put windows back where they were when the same screens reconnect"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
+            label: qsTr("Minimize windows on disconnect"),
+            description: qsTr("Hide windows that were on a screen when that screen goes away"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
             label: qsTr("Enabled"),
             section: qsTr("Displays"),
             pageIdx: 3,
@@ -1380,6 +1408,41 @@ QtObject {
         {
             label: qsTr("HDR"),
             description: qsTr("High dynamic range, and the wide color gamut that goes with it"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
+            label: qsTr("Primary display"),
+            description: qsTr("Where new windows and the shell open by default"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
+            label: qsTr("Mirror"),
+            description: qsTr("Show the same picture as another screen"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
+            label: qsTr("Variable refresh rate"),
+            description: qsTr("Follow the game's frame rate instead of a fixed refresh"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
+            label: qsTr("RGB range"),
+            description: qsTr("Automatic, full or limited color levels"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
+            label: qsTr("Color profile"),
+            description: qsTr("Path to an ICC profile, or empty to use the display default"),
             section: qsTr("Displays"),
             pageIdx: 3,
             subPage: "displays"
@@ -2896,8 +2959,59 @@ QtObject {
             subPage: "tabSwitcher"
         },
         {
-            label: qsTr("Filter by current desktop"),
-            description: qsTr("Only show windows belonging to the active virtual desktop"),
+            label: qsTr("Current application"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Applications only"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Switch when the shortcut is released"),
+            description: qsTr("Turn off to keep the switcher open until you press Enter or click a window."),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Start on the next window"),
+            description: qsTr("Skip the current window when possible."),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Delay in milliseconds"),
+            description: qsTr("A quick tap can switch windows before the panel opens."),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Selection on hover"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("H, J, K, and L navigation"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Enable window search"),
+            description: qsTr("Type to search, or press Ctrl+F to open search."),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Show search when opening"),
             section: qsTr("Window Switcher"),
             pageIdx: 2,
             subPage: "tabSwitcher"
@@ -2910,8 +3024,28 @@ QtObject {
             subPage: "tabSwitcher"
         },
         {
-            label: qsTr("Layout"),
-            description: qsTr("Carousel scrolls the previews in one row. Grid arranges them like the overview, so each window keeps its shape and position"),
+            label: qsTr("Window order"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Show one entry per application"),
+            description: qsTr("Each entry switches to the most recently focused matching window."),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Filter by current desktop"),
+            description: qsTr("Only show windows belonging to the active virtual desktop"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Show windows from all screens"),
+            description: qsTr("Include windows from all connected monitors"),
             section: qsTr("Window Switcher"),
             pageIdx: 2,
             subPage: "tabSwitcher"
@@ -2924,8 +3058,77 @@ QtObject {
             subPage: "tabSwitcher"
         },
         {
-            label: qsTr("Show windows from all screens"),
-            description: qsTr("Include windows from all connected monitors"),
+            label: qsTr("Place minimized windows last"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Include fullscreen windows"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Layout"),
+            description: qsTr("Use a scrolling carousel, a grid of previews, or compact application icons."),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Tile size as a percentage"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Grid columns"),
+            description: qsTr("Use 0 to choose the column count automatically."),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Live window previews"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Window titles"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Include application names in titles"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Window controls"),
+            description: qsTr("You can also use Ctrl+Shift+W to close, Ctrl+Shift+M to minimize or restore, and Ctrl+Shift+F to toggle fullscreen."),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Show on"),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Screen connector"),
+            description: qsTr("Use a connector name such as DP-1. If it is unavailable, the switcher follows the pointer."),
+            section: qsTr("Window Switcher"),
+            pageIdx: 2,
+            subPage: "tabSwitcher"
+        },
+        {
+            label: qsTr("Center the carousel"),
             section: qsTr("Window Switcher"),
             pageIdx: 2,
             subPage: "tabSwitcher"

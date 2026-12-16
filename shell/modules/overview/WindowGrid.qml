@@ -329,7 +329,10 @@ Item {
                             readonly property bool showCaption: height > 96 && (hover.hovered || isSelected)
 
                             property bool closing: false
-                            property url infoScreenshot: ""
+                            // A grab URL is temporary. Keep the result while details are open,
+                            // even if closing Overview unloads the Image that displays it.
+                            property var infoScreenshot: null
+                            readonly property bool showingInfo: root.activeInfoClient?.address === clientAddress
                             property real dropTargetScale: 0
                             readonly property bool morphed: dragHandler.active && activeWin.dropTargetScale > 0
 
@@ -360,6 +363,10 @@ Item {
                             border.width: activeWin.isSelected && !activeWin.morphed ? 2 : 0
                             border.color: Colours.palette.m3primary
 
+                            onShowingInfoChanged: {
+                                if (!showingInfo)
+                                    infoScreenshot = null;
+                            }
                             onXChanged: activeWin.publishDrag()
                             onYChanged: activeWin.publishDrag()
 
@@ -499,42 +506,47 @@ Item {
                                     }
                                 }
 
-                                StyledClippingRect {
+                                Loader {
                                     id: thumb
 
                                     anchors.top: parent.top
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     height: parent.height - (caption.opacity * (caption.implicitHeight + Tokens.padding.extraSmall * 2))
-                                    color: Colours.tPalette.m3surfaceContainerHighest
-                                    radius: Tokens.rounding.medium
+                                    // Keep card geometry warm without retaining the last frame
+                                    // or its clipping texture after the grid fades out.
+                                    active: root.opacity > 0
+                                    sourceComponent: StyledClippingRect {
+                                        color: Colours.tPalette.m3surfaceContainerHighest
+                                        radius: Tokens.rounding.medium
 
-                                    WindowPreview {
-                                        active: root.opacity > 0
-                                            && (dragHandler.active || Math.abs(page.index - listView.currentIndex) <= 1)
-                                            && !(root.activeInfoClient && root.activeInfoClient.address === activeWin.clientAddress)
-                                            && Visibilities.streamClaim !== activeWin.clientAddress
-                                        address: modelData.address ?? ""
-                                        width: {
-                                            const wAspect = activeWin.windowAspect;
-                                            const containerAspect = thumb.width / Math.max(1, thumb.height);
-                                            return (wAspect > containerAspect) ? thumb.height * wAspect : thumb.width;
+                                        WindowPreview {
+                                            active: root.opacity > 0
+                                                && (dragHandler.active || Math.abs(page.index - listView.currentIndex) <= 1)
+                                                && !activeWin.showingInfo
+                                                && Visibilities.streamClaim !== activeWin.clientAddress
+                                            address: modelData.address ?? ""
+                                            width: {
+                                                const wAspect = activeWin.windowAspect;
+                                                const containerAspect = thumb.width / Math.max(1, thumb.height);
+                                                return (wAspect > containerAspect) ? thumb.height * wAspect : thumb.width;
+                                            }
+                                            height: {
+                                                const wAspect = activeWin.windowAspect;
+                                                const containerAspect = thumb.width / Math.max(1, thumb.height);
+                                                return (wAspect > containerAspect) ? thumb.height : thumb.width / wAspect;
+                                            }
+                                            anchors.centerIn: parent
+                                            fallbackIcon: WinIcons.sourceForClient(modelData)
+                                            sourceAspect: activeWin.windowAspect
                                         }
-                                        height: {
-                                            const wAspect = activeWin.windowAspect;
-                                            const containerAspect = thumb.width / Math.max(1, thumb.height);
-                                            return (wAspect > containerAspect) ? thumb.height : thumb.width / wAspect;
-                                        }
-                                        anchors.centerIn: parent
-                                        fallbackIcon: WinIcons.sourceForClient(modelData)
-                                        sourceAspect: activeWin.windowAspect
-                                    }
 
-                                    Image {
-                                        anchors.fill: parent
-                                        source: activeWin.infoScreenshot
-                                        visible: root.activeInfoClient && root.activeInfoClient.address === modelData.address && activeWin.infoScreenshot !== ""
-                                        fillMode: Image.PreserveAspectCrop
+                                        Image {
+                                            anchors.fill: parent
+                                            source: activeWin.infoScreenshot?.url ?? ""
+                                            visible: activeWin.showingInfo && activeWin.infoScreenshot !== null
+                                            fillMode: Image.PreserveAspectCrop
+                                        }
                                     }
                                 }
                                 RowLayout {
@@ -606,7 +618,7 @@ Item {
                                             thumb.grabToImage(function(result) {
                                                 if (!result)
                                                     return;
-                                                activeWin.infoScreenshot = result.url;
+                                                activeWin.infoScreenshot = result;
                                                 root.requestWindowInfo(modelData);
                                             });
                                         }

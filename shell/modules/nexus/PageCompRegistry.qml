@@ -118,6 +118,16 @@ QtObject {
             }
 
             Page {
+                key: "cursor"
+                label: qsTr("Cursor")
+                icon: "mouse"
+                status: qsTr("Light and dark pointer themes")
+                description: qsTr("Choose the cursor theme and size, with a separate theme for light and dark mode")
+                keywords: ["cursor", "pointer", "mouse", "bibata", "material", "size", "light", "dark"]
+                component: Component { CursorPage {} }
+            }
+
+            Page {
                 key: "performance"
                 label: qsTr("Performance")
                 icon: "speed"
@@ -567,6 +577,16 @@ QtObject {
                 keywords: ["hardware", "specs", "cpu", "ram", "caelestia", "quickshell", "release", "uninstall"]
                 component: Component { AboutPage {} }
             }
+
+            Page {
+                key: "shellHealth"
+                label: qsTr("Shell health")
+                icon: "health_and_safety"
+                status: qsTr("Last crash, failed plugins, and config issues")
+                description: qsTr("Why the shell restarted or needed safe mode, which plugins failed to load, and options the config could not read")
+                keywords: ["crash", "recovery", "safe mode", "diagnostics", "health", "report", "log"]
+                component: Component { ShellHealthPage {} }
+            }
         },
 
         Category {
@@ -647,16 +667,13 @@ QtObject {
                 description: qsTr("Caelestia shell plugins and extensions")
                 keywords: ["extensions", "addons", "plugins"]
                 component: Component { PluginsPage {} }
-            }
 
-            Page {
-                key: "pluginDetail"
-                label: qsTr("Plugin")
-                icon: "extension"
-                status: qsTr("What a plugin can reach, what it adds, and its settings")
-                description: qsTr("One plugin in detail")
-                keywords: ["plugin", "extension", "capabilities", "permissions"]
-                component: Component { PluginDetailPage {} }
+                SubPage {
+                    key: "pluginDetail"
+                    label: qsTr("Plugin")
+                    keywords: ["plugin", "extension", "capabilities", "permissions"]
+                    component: Component { PluginDetailPage {} }
+                }
             }
         }
     ]
