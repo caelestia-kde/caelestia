@@ -8,10 +8,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVICE="$REPO_ROOT/shell/services/Displays.qml"
 PAGE="$REPO_ROOT/shell/modules/nexus/pages/DisplayPage.qml"
-MODES="$REPO_ROOT/shell/modules/nexus/pages/display/DisplayModesPage.qml"
+ARRANGE="$REPO_ROOT/shell/modules/nexus/common/DisplayArrangement.qml"
+IDENTIFY="$REPO_ROOT/shell/modules/nexus/common/DisplayIdentify.qml"
 REGISTRY="$REPO_ROOT/shell/modules/nexus/PageCompRegistry.qml"
 STATE="$REPO_ROOT/shell/modules/nexus/NexusState.qml"
 MENU="$REPO_ROOT/shell/components/controls/Menu.qml"
+MENU_ITEM="$REPO_ROOT/shell/components/controls/MenuItem.qml"
 NEXUS="$REPO_ROOT/shell/modules/nexus/Nexus.qml"
 REVERT="$REPO_ROOT/shell/modules/nexus/common/DisplayRevertDialog.qml"
 
@@ -41,6 +43,18 @@ test_the_two_reads_do_not_wait_for_each_other() {
         "and finds the outputs itself, so it needs no arguments"
 }
 
+test_the_layout_follows_plasma_settings() {
+    local service
+    service="$(cat "$SERVICE")"
+
+    assert_contains "$service" 'kwinoutputconfig.json' \
+        "the preview watches Plasma's per-output layout file"
+    assert_contains "$service" 'watchChanges: true' \
+        "so a change made in System Settings reloads it"
+    assert_contains "$service" 'onFileChanged' \
+        "and asks KScreen for the new layout"
+}
+
 test_output_settings_map_onto_the_kscreen_cli() {
     local service
     service="$(cat "$SERVICE")"
@@ -62,14 +76,12 @@ test_the_page_is_driven_by_the_service() {
     local page
     page="$(cat "$PAGE")"
 
-    assert_contains "$page" 'model: Displays.connected' "one section per connected screen"
-    assert_contains "$page" 'readonly property var output: outputSection.modelData' \
-        "the section names its screen once instead of repeating modelData"
-    assert_contains "$page" 'Displays.setEnabled(outputSection.output.name, checked)' "enabled switch"
-    assert_contains "$page" 'Displays.setScale(outputSection.output.name, Number(item.value))' "scale menu"
-    assert_contains "$page" 'Displays.setRotation(outputSection.output.name, item.value)' "rotation menu"
-    assert_contains "$page" 'Displays.setHdr(outputSection.output.name, checked)' "HDR switch"
-    assert_contains "$page" 'enabled: Displays.enabled.length > 1 || !outputSection.output.enabled' \
+    assert_contains "$page" 'model: Displays.displayOutputs()' "the display menu lists the screens in the order the numbers use"
+    assert_contains "$page" 'Displays.setEnabled(root.selected.name, checked)' "enabled switch"
+    assert_contains "$page" 'Displays.setScale(root.selected.name, Number(item.value))' "scale menu"
+    assert_contains "$page" 'Displays.setRotation(root.selected.name, item.value)' "rotation menu"
+    assert_contains "$page" 'Displays.setHdr(root.selected.name, checked)' "HDR switch"
+    assert_contains "$page" 'enabled: Displays.enabled.length > 1 || !root.selected.enabled' \
         "the last enabled screen cannot be switched off"
     assert_contains "$page" 'fallbackText:' "a scale or rotation outside the menu still shows the truth"
     assert_contains "$page" 'Launch.kcm("kcm_touchpad")' \
@@ -91,7 +103,7 @@ test_the_best_scale_for_the_screen_is_named() {
         "reading the size the compositor already reports for the screen"
     assert_contains "$page" 'if (pixels === 0 || millimetres === 0)' \
         "and leaving a panel that reports no size without a recommendation rather than a guess"
-    assert_contains "$page" 'recommended: root.recommendedScaleItem(outputSection.output)' \
+    assert_contains "$page" 'recommended: root.recommendedScaleItem(root.selected)' \
         "the scale menu is pointed at that preset"
     assert_contains "$menu" 'qsTr("(Recommended)")' "which the menu says next to it"
     assert_contains "$menu" 'property MenuItem recommended: null' \
@@ -120,15 +132,278 @@ test_a_layout_that_cannot_be_read_is_taken_back() {
         "the prompt is shown over whatever page made the change"
 }
 
-test_the_mode_list_marks_and_applies() {
-    local modes
-    modes="$(cat "$MODES")"
+test_resolution_and_refresh_rate_are_selectors() {
+    local page
+    page="$(cat "$PAGE")"
 
-    assert_contains "$modes" 'model: root.modes' "every mode of the selected output"
-    assert_contains "$modes" 'function isCurrent(mode: var): bool' "the current one has to be recognisable"
-    assert_contains "$modes" 'delegate: RowButton {' "the rows are the row the rest of Nexus already uses"
-    assert_contains "$modes" 'Displays.setMode(root.output.name, String(modeRow.modelData.id))' "applying a mode"
-    assert_contains "$modes" 'root.nState.closeSubPage()' "and returning to the screen it came from"
+    assert_contains "$page" 'label: qsTr("Resolution")' "resolution is chosen in place"
+    assert_contains "$page" 'label: qsTr("Refresh rate")' "and so is the refresh rate"
+    assert_contains "$page" 'menuItems: resolutionVariants.instances' \
+        "the resolution is picked from a menu, like the scale"
+    assert_contains "$page" 'menuItems: refreshRateVariants.instances' \
+        "and the refresh rate is picked from its own menu"
+    assert_contains "$page" 'model: root.resolutionOptions(root.selected)' \
+        "the resolution menu lists the sizes the screen reports"
+    assert_contains "$page" 'model: root.refreshRateOptions(root.selected)' \
+        "the refresh menu lists the rates for the chosen size"
+    assert_not_contains "$page" 'ButtonGroupRow {' \
+        "the modes are no longer drawn as rows of buttons"
+    assert_contains "$page" 'function resolutionOptions(output: var): var' \
+        "one menu entry per pixel size, not one per mode"
+    assert_contains "$page" 'function refreshRateOptions(output: var): var' \
+        "and one refresh-rate entry per mode at the current size"
+    assert_contains "$page" 'function selectResolution(output: var, resolution: string): void' \
+        "choosing a resolution applies the matching mode"
+    assert_contains "$page" 'function selectRefreshRate(output: var, rate: int): void' \
+        "and so does choosing a refresh rate"
+    assert_contains "$page" 'root.resolutionKey(mode) === resolution' \
+        "the resolution is matched against the mode it came from"
+    assert_contains "$page" 'Math.round(mode.refreshRate) === rate' \
+        "the refresh rate is matched with the rounding the label uses"
+    assert_contains "$page" 'Displays.setMode(output.name, String(target.id))' \
+        "the choice is applied through the service, as the old list did"
+    assert_not_contains "$page" 'openSubPage("displayModes")' \
+        "and the mode list is no longer a subpage to navigate to"
+}
+
+test_displays_share_one_settings_group() {
+    local page
+    page="$(cat "$PAGE")"
+
+    assert_contains "$page" 'title: qsTr("Display settings")' \
+        "one settings group holds every screen's controls"
+    assert_contains "$page" 'label: qsTr("Display")' \
+        "and a selector chooses which screen they configure"
+    assert_contains "$page" 'menuItems: displayVariants.instances' \
+        "the selector lists the connected displays"
+    assert_not_contains "$page" 'delegate: SettingsSection' \
+        "instead of repeating a whole settings section for each screen"
+    assert_contains "$page" 'onSelected: item => root.selectedOutput = String(item.value)' \
+        "choosing a display switches the settings below it"
+}
+
+test_the_arrangement_can_be_dragged() {
+    local page arrange
+    page="$(cat "$PAGE")"
+    arrange="$(cat "$ARRANGE")"
+
+    assert_contains "$page" 'DisplayArrangement {' \
+        "the arrangement preview is part of the display page"
+    assert_contains "$page" 'onDisplayMoved: (name, x, y) => Displays.setPosition(name, x, y)' \
+        "a dropped display writes its new position through the service"
+    assert_contains "$arrange" 'Displays.outputGeometry(output)' \
+        "the preview uses the logical layout KScreen reports"
+    assert_contains "$arrange" 'Displays.displayIndex(output)' \
+        "each screen carries the number the identify overlay shows"
+    assert_contains "$arrange" 'model: root.outputs' \
+        "the delegates stay stable while a dragged card rescales the layout"
+    assert_contains "$arrange" 'root.draggedName = box.name' \
+        "the dragged card is identified by its box"
+    assert_contains "$arrange" 'root.dragOriginalX = box.layoutX' \
+        "the drag starts from the card's current logical position"
+    assert_contains "$arrange" 'const rawX = Math.round(root.dragOriginalX + (mouse.x - root.pressX) / root.dragScale)' \
+        "the pointer is converted to a logical position on every move"
+    assert_contains "$arrange" 'const settled = root.settlePlacement(box, rawX, rawY)' \
+        "and the card magnetically takes a valid position while the pointer is still down"
+    assert_contains "$arrange" 'return root.previewBoxes(items, root.mappingFor(items))' \
+        "the canvas is refitted live, so card sizes and centering follow the drag"
+    assert_contains "$arrange" 'property real dragScale' \
+        "the pointer mapping stays stable while the canvas refits"
+    assert_contains "$arrange" 'largestWidth / 2' \
+        "the canvas reserves room beside the displays for dragging"
+    assert_contains "$arrange" 'root.displayMoved(root.draggedName, Math.round(root.dragTargetX), Math.round(root.dragTargetY))' \
+        "only the final live target is committed to KScreen on release"
+    assert_contains "$arrange" 'Behavior on draggedX' \
+        "a side switch animates horizontally"
+    assert_contains "$arrange" 'Behavior on draggedY' \
+        "and vertically"
+    assert_contains "$arrange" 'property real dragTargetX' \
+        "the animated card keeps its final target separately from the displayed position"
+    assert_contains "$arrange" 'if (root.pressActive)' \
+        "external KScreen updates cannot cancel a drag"
+    assert_contains "$arrange" 'Qt.OpenHandCursor' \
+        "hovering a display shows the move cursor"
+    assert_contains "$arrange" 'Qt.ClosedHandCursor' \
+        "and holding it closes the hand"
+}
+
+test_the_canvas_leaves_room_for_a_drag() {
+    check_qml_function "the canvas leaves half the largest display beside the arrangement" "$ARRANGE" mappingFor '
+globalThis.Tokens = { padding: { large: 10 } };
+globalThis.root = { width: 600, height: 400, actionHeight: 20, footerHeight: 0, outputs: [{}, {}] };
+const mapping = globalThis.mappingFor([
+    { layoutX: 0, layoutY: 0, layoutWidth: 1000, layoutHeight: 500 },
+    { layoutX: 1000, layoutY: 0, layoutWidth: 1000, layoutHeight: 500 }
+]);
+assert.ok(Math.abs(mapping.scale - 580 / 3000) < 1e-9);
+assert.ok(Math.abs(mapping.offsetX - (10 + 500 * mapping.scale)) < 1e-9);
+'
+}
+
+test_a_live_drag_cannot_overlap_a_neighbour() {
+    check_qml_function "a live-settled card never covers another display" "$ARRANGE" snapPosition '
+globalThis.root = {
+    boxes: [
+        { name: "top", layoutX: 0, layoutY: 0, layoutWidth: 2560, layoutHeight: 1440 },
+        { name: "bottom", layoutX: 504, layoutY: 1440, layoutWidth: 1707, layoutHeight: 1067 }
+    ]
+};
+const box = globalThis.root.boxes[1];
+const target = globalThis.snapPosition(box, 1000, 1000, { sideLimit: Infinity, alignLimit: 10 });
+const top = globalThis.root.boxes[0];
+assert.ok(!(Math.min(target.x + box.layoutWidth, top.layoutX + top.layoutWidth) - Math.max(target.x, top.layoutX) > 1
+    && Math.min(target.y + box.layoutHeight, top.layoutY + top.layoutHeight) - Math.max(target.y, top.layoutY) > 1));
+assert.strictEqual(target.y, top.layoutY + top.layoutHeight);
+assert.ok(target.x + box.layoutWidth > top.layoutX && target.x < top.layoutX + top.layoutWidth);
+'
+}
+
+test_a_neighbour_magnet_only_pulls_when_close() {
+    check_qml_function "a neighbour is only magnetic when the card is close" "$ARRANGE" snapPosition '
+globalThis.root = {
+    boxes: [
+        { name: "top", layoutX: 0, layoutY: 0, layoutWidth: 2560, layoutHeight: 1440 },
+        { name: "bottom", layoutX: 504, layoutY: 1440, layoutWidth: 1707, layoutHeight: 1067 }
+    ]
+};
+const box = {
+    name: "bottom",
+    layoutX: 504,
+    layoutY: 1440,
+    layoutWidth: 1707,
+    layoutHeight: 1067
+};
+assert.deepStrictEqual(globalThis.snapPosition(box, 504, 1520, { sideLimit: 10, alignLimit: 10 }), { x: 504, y: 1520 });
+assert.deepStrictEqual(globalThis.snapPosition(box, 504, 1700, { sideLimit: 100, alignLimit: 20 }), { x: 504, y: 1700 });
+assert.deepStrictEqual(globalThis.snapPosition(box, 430, -1060, { sideLimit: 40, alignLimit: 40 }), { x: 427, y: -1067 });
+assert.deepStrictEqual(globalThis.snapPosition(box, 0, 1448, { sideLimit: 10, alignLimit: 10 }), { x: 0, y: 1440 });
+'
+}
+
+test_three_displays_snap_into_a_grid() {
+    check_qml_function "a third screen joins the others below the middle one" "$ARRANGE" snapPosition '
+globalThis.root = {
+    boxes: [
+        { name: "left", layoutX: 0, layoutY: 0, layoutWidth: 1000, layoutHeight: 800 },
+        { name: "middle", layoutX: 1000, layoutY: 0, layoutWidth: 1000, layoutHeight: 800 },
+        { name: "right", layoutX: 2000, layoutY: 0, layoutWidth: 1000, layoutHeight: 800 }
+    ]
+};
+const box = root.boxes[2];
+assert.deepStrictEqual(globalThis.snapPosition(box, 1500, 900), { x: 1500, y: 800 });
+'
+}
+
+test_identify_and_detect_are_available() {
+    local page identify arrange
+    page="$(cat "$PAGE")"
+    arrange="$(cat "$ARRANGE")"
+    identify="$(cat "$IDENTIFY")"
+
+    assert_contains "$page" 'function identify(): void' "there is an identify action"
+    assert_contains "$page" 'root.identifyVisible = true' "it shows the identification overlay"
+    assert_contains "$page" 'DisplayIdentify {}' "the overlay is loaded only while identifying"
+    assert_contains "$page" 'onIdentifyRequested: root.identify()' \
+        "the arrangement's identify button reaches the page"
+    assert_contains "$page" 'onDetectRequested: Displays.refresh()' \
+        "and its detect button asks KScreen again"
+    assert_contains "$arrange" 'text: qsTr("Identify")' \
+        "the identify button lives inside the arrangement block"
+    assert_contains "$arrange" 'text: qsTr("Detect")' \
+        "together with detect"
+    assert_contains "$arrange" 'onClicked: root.identifyRequested()' \
+        "the identify button reports the request"
+    assert_contains "$arrange" 'onClicked: root.detectRequested()' \
+        "and so does detect"
+    assert_contains "$identify" 'WlrLayershell.layer: WlrLayer.Overlay' \
+        "the identifying numbers sit over every screen"
+    assert_contains "$identify" 'model: Screens.screens' \
+        "and one overlay is made for each screen"
+    assert_contains "$identify" 'Displays.displayIndex(window.output)' \
+        "matching the arrangement and selector numbering"
+    assert_contains "$identify" 'Displays.displayName(window.output)' \
+        "with the monitor's own name"
+}
+
+test_multiple_display_modes_and_primary_action() {
+    local page service arrange menu_item menu
+    page="$(cat "$PAGE")"
+    service="$(cat "$SERVICE")"
+    arrange="$(cat "$ARRANGE")"
+    menu_item="$(cat "$MENU_ITEM")"
+    menu="$(cat "$MENU")"
+
+    assert_contains "$page" 'label: qsTr("Multiple displays")' "the arrangement offers the Windows modes"
+    assert_contains "$page" 'footer: Component {' \
+        "which live inside the arrangement block at the bottom"
+    assert_contains "$page" 'footerActive: Displays.connected.length > 1' \
+        "and are shown only while there is more than one screen"
+    assert_contains "$arrange" 'property Component footer: null' \
+        "the arrangement hosts a footer component"
+    assert_contains "$arrange" 'anchors.bottom: parent.bottom' \
+        "anchored under the drag preview"
+    assert_contains "$arrange" 'anchors.bottom: footerLoader.top' \
+        "with a separator between the arrangement and the mode row"
+    assert_contains "$page" 'menuItems: multipleModeVariants.instances' "through a menu"
+    assert_contains "$page" 'model: Displays.multipleModeOptions()' \
+        "the entries come from the service so another page can offer the same menu"
+    assert_contains "$page" 'readonly property string modeValue: Displays.multipleModeValue()' \
+        "and the current value is shared the same way"
+    assert_not_contains "$page" 'function multipleModeOptions(): var' \
+        "the page no longer keeps its own copy of the entries"
+    assert_not_contains "$page" 'applyMultipleModeValue' \
+        "extend and duplicate still name the selected screen here"
+    assert_contains "$service" 'text: qsTr("Extend")' "extend"
+    assert_contains "$service" 'text: qsTr("Duplicate")' "duplicate"
+    assert_contains "$service" 'text: qsTr("Only display %1").arg(root.displayIndex(output))' \
+        "each screen gets its own use-only entry"
+    assert_contains "$service" 'icon: "splitscreen_landscape"' \
+        "extend carries its carousel icon"
+    assert_contains "$service" 'icon: "tv_displays"' \
+        "duplicate carries its carousel icon"
+    assert_contains "$service" 'icon: "monitor"' \
+        "each use-only entry carries the monitor icon"
+    assert_contains "$service" 'iconText: String(root.displayIndex(output))' \
+        "and the number that belongs inside it"
+    assert_contains "$service" 'description: root.displayName(output)' \
+        "which names the screen without repeating its number"
+    assert_contains "$page" 'description: modelData.description ?? ""' \
+        "the menu item carries the small description line"
+    assert_contains "$menu_item" 'property string description: ""' \
+        "menu entries can have a secondary description"
+    assert_contains "$menu" 'text: item.modelData?.description ?? ""' \
+        "and the menu draws it under the label"
+    assert_contains "$page" 'Displays.setMultipleMode(target, "only")' \
+        "choosing one screen applies use-only mode for it"
+    assert_contains "$page" 'Displays.setMultipleMode(root.selected.name, value)' \
+        "while extend and duplicate keep the selected screen"
+    assert_contains "$page" 'text: qsTr("Make this my main display")' \
+        "the selected display can become the primary one"
+    assert_contains "$page" 'Displays.makePrimary(root.selected.name)' \
+        "which is a single KScreen setting"
+    assert_contains "$service" 'function setMultipleMode(name: string, mode: string): void'
+    assert_contains "$service" 'function makePrimary(name: string): void'
+}
+
+test_the_monitor_identity_is_shown() {
+    local page service
+    page="$(cat "$PAGE")"
+    service="$(cat "$SERVICE")"
+
+    assert_contains "$page" 'function displayCaption(output: var): string' \
+        "the page builds a human identity from the EDID"
+    assert_contains "$page" 'Displays.displayManufacturer(output)' \
+        "including the real manufacturer"
+    assert_contains "$page" 'Displays.displayModel(output)' \
+        "and the model name"
+    assert_contains "$page" 'function displayMenuLabel(output: var): string' \
+        "the display selector uses the same identity"
+    assert_contains "$page" 'function displayLabel(output: var): string' \
+        "and the page still has its local label fallback"
+    assert_contains "$page" 'text: root.displayMenuLabel(modelData)' \
+        "instead of showing the connector name as the main label"
+    assert_contains "$service" 'function displayManufacturer(output: var): string'
+    assert_contains "$service" 'function displayModel(output: var): string'
 }
 
 test_the_page_is_registered_next_to_its_neighbours() {
@@ -141,8 +416,10 @@ test_the_page_is_registered_next_to_its_neighbours() {
     assert_contains "$registry" 'function categoryIdxForKey(key: string): int' \
         "category indices are looked up, never hardcoded"
     assert_contains "$registry" 'Component { DisplayPage {} }' "the page has to be registered"
-    assert_contains "$registry" 'Component { DisplayModesPage {} }' "with its mode list"
-    assert_contains "$state" 'property string selectedOutput' "the mode list needs to know which screen it edits"
+    assert_not_contains "$registry" 'DisplayModesPage' \
+        "the inline selectors replace the mode subpage"
+    assert_not_contains "$state" 'selectedOutput' \
+        "and nothing has to remember which screen that subpage edited"
 
     local registry_bluetooth registry_displays registry_audio
     registry_bluetooth="$(grep -n 'key: "bluetoothPairing"' "$REGISTRY" | cut -d: -f1)"
@@ -167,10 +444,8 @@ test_hdr_is_only_offered_for_a_panel_that_claims_it() {
         "and only a panel that says so counts"
     assert_contains "$service" 'Quickshell.shellPath("scripts/panel_capabilities.py")' \
         "the claim comes from the panel's own EDID, not from KScreen"
-    assert_contains "$page" 'visible: Displays.supportsHdr(outputSection.output)' \
+    assert_contains "$page" 'visible: Displays.supportsHdr(root.selected)' \
         "so the switch is absent when the panel is silent"
-    assert_contains "$page" 'last: !Displays.supportsHdr(outputSection.output)' \
-        "and the row above it keeps the rounded corner"
 }
 
 test_hdr_takes_the_wide_gamut_with_it() {
@@ -266,16 +541,14 @@ test_primary_position_and_mirror_map_onto_the_kscreen_cli() {
     assert_contains "$service" 'const best = root.ordered.find(output => output.priority === 1);' \
         "primary output is the enabled one with priority 1"
 
-    assert_contains "$page" 'label: qsTr("Primary display")'
-    assert_contains "$page" 'Displays.setPrimary(item.value)'
+    assert_contains "$page" 'text: qsTr("Make this my main display")'
+    assert_contains "$page" 'Displays.makePrimary(root.selected.name)'
     assert_contains "$page" 'label: qsTr("Mirror")'
-    assert_contains "$page" 'Displays.setMirror(outputSection.output.name, item.value)'
-    assert_contains "$page" 'visible: Displays.enabled.length > 1' \
-        "primary and mirror only mean something with two screens on"
-    assert_contains "$page" 'id: layoutMenuItem' \
-        "menu entries are real MenuItem objects, not plain data"
-    assert_contains "$page" 'root.rebuildLayoutMenuItems();' \
-        "and are rebuilt when the outputs change"
+    assert_contains "$page" 'Displays.setMirror(root.selected.name, String(item.value))'
+    assert_contains "$page" 'visible: root.selected.name.length > 0 && root.selected.enabled && Displays.enabled.length > 1' \
+        "mirror only means something with two enabled screens on"
+    assert_contains "$page" 'model: root.mirrorOptions' \
+        "menu entries come from the selected screen's mirror choices"
 }
 
 test_extra_display_controls_map_onto_kscreen_and_services() {
@@ -302,16 +575,15 @@ test_extra_display_controls_map_onto_kscreen_and_services() {
     assert_contains "$service" 'interval: 2000' \
         "and clears itself after a moment"
 
-    assert_contains "$page" 'label: qsTr("Projection")'
-    assert_contains "$page" 'Displays.setProjection(item.value)'
+    assert_contains "$page" 'label: qsTr("Multiple displays")'
     assert_contains "$page" 'qsTr("Variable refresh rate")'
-    assert_contains "$page" 'Displays.setVrr(outputSection.output.name, item.value)'
+    assert_contains "$page" 'Displays.setVrr(root.selected.name, item.value)'
     assert_contains "$page" 'qsTr("RGB range")'
-    assert_contains "$page" 'Displays.setRgbRange(outputSection.output.name, item.value)'
+    assert_contains "$page" 'Displays.setRgbRange(root.selected.name, item.value)'
     assert_contains "$page" 'qsTr("Color profile")'
-    assert_contains "$page" 'Displays.setIccProfile(outputSection.output.name, text)'
+    assert_contains "$page" 'Displays.setIccProfile(root.selected.name, text)'
     assert_contains "$page" 'qsTr("Identify")'
-    assert_contains "$page" 'Displays.identifyOutput(outputSection.output.name)'
+    assert_contains "$page" 'Displays.identifyOutput(root.selected.name)'
     assert_contains "$page" 'qsTr("Remember window locations")'
     assert_contains "$page" 'qsTr("Minimize windows on disconnect")'
 
@@ -349,8 +621,8 @@ test_extra_display_controls_map_onto_kscreen_and_services() {
     assert_contains "$service" 'const primaryName = root.primary?.name ?? root.ordered[0]?.name ?? "";' \
         "projection falls back to the KDE-ordered first output, not kscreen's list order"
 
-    assert_contains "$page" 'item?.destroy();' \
-        "rebuilt menu items must not leak their previous instances"
+    assert_contains "$page" 'model: root.mirrorOptions' \
+        "the mirror menu is rebuilt from the selected screen's choices"
 }
 
 run_tests

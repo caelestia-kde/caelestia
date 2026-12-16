@@ -13,7 +13,6 @@ import qs.modules.nexus.pages.apps
 import qs.modules.nexus.pages.audio
 import qs.modules.nexus.pages.bluetooth
 import qs.modules.nexus.pages.desktop
-import qs.modules.nexus.pages.display
 import qs.modules.nexus.pages.network
 import qs.modules.nexus.pages.panels
 import qs.modules.nexus.pages.plugins
@@ -414,8 +413,6 @@ QtObject {
                 description: qsTr("Resolution, refresh rate, orientation, fractional scaling, and HDR")
                 keywords: ["displays", "scale", "fractional", "zoom", "hidpi", "screen", "rotation", "hdr"]
                 component: Component { DisplayPage {} }
-
-                SubPage { key: "displayModes"; label: qsTr("Display Modes"); keywords: ["resolution", "mode", "refresh rate", "hz"]; Component { DisplayModesPage {} } }
             }
 
             Page {

@@ -1352,8 +1352,8 @@ QtObject {
             subPage: "desktop"
         },
         {
-            label: qsTr("Projection"),
-            description: qsTr("Extend the desktop, show the same picture on every screen, or use one screen"),
+            label: qsTr("Multiple displays"),
+            description: qsTr("How the connected screens share the desktop"),
             section: qsTr("Displays"),
             pageIdx: 3,
             subPage: "displays"
@@ -1373,13 +1373,27 @@ QtObject {
             subPage: "displays"
         },
         {
+            label: qsTr("Display"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
             label: qsTr("Enabled"),
             section: qsTr("Displays"),
             pageIdx: 3,
             subPage: "displays"
         },
         {
-            label: qsTr("Resolution & refresh rate"),
+            label: qsTr("Resolution"),
+            description: qsTr("How many pixels the screen draws"),
+            section: qsTr("Displays"),
+            pageIdx: 3,
+            subPage: "displays"
+        },
+        {
+            label: qsTr("Refresh rate"),
+            description: qsTr("How many times a second the picture updates"),
             section: qsTr("Displays"),
             pageIdx: 3,
             subPage: "displays"
@@ -1401,13 +1415,6 @@ QtObject {
         {
             label: qsTr("HDR"),
             description: qsTr("High dynamic range, and the wide color gamut that goes with it"),
-            section: qsTr("Displays"),
-            pageIdx: 3,
-            subPage: "displays"
-        },
-        {
-            label: qsTr("Primary display"),
-            description: qsTr("Where new windows and the shell open by default"),
             section: qsTr("Displays"),
             pageIdx: 3,
             subPage: "displays"

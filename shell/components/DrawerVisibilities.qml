@@ -5,6 +5,7 @@ PersistentProperties {
     property bool dockPanel
     property bool osd
     property bool session
+    property bool display
     property bool launcher
     property bool dashboard
     property bool utilities

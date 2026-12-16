@@ -42,6 +42,15 @@ Singleton {
     property DrawerVisibilities launcherScreen: null
     property string launcherMode: ""
     readonly property bool launcherOpen: launcherScreen !== null
+    property DrawerVisibilities displayScreen: null
+    readonly property bool displayOpen: displayScreen !== null
+    property int displaySelection: 0
+    readonly property int displayOptionIndex: {
+        const count = Displays.multipleModeOptions().length;
+        if (count === 0)
+            return 0;
+        return ((displaySelection % count) + count) % count;
+    }
 
     signal cycleOverview(bool backwards)
     signal exclusionBoundsChanged(ShellScreen screen)
@@ -68,6 +77,9 @@ Singleton {
         visibilities.launcherChanged.connect(() => { setLauncherOwner(visibilities, visibilities.launcher); });
         if (visibilities.launcher)
             setLauncherOwner(visibilities, true);
+        visibilities.displayChanged.connect(() => { setDisplayOwner(visibilities, visibilities.display); });
+        if (visibilities.display)
+            setDisplayOwner(visibilities, true);
         visibilities.overviewChanged.connect(() => {
             if (visibilities.overview)
                 Kwin.clearHighlight();
@@ -88,6 +100,8 @@ Singleton {
         }
         if (launcherScreen === visibilities)
             clearLauncherOwner();
+        if (displayScreen === visibilities)
+            displayScreen = null;
     }
 
     function registerBar(screen: ShellScreen, barWrapper: var): void {
@@ -196,6 +210,53 @@ Singleton {
         }
         openLauncher(mode);
     }
+    function openDisplay(): void {
+        if (displayOpen)
+            return;
+        if (Displays.connected.length === 0)
+            return;
+        const v = displayScreen ?? getForActive();
+        if (!v)
+            return;
+        const options = Displays.multipleModeOptions();
+        const current = options.findIndex(option => option.value === Displays.multipleModeValue());
+        root.displaySelection = current >= 0 ? current : 0;
+        closeTransients("display");
+        setDisplayOwner(v, true);
+        v.display = true;
+    }
+    function closeDisplay(): void {
+        if (displayScreen)
+            displayScreen.display = false;
+    }
+    function toggleDisplay(): void {
+        if (displayOpen)
+            closeDisplay();
+        else
+            openDisplay();
+    }
+    function selectDisplayRelative(delta: int): void {
+        if (!displayOpen || Displays.multipleModeOptions().length === 0)
+            return;
+        root.displaySelection += delta;
+    }
+    function setDisplaySelection(index: int): void {
+        const count = Displays.multipleModeOptions().length;
+        if (count === 0)
+            return;
+        const target = ((index % count) + count) % count;
+        const current = root.displayOptionIndex;
+        let delta = (target - current + count) % count;
+        if (delta > count / 2)
+            delta -= count;
+        root.displaySelection += delta;
+    }
+    function showDisplaySelector(): void {
+        if (displayOpen)
+            selectDisplayRelative(1);
+        else
+            openDisplay();
+    }
     function drawerOpen(drawer: string): bool {
         if (drawer === "launcher")
             return launcherOpen;
@@ -237,6 +298,19 @@ Singleton {
         launcherMode = "";
         launcherScreen = null;
     }
+    function setDisplayOwner(visibilities: DrawerVisibilities, open: bool): void {
+        if (!open) {
+            if (displayScreen !== visibilities)
+                return;
+            displayScreen = null;
+            return;
+        }
+        for (const other of screens.values()) {
+            if (other !== visibilities)
+                other.display = false;
+        }
+        displayScreen = visibilities;
+    }
     function setDrag(address: string, x: real, y: real, w: real, h: real, originScreen: string): void {
         dragAddress = address;
         dragX = x;
@@ -252,6 +326,8 @@ Singleton {
     }
 
     function setOverview(visible: bool): void {
+        if (visible)
+            closeDisplay();
         if (!visible)
             overviewAppFilter = [];
         for (const visibilities of screens.values())
@@ -268,6 +344,8 @@ Singleton {
     /// the callers name themselves in `except`. The sidebar, the notification stack, the OSD
     /// and the toasts are deliberately absent — they sit beside a surface, not over it.
     function closeTransients(except: string): void {
+        if (except !== "display")
+            closeDisplay();
         for (const vis of screens.values()) {
             if (except !== "launcher")
                 vis.launcher = false;
@@ -315,5 +393,13 @@ Singleton {
         }
 
         target: "overview"
+    }
+
+    Connections {
+        function onDisplayConnected(): void {
+            root.openDisplay();
+        }
+
+        target: Displays
     }
 }

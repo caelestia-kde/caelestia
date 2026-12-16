@@ -589,11 +589,26 @@ MouseArea {
                     color: Colours.palette.m3onSurfaceVariant
                 }
 
-                StyledText {
+                ColumnLayout {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.fillWidth: true
-                    text: root?.optionText(item.modelData) ?? ""
-                    color: Colours.palette.m3onSurface
+                    spacing: 0
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: root?.optionText(item.modelData) ?? ""
+                        color: Colours.palette.m3onSurface
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: (item.modelData?.description ?? "").length > 0
+                        text: item.modelData?.description ?? ""
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.label.small
+                        elide: Text.ElideRight
+                    }
                 }
 
                 Loader {

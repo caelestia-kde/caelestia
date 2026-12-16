@@ -4,6 +4,7 @@ import QtQuick
 
 QtObject {
     property string text: ""
+    property string description: ""
     property string icon
     property string trailingIcon
     property string activeIcon: icon

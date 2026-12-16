@@ -38,13 +38,14 @@ StyledWindow {
     readonly property bool actualFullscreen: Kwin.hasFullscreenOn(screen?.name ?? "")
     readonly property var desktopMenus: [desktopContextMenu, desktopIconContextMenu, dropMenu]
     readonly property var desktopPopups: [viewOptions, widgetGallery, widgetSettings]
-    readonly property bool transientOverlayOpen: panels.popouts.isDetached || panels.popouts.isContextPopout || (panels.popouts.staysOpen && panels.popouts.hasCurrent) || (panels.popouts.hasCurrent && !panels.popouts.isDockPopout) || root.desktopMenus.some(menu => menu.expanded) || root.desktopPopups.some(popup => popup.open) || visibilities.overview || (Visibilities.launcherOpen && Config.launcher.enabled) || (Config.dashboard.enabled && visibilities.dashboard) || (Config.session.enabled && visibilities.session) || (Config.utilities.enabled && visibilities.utilities)
+    readonly property bool transientOverlayOpen: panels.popouts.isDetached || panels.popouts.isContextPopout || (panels.popouts.staysOpen && panels.popouts.hasCurrent) || (panels.popouts.hasCurrent && !panels.popouts.isDockPopout) || root.desktopMenus.some(menu => menu.expanded) || root.desktopPopups.some(popup => popup.open) || visibilities.overview || (Visibilities.launcherOpen && Config.launcher.enabled) || Visibilities.displayOpen || (Config.dashboard.enabled && visibilities.dashboard) || (Config.session.enabled && visibilities.session) || (Config.utilities.enabled && visibilities.utilities)
     readonly property bool hasOpenOverlay: focusGrabState.active || transientOverlayOpen || (Config.sidebar.enabled && visibilities.sidebar)
     readonly property bool shellOwnsInput: Boolean(panels.popouts.hasCurrent && root.active)
     readonly property bool hasFullscreen: actualFullscreen && !hasOpenOverlay && !shellOwnsInput
     // The launcher is one panel across outputs: a screen that does not show it
     // still takes input, so that a press there dismisses it.
     readonly property bool foreignLauncherOpen: Visibilities.launcherOpen && !visibilities.launcher
+    readonly property bool foreignDisplayOpen: Visibilities.displayOpen && !visibilities.display
     // A context menu on another screen still needs this layer to take the dismiss
     // click; it must not lift the fullscreen suppression above, which is per screen.
     readonly property bool capturesOverlayInput: hasOpenOverlay || Visibilities.contextPopoutOpen
@@ -92,6 +93,7 @@ StyledWindow {
         if (!hasFullscreen)
             return;
         visibilities.launcher = false;
+        visibilities.display = false;
         visibilities.session = false;
         visibilities.dashboard = false;
         panels.popouts.close();
@@ -145,6 +147,11 @@ StyledWindow {
         function onLauncherChanged(): void {
             if (root.visibilities.launcher)
                 Visibilities.closeTransients("launcher");
+        }
+
+        function onDisplayChanged(): void {
+            if (root.visibilities.display)
+                Visibilities.closeTransients("display");
         }
 
         function onDashboardChanged(): void {
@@ -222,10 +229,11 @@ StyledWindow {
     QtObject {
         id: focusGrabState
 
-        property bool active: (visibilities.launcher && Config.launcher.enabled) || (visibilities.session && Config.session.enabled) || (visibilities.sidebar && Config.sidebar.enabled) || (!Config.dashboard.showOnHover && visibilities.dashboard && Config.dashboard.enabled) || (!Config.utilities.showOnHover && visibilities.utilities && Config.utilities.enabled) || (TrayRegistry.isTrayPopout(panels.popouts.currentName) && (panels.popouts.current as StackView)?.depth > 1)
+        property bool active: (visibilities.launcher && Config.launcher.enabled) || visibilities.display || (visibilities.session && Config.session.enabled) || (visibilities.sidebar && Config.sidebar.enabled) || (!Config.dashboard.showOnHover && visibilities.dashboard && Config.dashboard.enabled) || (!Config.utilities.showOnHover && visibilities.utilities && Config.utilities.enabled) || (TrayRegistry.isTrayPopout(panels.popouts.currentName) && (panels.popouts.current as StackView)?.depth > 1)
 
         function clear(forceSidebar = false) {
             visibilities.launcher = false;
+            visibilities.display = false;
             visibilities.session = false;
 
             if (forceSidebar)
@@ -445,6 +453,12 @@ StyledWindow {
             deformAmount: panels.launcher.offsetScale > 0 ? 0.1 : 0
         }
         PanelBg {
+            id: displayBg
+
+            panel: panels.display
+            deformAmount: panels.display.offsetScale > 0 ? 0.1 : 0
+        }
+        PanelBg {
             id: sessionBg
 
             panel: panels.sessionWrapper
@@ -623,6 +637,7 @@ StyledWindow {
         popouts: panels.popouts
         visibilities: visibilities
         dismissLauncher: root.foreignLauncherOpen
+        dismissDisplay: root.foreignDisplayOpen
         panels: panels
         bar: bar
         dockPanel: dockPanel

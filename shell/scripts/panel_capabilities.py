@@ -22,7 +22,13 @@ EXTENDED_TAG = 0x07
 HDR_STATIC_METADATA = 0x06
 HDR_TRANSFER_FUNCTIONS = 0x0C
 
+DESCRIPTOR_PRODUCT_NAME = 0xFC
+DESCRIPTOR_SERIAL_NUMBER = 0xFF
+PNP_DATABASE_PATHS = ("/usr/share/hwdata/pnp.ids", "/usr/share/misc/pnp.ids")
+
 EDID_HEADER = b"\x00\xff\xff\xff\xff\xff\xff\x00"
+
+_PNP_NAMES = None
 
 
 def output_name(path):
@@ -61,6 +67,79 @@ def data_blocks(block):
         position += 1 + length
 
 
+def pnp_names():
+    """The PNP ID to vendor name table, if the distribution ships one."""
+    global _PNP_NAMES
+    if _PNP_NAMES is not None:
+        return _PNP_NAMES
+
+    names = {}
+    for path in PNP_DATABASE_PATHS:
+        try:
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                for line in handle:
+                    code, separator, name = line.rstrip("\n").partition("\t")
+                    if separator and code.strip() and name.strip():
+                        names.setdefault(code.strip(), name.strip())
+        except OSError:
+            continue
+
+    _PNP_NAMES = names
+    return names
+
+
+def manufacturer_code(data):
+    """The three-letter PNP ID stored big-endian in the EDID vendor field."""
+    if len(data) < 10:
+        return ""
+
+    value = (data[8] << 8) | data[9]
+    return "".join(
+        chr(((value >> shift) & 0x1F) + ord("@")) for shift in (10, 5, 0)
+    )
+
+
+def descriptor_text(payload):
+    """The text of a display descriptor, up to its newline or NUL terminator."""
+    text = payload.split(b"\x00", 1)[0]
+    text = text.split(b"\n", 1)[0]
+    return text.decode("ascii", errors="ignore").rstrip(" \t\r")
+
+
+def descriptors(data):
+    """The 18-byte display descriptors of the base block, as (tag, text) pairs."""
+    for offset in range(54, 126, 18):
+        descriptor = data[offset:offset + 18]
+        if len(descriptor) < 18:
+            return
+        if descriptor[0] == 0 and descriptor[1] == 0 and descriptor[2] == 0:
+            yield descriptor[3], descriptor_text(descriptor[5:18])
+
+
+def panel_metadata(data):
+    """The monitor identity fields the compositor does not expose on its own."""
+    code = manufacturer_code(data)
+    product = int.from_bytes(data[10:12], "little") if len(data) >= 12 else 0
+    numeric_serial = int.from_bytes(data[12:16], "little") if len(data) >= 16 else 0
+
+    product_name = ""
+    serial_number = ""
+    if len(data) >= 128:
+        for tag, text in descriptors(data):
+            if tag == DESCRIPTOR_PRODUCT_NAME and not product_name:
+                product_name = text
+            elif tag == DESCRIPTOR_SERIAL_NUMBER and not serial_number:
+                serial_number = text
+
+    return {
+        "manufacturerCode": code,
+        "manufacturer": pnp_names().get(code, code) if code else "",
+        "model": product_name or (str(product) if product else ""),
+        "product": product,
+        "serial": serial_number or (str(numeric_serial) if numeric_serial else ""),
+    }
+
+
 def supports_hdr(data):
     if len(data) < 128:
         return False
@@ -81,7 +160,9 @@ def main(argv):
     for path in paths:
         data = read_edid(path)
         if data:
-            reports.append({"output": output_name(path), "hdr": supports_hdr(data)})
+            report = {"output": output_name(path), "hdr": supports_hdr(data)}
+            report.update(panel_metadata(data))
+            reports.append(report)
 
     print(json.dumps(reports))
     return 0

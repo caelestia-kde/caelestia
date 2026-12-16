@@ -115,6 +115,13 @@ Scope {
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
+        name: "display"
+        description: qsTr("Display arrangement")
+        onPressed: Visibilities.showDisplaySelector()
+    }
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
         name: "overview"
         description: qsTr("Toggle overview")
         onPressed: {

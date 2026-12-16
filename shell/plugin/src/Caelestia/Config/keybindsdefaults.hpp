@@ -9,6 +9,7 @@ inline QJsonObject defaultKeybinds() {
     return QJsonObject{ { QStringLiteral("nexus"), QStringLiteral("Meta+U") },
         { QStringLiteral("nexusBack"), QStringLiteral("Alt+Left") }, { QStringLiteral("showall"), QStringLiteral("") },
         { QStringLiteral("dashboard"), QStringLiteral("") },
+        { QStringLiteral("display"), QStringLiteral("Meta+P; Display") },
         { QStringLiteral("screenshot"), QStringLiteral("Meta+Shift+S") },
         { QStringLiteral("overview"), QStringLiteral("Meta+Tab") },
         { QStringLiteral("googleLens"), QStringLiteral("Meta+Shift+A") },

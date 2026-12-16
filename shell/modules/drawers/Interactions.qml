@@ -23,6 +23,7 @@ CustomMouseArea {
     required property bool capturesDismissClick
     property var focusGrab: null
     property bool dismissLauncher: false
+    property bool dismissDisplay: false
     property point dragStart
     property bool dashboardShortcutActive
     property bool osdShortcutActive
@@ -110,6 +111,9 @@ CustomMouseArea {
         const py = panels.topMargin + p.y;
         return (x >= px && x <= px + p.width && y >= py && y <= py + p.height) || inLauncherAvatar(x, y);
     }
+    function inDisplayPanel(x: real, y: real): bool {
+        return inBottomPanel(panels.display, x, y, false, 0, 100) && withinPanelWidth(panels.display, x, y);
+    }
 
     function inLeftPanel(panel: Item, x: real, y: real): bool {
         const panelWidth = panel.content ? panel.content.nonAnimWidth : panel.width;
@@ -187,6 +191,11 @@ CustomMouseArea {
     onPressed: event => {
         dragStart = Qt.point(event.x, event.y);
 
+        if (dismissDisplay) {
+            Visibilities.closeDisplay();
+            return;
+        }
+
         if (dismissLauncher) {
             Visibilities.closeLauncher();
             return;
@@ -201,6 +210,7 @@ CustomMouseArea {
 
             if (inBarArea(event.x, event.y) || inDockPanelArea(event.x, event.y, true)) inside = true;
             else if (visibilities.launcher && inLauncherPanel(event.x, event.y)) inside = true;
+            else if (visibilities.display && inDisplayPanel(event.x, event.y)) inside = true;
             else if (visibilities.session && inRightPanel(panels.sessionWrapper, event.x, event.y)) inside = true;
             else if (visibilities.sidebar && inRightPanel(panels.sidebar, event.x, event.y)) inside = true;
             else if (visibilities.dashboard && inTopPanel(panels.dashboard, event.x, event.y, Config.dashboard.hoverThickness, Config.dashboard.hoverWidth) && withinPanelWidth(panels.dashboard, event.x, event.y)) inside = true;

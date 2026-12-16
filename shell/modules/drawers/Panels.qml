@@ -5,6 +5,7 @@ import qs.components
 import qs.services
 import qs.modules.bar as Bar
 import qs.modules.dashboard as Dashboard
+import qs.modules.display as Display
 import qs.modules.launcher as Launcher
 import qs.modules.notifications as Notifications
 import qs.modules.osd as Osd
@@ -37,6 +38,7 @@ Item {
     readonly property alias sessionWrapper: sessionWrapper
     readonly property alias launcher: launcher
     readonly property alias launcherAvatar: launcherAvatar
+    readonly property alias display: display
     readonly property alias dashboard: dashboard
     readonly property alias popouts: popoutsWrapper.content
     readonly property alias popoutsWrapper: popoutsWrapper
@@ -90,7 +92,7 @@ Item {
     /// the notification stack. Panels say it here, where they are built, so the next panel
     /// to grow a text field cannot be forgotten in another file.
     // KWin needs a fresh keyboard request if the launcher reopens mid-fade.
-    readonly property bool wantsKeyboard: (Config.launcher.enabled && visibilities.launcher) || session.offsetScale < 1 || dashboard.offsetScale < 1 || sidebar.offsetScale < 1 || overview.visible || utilities.offsetScale < 1 || (popouts.hasCurrent && !popouts.isDockPopout)
+    readonly property bool wantsKeyboard: (Config.launcher.enabled && visibilities.launcher) || display.offsetScale < 1 || session.offsetScale < 1 || dashboard.offsetScale < 1 || sidebar.offsetScale < 1 || overview.visible || utilities.offsetScale < 1 || (popouts.hasCurrent && !popouts.isDockPopout)
 
     readonly property bool popoutCoversNotifications: {
         if (!popoutsWrapper.visible || popoutsWrapper.offsetScale >= 1 || popoutsWrapper.content.isDockPopout)
@@ -361,6 +363,12 @@ Item {
         y: launcher.vAnchor === "top"
             ? (launcher.y + launcher.height - 4 + (4 - height / 2) * launcher.avatarOpenScale)
             : (launcher.y + 4 - (height / 2 + 4) * launcher.avatarOpenScale)
+    }
+    Display.Wrapper {
+        id: display
+
+        screen: root.screen
+        visibilities: root.visibilities
     }
     Dashboard.Wrapper {
         id: dashboard

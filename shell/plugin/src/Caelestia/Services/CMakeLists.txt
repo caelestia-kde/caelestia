@@ -86,6 +86,8 @@ qml_module(caelestia-services
         kwinactivewindowbridge.hpp
         nightcolorbridge.cpp
         nightcolorbridge.hpp
+        kscreenosdbridge.cpp
+        kscreenosdbridge.hpp
         globalshortcut.cpp
         globalshortcut.hpp
         krohnkiteconfig.cpp

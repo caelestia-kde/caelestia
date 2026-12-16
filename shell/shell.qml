@@ -26,6 +26,7 @@ import Quickshell
 import Quickshell.Io
 import Caelestia
 import Caelestia.Config
+import Caelestia.Services as CaelestiaServices
 import qs.components.containers
 import qs.services
 import qs.services.api
@@ -137,6 +138,10 @@ ShellRoot {
     }
 
     Shortcuts {}
+    CaelestiaServices.KscreenOsdBridge {
+        onActionSelectorRequested: Visibilities.showDisplaySelector()
+        onHideRequested: Visibilities.closeDisplay()
+    }
     ScreenCorners {}
 
     Timer {
