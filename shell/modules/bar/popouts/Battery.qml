@@ -80,6 +80,8 @@ Item {
         }
     }
 
+    Component.onCompleted: PlatformProfile.refresh()
+
     implicitWidth: root._isSidebarOpen ? Math.max(300 * root.scaleOffset, Visibilities.sidebarWidthFor(Tokens.sizes.sidebar.width) * root.scaleOffset - Tokens.padding.extraLargeIncreased) : Tokens.sizes.bar.batteryWidth * root.widthScale * root.scaleOffset
     implicitHeight: mainCol.implicitHeight
 
@@ -306,7 +308,7 @@ Item {
             id: profiles
 
             property string current: {
-                const p = PowerProfiles.profile;
+                const p = PlatformProfile.profile;
                 if (p === PowerProfile.PowerSaver)
                     return saver.icon;
                 if (p === PowerProfile.Performance)
@@ -405,13 +407,16 @@ Item {
         required property string icon
         required property int profile
 
+        readonly property bool settable: PlatformProfile.choices.includes(profile)
+
         implicitWidth: icon.implicitHeight + Tokens.padding.small * root.scaleOffset
         implicitHeight: icon.implicitHeight + Tokens.padding.small * root.scaleOffset
 
         StateLayer {
             radius: Tokens.rounding.full * root.scaleOffset
             color: profiles.current === parent.icon ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
-            onClicked: PowerProfiles.profile = parent.profile
+            disabled: !parent.settable
+            onClicked: PlatformProfile.setProfile(parent.profile)
         }
 
         MaterialIcon {
@@ -423,6 +428,7 @@ Item {
             fontStyle.pointSize: Tokens.font.icon.large.pointSize * root.fontScale
             color: profiles.current === text ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
             fill: profiles.current === text ? 1 : 0
+            opacity: parent.settable ? 1 : 0.4
 
             Behavior on fill {
                 Anim {
