@@ -409,7 +409,7 @@ Item {
     // setAuthHeader() and the x-opencode-session calls.
     readonly property bool isOpencode: provider === "opencode" || provider === "opencode-go"
 
-    readonly property var openaiCompatProviders: ["openai", "gemini", "openrouter", "opencode", "opencode-go", "cheaperinference"]
+    readonly property var openaiCompatProviders: ["openai", "gemini", "openrouter", "opencode", "opencode-go", "cheaperinference", "hopscotch"]
 
     function openaiCompatBase(p) {
         const which = p || provider;
@@ -423,6 +423,8 @@ Item {
             return GlobalConfig.ai.opencodeGoUrl || "https://opencode.ai/zen/go/v1";
         if (which === "cheaperinference")
             return GlobalConfig.ai.cheaperInferenceUrl || "https://api.cheaperinference.com/v1";
+        if (which === "hopscotch")
+            return GlobalConfig.ai.hopscotchUrl || "https://api.hopscotchlabs.ai/v1";
         return GlobalConfig.ai.openaiUrl || "https://api.openai.com/v1";
     }
 
@@ -554,6 +556,9 @@ Item {
         } else if (which === "cheaperinference") {
             envName = "CHEAPER_INFERENCE_API_KEY";
             configured = GlobalConfig.ai.cheaperInferenceApiKey;
+        } else if (which === "hopscotch") {
+            envName = "HOPSCOTCH_API_KEY";
+            configured = GlobalConfig.ai.hopscotchApiKey;
         }
         const envKey = Quickshell.env(envName);
         if (envKey && envKey.trim() !== "")
@@ -571,7 +576,8 @@ Item {
         "gemini": "geminiApiKey",
         "openrouter": "openrouterApiKey",
         "opencode": "opencodeApiKey",
-        "cheaperinference": "cheaperInferenceApiKey"
+        "cheaperinference": "cheaperInferenceApiKey",
+        "hopscotch": "hopscotchApiKey"
     })
 
     function loadAllKeys() {
@@ -609,6 +615,8 @@ Item {
             return "defaultOpencodeGoModel";
         if (which === "cheaperinference")
             return "defaultCheaperInferenceModel";
+        if (which === "hopscotch")
+            return "defaultHopscotchModel";
         return "defaultOpenaiModel";
     }
 
@@ -632,6 +640,8 @@ Item {
             l.push("opencode-go");
         if (GlobalConfig.ai.enableCheaperInference)
             l.push("cheaperinference");
+        if (GlobalConfig.ai.enableHopscotch)
+            l.push("hopscotch");
         if (l.length === 0)
             l.push("ollama");
         return l;
@@ -654,6 +664,8 @@ Item {
             return "opencode Go";
         if (p === "cheaperinference")
             return "Cheaper Inference";
+        if (p === "hopscotch")
+            return "Hopscotch";
         return "Ollama";
     }
 
@@ -1534,7 +1546,8 @@ Item {
                 "openrouter": "OPENROUTER_API_KEY",
                 "opencode": "OPENCODE_API_KEY",
                 "opencode-go": "OPENCODE_API_KEY",
-                "cheaperinference": "CHEAPER_INFERENCE_API_KEY"
+                "cheaperinference": "CHEAPER_INFERENCE_API_KEY",
+                "hopscotch": "HOPSCOTCH_API_KEY"
             };
             addAiMessage("⚠️ No " + root.providerLabel(root.provider) + " API key configured. Set the "
                 + (envNames[root.provider] || "API") + " environment variable, or add a key in the AI settings.");

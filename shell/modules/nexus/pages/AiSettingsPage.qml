@@ -207,7 +207,7 @@ PageBase {
     }
 
     function loadStoredKeys() {
-        const provs = ["claude", "openai", "gemini", "openrouter", "opencode", "cheaperinference"];
+        const provs = ["claude", "openai", "gemini", "openrouter", "opencode", "cheaperinference", "hopscotch"];
         for (let i = 0; i < provs.length; i++)
             keyLoadComp.createObject(root, { provider: provs[i] });
     }
@@ -631,6 +631,14 @@ exit $status`]
                 checked: GlobalConfig.ai.enableCheaperInference
                 onToggled: GlobalConfig.ai.enableCheaperInference = checked
             }
+
+            ToggleRow {
+                text: qsTr("Hopscotch")
+                subtext: qsTr("OpenAI-compatible router; model ids are provider/model")
+                reset: ({ node: GlobalConfig.ai, setting: "enableHopscotch" })
+                checked: GlobalConfig.ai.enableHopscotch
+                onToggled: GlobalConfig.ai.enableHopscotch = checked
+            }
         }
 
         SettingsSection {
@@ -677,6 +685,13 @@ exit $status`]
                 value: root.apiKeyFor("cheaperinference")
                 envName: "CHEAPER_INFERENCE_API_KEY"
                 onCommitted: v => root.storeApiKey("cheaperinference", v)
+            }
+
+            ApiKeyField {
+                visible: GlobalConfig.ai.enableHopscotch
+                value: root.apiKeyFor("hopscotch")
+                envName: "HOPSCOTCH_API_KEY"
+                onCommitted: v => root.storeApiKey("hopscotch", v)
             }
         }
 

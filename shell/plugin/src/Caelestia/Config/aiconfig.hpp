@@ -77,6 +77,11 @@ class AiConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(QString, cheaperInferenceApiKey, u""_s)
     CONFIG_PROPERTY(QString, cheaperInferenceUrl, u"https://api.cheaperinference.com/v1"_s)
     CONFIG_PROPERTY(QString, defaultCheaperInferenceModel, u""_s)
+
+    CONFIG_PROPERTY(bool, enableHopscotch, false)
+    CONFIG_PROPERTY(QString, hopscotchApiKey, u""_s)
+    CONFIG_PROPERTY(QString, hopscotchUrl, u"https://api.hopscotchlabs.ai/v1"_s)
+    CONFIG_PROPERTY(QString, defaultHopscotchModel, u"z-ai/glm-5.3"_s)
 };
 
 } // namespace caelestia::config
