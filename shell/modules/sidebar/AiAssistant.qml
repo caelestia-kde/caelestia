@@ -425,7 +425,7 @@ Item {
     // setAuthHeader() and the x-opencode-session calls.
     readonly property bool isOpencode: provider === "opencode" || provider === "opencode-go"
 
-    readonly property var openaiCompatProviders: ["openai", "gemini", "openrouter", "opencode", "opencode-go", "cheaperinference"]
+    readonly property var openaiCompatProviders: ["openai", "gemini", "openrouter", "opencode", "opencode-go", "cheaperinference", "heurica"]
 
     function openaiCompatBase(p) {
         const which = p || provider;
@@ -439,6 +439,8 @@ Item {
             return GlobalConfig.ai.opencodeGoUrl || "https://opencode.ai/zen/go/v1";
         if (which === "cheaperinference")
             return GlobalConfig.ai.cheaperInferenceUrl || "https://api.cheaperinference.com/v1";
+        if (which === "heurica")
+            return GlobalConfig.ai.heuricaUrl || "https://api.heurica.dev/v1";
         return GlobalConfig.ai.openaiUrl || "https://api.openai.com/v1";
     }
 
@@ -572,6 +574,9 @@ Item {
         } else if (which === "cheaperinference") {
             envName = "CHEAPER_INFERENCE_API_KEY";
             configured = GlobalConfig.ai.cheaperInferenceApiKey;
+        } else if (which === "heurica") {
+            envName = "HEURICA_API_KEY";
+            configured = GlobalConfig.ai.heuricaApiKey;
         }
         const envKey = Quickshell.env(envName);
         if (envKey && envKey.trim() !== "")
@@ -589,7 +594,8 @@ Item {
         "gemini": "geminiApiKey",
         "openrouter": "openrouterApiKey",
         "opencode": "opencodeApiKey",
-        "cheaperinference": "cheaperInferenceApiKey"
+        "cheaperinference": "cheaperInferenceApiKey",
+        "heurica": "heuricaApiKey"
     })
 
     function loadAllKeys() {
@@ -627,6 +633,8 @@ Item {
             return "defaultOpencodeGoModel";
         if (which === "cheaperinference")
             return "defaultCheaperInferenceModel";
+        if (which === "heurica")
+            return "defaultHeuricaModel";
         return "defaultOpenaiModel";
     }
 
@@ -650,6 +658,8 @@ Item {
             l.push("opencode-go");
         if (GlobalConfig.ai.enableCheaperInference)
             l.push("cheaperinference");
+        if (GlobalConfig.ai.enableHeurica)
+            l.push("heurica");
         if (l.length === 0)
             l.push("ollama");
         return l;
@@ -672,6 +682,8 @@ Item {
             return "opencode Go";
         if (p === "cheaperinference")
             return "Cheaper Inference";
+        if (p === "heurica")
+            return "Heurica";
         return "Ollama";
     }
 
@@ -1294,6 +1306,7 @@ Item {
             return;
         const key = root.getApiKeyFor(which);
         const publicCatalogue = which === "openrouter" || which === "opencode" || which === "opencode-go";
+
         if (key === "" && !publicCatalogue)
             return;
 
@@ -1301,13 +1314,16 @@ Item {
         xhr.open("GET", root.openaiCompatBase(which) + "/models", true);
         if (key !== "")
             root.setAuthHeader(xhr, which);
+
         xhr.onreadystatechange = () => {
             if (xhr.readyState !== XMLHttpRequest.DONE)
                 return;
+
             if (xhr.status !== 200) {
                 Logger.log("[AI] " + root.providerLabel(which) + " model list failed (status " + xhr.status + ")");
                 return;
             }
+
             try {
                 const parsed = JSON.parse(xhr.responseText);
                 var list = [];
@@ -1317,12 +1333,17 @@ Item {
                         continue;
                     list.push(id.indexOf("models/") === 0 ? id.substring(7) : id);
                 }
+
                 list = list.filter(m => !/embed|whisper|tts|audio|image|vision-preview|moderation|rerank|dall-e/i.test(m));
+
                 if (which === "opencode" || which === "opencode-go")
                     list = list.filter(m => root.opencodeSupports(which, m));
+
                 list.sort();
+
                 if (list.length === 0)
                     return;
+
                 var next = {};
                 for (var k in root.openaiCompatModels)
                     next[k] = root.openaiCompatModels[k];
@@ -1340,10 +1361,13 @@ Item {
                 Logger.log("[AI] Error parsing " + root.providerLabel(which) + " models: " + e.message);
             }
         };
-        xhr.onerror = () => { root.logFetchError(which); };
+
+        xhr.onerror = () => {
+            root.logFetchError(which);
+        };
+
         xhr.send();
     }
-
     function createNewChat() {
         leaveChat();
         chatStore.newChat({
@@ -1573,7 +1597,8 @@ Item {
                 "openrouter": "OPENROUTER_API_KEY",
                 "opencode": "OPENCODE_API_KEY",
                 "opencode-go": "OPENCODE_API_KEY",
-                "cheaperinference": "CHEAPER_INFERENCE_API_KEY"
+                "cheaperinference": "CHEAPER_INFERENCE_API_KEY",
+                "heurica": "HEURICA_API_KEY"
             };
             addAiMessage("⚠️ No " + root.providerLabel(root.provider) + " API key configured. Set the "
                 + (envNames[root.provider] || "API") + " environment variable, or add a key in the AI settings.");
@@ -1643,7 +1668,9 @@ Item {
 
         const reply = startReply();
 
-        xhr.onerror = () => { root.handleSendError(reply); };
+        xhr.onerror = () => {
+            root.handleSendError(reply);
+        };
         xhr.onreadystatechange = () => {
             if (xhr.readyState === 3 || xhr.readyState === XMLHttpRequest.DONE) {
                 if (xhr.status === 200) {

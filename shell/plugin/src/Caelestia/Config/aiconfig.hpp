@@ -77,6 +77,11 @@ class AiConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(QString, cheaperInferenceApiKey, u""_s)
     CONFIG_PROPERTY(QString, cheaperInferenceUrl, u"https://api.cheaperinference.com/v1"_s)
     CONFIG_PROPERTY(QString, defaultCheaperInferenceModel, u""_s)
+
+    CONFIG_PROPERTY(bool, enableHeurica, false)
+    CONFIG_PROPERTY(QString, heuricaApiKey, u""_s)
+    CONFIG_PROPERTY(QString, heuricaUrl, u"https://api.heurica.dev/v1"_s)
+    CONFIG_PROPERTY(QString, defaultHeuricaModel, u"rica"_s)
 };
 
 } // namespace caelestia::config

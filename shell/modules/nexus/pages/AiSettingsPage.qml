@@ -207,7 +207,7 @@ PageBase {
     }
 
     function loadStoredKeys() {
-        const provs = ["claude", "openai", "gemini", "openrouter", "opencode", "cheaperinference"];
+        const provs = ["claude", "openai", "gemini", "openrouter", "opencode", "cheaperinference", "heurica"];
         for (let i = 0; i < provs.length; i++)
             keyLoadComp.createObject(root, { provider: provs[i] });
     }
@@ -636,12 +636,20 @@ exit $status`]
         }
 
         ToggleRow {
-            last: true
             text: qsTr("Cheaper Inference")
             subtext: qsTr("OpenAI-compatible gateway; one key for models from multiple vendors")
             reset: ({ node: GlobalConfig.ai, setting: "enableCheaperInference" })
             checked: GlobalConfig.ai.enableCheaperInference
             onToggled: GlobalConfig.ai.enableCheaperInference = checked
+        }
+
+        ToggleRow {
+            last: true
+            text: qsTr("Heurica")
+            subtext: qsTr("OpenAI-compatible API; model: rica")
+            reset: ({ node: GlobalConfig.ai, setting: "enableHeurica" })
+            checked: GlobalConfig.ai.enableHeurica
+            onToggled: GlobalConfig.ai.enableHeurica = checked
         }
 
         SectionHeader {
@@ -652,6 +660,7 @@ exit $status`]
                      || GlobalConfig.ai.enableOpencode
                      || GlobalConfig.ai.enableOpencodeGo
                      || GlobalConfig.ai.enableCheaperInference
+                     || GlobalConfig.ai.enableHeurica
             text: qsTr("API keys")
         }
 
@@ -695,6 +704,13 @@ exit $status`]
             value: root.apiKeyFor("cheaperinference")
             envName: "CHEAPER_INFERENCE_API_KEY"
             onCommitted: v => root.storeApiKey("cheaperinference", v)
+        }
+
+        ApiKeyField {
+            visible: GlobalConfig.ai.enableHeurica
+            value: root.apiKeyFor("heurica")
+            envName: "HEURICA_API_KEY"
+            onCommitted: v => root.storeApiKey("heurica", v)
         }
 
         SectionHeader {
