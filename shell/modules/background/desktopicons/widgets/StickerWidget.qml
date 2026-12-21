@@ -36,6 +36,7 @@ DesktopWidget {
         visible: root.path !== "" && !root.animated
         path: root.path
         fillMode: Image.PreserveAspectFit
+        verticalAlignment: Image.AlignBottom
         opacity: root.imageOpacity
     }
 
@@ -44,6 +45,7 @@ DesktopWidget {
         visible: root.path !== "" && root.animated
         path: root.path
         fillMode: Image.PreserveAspectFit
+        verticalAlignment: Image.AlignBottom
         opacity: root.imageOpacity
     }
 
