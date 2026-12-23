@@ -868,6 +868,31 @@ test_the_uninstaller_removes_the_login_screen_fonts() {
         "the system-wide login screen fonts the installer mirrors must be removed"
 }
 
+test_the_uninstaller_restores_a_backup_with_its_symlinks_and_mode() {
+    local tmp status home backup
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    backup="$home/caelestia-kde/backups/20260101_000000"
+    mkdir -p "$backup/.config/kitty" "$home/.config/kitty"
+    printf 'install\n' > "$backup/install-backup"
+    printf 'kitty conf\n' > "$backup/.config/kitty/kitty.conf"
+    chmod 600 "$backup/.config/kitty/kitty.conf"
+    touch -d "2020-01-01 00:00:00" "$backup/.config/kitty/kitty.conf"
+    ln -s kitty.conf "$backup/.config/kitty/current.conf"
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_eq "600" "$(stat -c %a "$home/.config/kitty/kitty.conf" 2>/dev/null)" \
+        "restoring from backup must keep the file's mode"
+    assert_eq "$(stat -c '%Y' "$backup/.config/kitty/kitty.conf")" \
+        "$(stat -c '%Y' "$home/.config/kitty/kitty.conf" 2>/dev/null)" \
+        "restoring from backup must keep the file's timestamp, like the install did"
+    [[ -L "$home/.config/kitty/current.conf" ]] ||
+        fail "restoring from backup must keep symlinks as symlinks"
+}
+
 test_the_uninstaller_removes_the_konsave_venv_it_created_for_the_restore() {
     local tmp status home backup venv
     tmp="$(new_tmpdir)"

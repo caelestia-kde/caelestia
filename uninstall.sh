@@ -280,7 +280,7 @@ restore_or_remove() {
     rm -rf "$target"
 
     if [[ -n "$backup_path" ]]; then
-        if cp -r "$backup_path" "$target"; then
+        if cp -a "$backup_path" "$target"; then
             ok "Restored $name from backup"
         else
             warn "Failed to restore $name from backup - $target is now missing"
