@@ -759,7 +759,8 @@ if [[ -n "$UNDO_BACKUP" ]] && [[ -f "$UNDO_BACKUP/.config/kglobalshortcutsrc" ]]
     cp "$UNDO_BACKUP/.config/kglobalshortcutsrc" "$HOME/.config/kglobalshortcutsrc"
     ok "Restored kglobalshortcutsrc from backup"
 elif [[ -n "$UNDO_BACKUP" ]]; then
-    for i in $(seq 1 5); do
+    # 06-services.sh clears the same ten desktop shortcut entries on the way in.
+    for i in $(seq 1 10); do
         kwriteconfig6 --file kglobalshortcutsrc --group "kwin" \
             --key "Switch to Desktop $i"  "none,none,Switch to Desktop $i"      2>/dev/null || true
         kwriteconfig6 --file kglobalshortcutsrc --group "kwin" \

@@ -839,4 +839,24 @@ test_the_uninstaller_removes_the_login_screen_fonts() {
         "the system-wide login screen fonts the installer mirrors must be removed"
 }
 
+test_the_uninstaller_resets_every_desktop_shortcut_the_services_step_cleared() {
+    local tmp status home backup writes i
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    backup="$home/caelestia-kde/backups/20260101_000000"
+    mkdir -p "$backup/.config"
+    printf 'install\n' > "$backup/install-backup"
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    writes="$(cat "$tmp/kwriteconfig.log" 2>/dev/null)"
+    for i in $(seq 1 10); do
+        assert_contains "$writes" \
+            "--file kglobalshortcutsrc --group kwin --key Switch to Desktop $i none,none,Switch to Desktop $i" \
+            "06-services.sh clears Switch to Desktop $i; the revert has to reset it"
+    done
+}
+
 run_tests
