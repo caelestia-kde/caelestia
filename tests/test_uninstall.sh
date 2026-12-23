@@ -1048,4 +1048,24 @@ test_the_uninstaller_clears_the_login_screen_wallpaper_image_it_set() {
         "the image path 04-deploy-kde.sh wrote must not outlive the uninstall"
 }
 
+test_the_uninstaller_clears_the_face_auth_and_terminal_keys_the_installer_set() {
+    local tmp status writes
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    writes="$(cat "$tmp/kwriteconfig.log" 2>/dev/null)"
+    assert_contains "$writes" \
+        "--file kscreenlockerrc --group Authenticators --key Face --delete" \
+        "08-build-shell.sh can force Face authentication on; the uninstall must clear it"
+    assert_contains "$writes" \
+        "--file kdeglobals --group General --key TerminalApplication --delete" \
+        "09-system-tweaks.sh sets Konsole as the default terminal; the uninstall must clear it"
+    assert_contains "$writes" \
+        "--file kdeglobals --group General --key TerminalService --delete" \
+        "the terminal service key is set with the terminal application and must be cleared too"
+}
+
 run_tests

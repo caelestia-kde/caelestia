@@ -683,6 +683,9 @@ kwriteconfig6 --file powerdevilrc     --group "AC"               --key "brightne
 kwriteconfig6 --file kmixrc           --group "Global"           --key "ShowOSD"            "true"  2>/dev/null || true
 ok "Re-enabled KDE OSD notifications"
 
+kwriteconfig6 --file kdeglobals --group General --key TerminalApplication --delete 2>/dev/null || true
+kwriteconfig6 --file kdeglobals --group General --key TerminalService --delete 2>/dev/null || true
+
 # Stop kglobalaccel before any kglobalshortcutsrc write below: on shutdown it flushes its
 # in-memory (still stolen) shortcuts over the file otherwise. Step 11 restarts it.
 systemctl --user stop plasma-kglobalaccel.service >/dev/null 2>&1 || true
@@ -786,6 +789,7 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group n
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group net.dosowisko.PlasmaApplicationWallpaper --group General --key fps --delete 2>/dev/null || true
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group LnF --group General --key alwaysShowClock --delete 2>/dev/null || true
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group LnF --group General --key showMediaControls --delete 2>/dev/null || true
+kwriteconfig6 --file kscreenlockerrc --group Authenticators --key Face --delete 2>/dev/null || true
 ok "Restored stock KDE lock screen configuration."
 
 _sync_wallpaper_script=""
