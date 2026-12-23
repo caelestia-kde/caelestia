@@ -195,6 +195,7 @@ if [[ "${INSTALL_THUNAR:-false}" == "true" ]]; then
                 warn "Missing optional Thunar file: thunar/$file"
             fi
         done
+        config_checksum "$thunar_target" > "$DEPLOYED_DIR/thunar.sha256"
     else
         warn "Thunar integration files unavailable in src/dots/thunar"
     fi
