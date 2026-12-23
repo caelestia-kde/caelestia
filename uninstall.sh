@@ -595,6 +595,18 @@ for source_file in "$BUNDLE_DIR"/src/bin/*; do
     fi
 done
 
+# The checkout the uninstaller runs from is not always the one that installed the
+# commands (the updater keeps its own clone), so name the commands rather than relying
+# on that checkout's src/bin listing.
+for name in caelestia caelestia-check-updates caelestia-color caelestia-record \
+    caelestia-screenshot caelestia-shell-ipc caelestia-update caelestia-verify-install; do
+    bin_target="$HOME/.local/bin/$name"
+    if [[ -f "$bin_target" ]]; then
+        rm -f "$bin_target"
+        ok "Removed: $bin_target"
+    fi
+done
+
 for name in kcolorpicker qs-kwin-bridge.py caelestia-shortcuts caelestia-keyd-run ydotoold-wrapper caelestia-autostart.sh caelestia-cliphist; do
     bin_target="$HOME/.local/bin/$name"
     if [[ -f "$bin_target" ]]; then

@@ -124,6 +124,35 @@ run_uninstall_in_sandbox() {
     run_uninstall_with_answers "$tmp" 'y\nn\nn\nn\n' "$@"
 }
 
+# Runs a copy of the uninstaller from its own bundle, so the checkout it runs from
+# can differ from the one that installed the shell.
+run_uninstall_from_bundle() {
+    local tmp="$1" bundle="$2"
+    local home="$tmp/home" bin="$tmp/bin"
+
+    (
+        cd "$bundle" || exit 1
+        printf 'y\nn\nn\nn\n' \
+            | env -i \
+                HOME="$home" \
+                PATH="$bin:/usr/bin:/bin" \
+                TMPDIR="$tmp" \
+                CAELESTIA_SUDO_PRIMED=1 \
+                CAELESTIA_SUDO_BIN="$bin/sudo" \
+                CAELESTIA_SUDO_MEDIATED=1 \
+                CAELESTIA_SUDO_SHIM="$bin/sudo" \
+                bash "$bundle/uninstall.sh" >"$tmp/uninstall.log" 2>&1
+    )
+    printf '%s\n' "$?"
+}
+
+make_uninstall_bundle() {
+    local root="$1"
+    mkdir -p "$root/scripts/lib" "$root/src/bin"
+    cp "$UNINSTALL_SCRIPT" "$root/uninstall.sh"
+    cp "$REPO_ROOT"/scripts/lib/*.sh "$root/scripts/lib/"
+}
+
 # Runs the uninstaller with --yes and no stdin at all, the way the TUI's
 # non-interactive path does.
 run_uninstall_yes() {
@@ -837,6 +866,25 @@ test_the_uninstaller_removes_the_login_screen_fonts() {
         "the login screen fonts live under /usr/share/fonts/caelestia"
     assert_contains "$script" 'rm -rf /usr/share/fonts/caelestia' \
         "the system-wide login screen fonts the installer mirrors must be removed"
+}
+
+test_the_uninstaller_removes_commands_the_running_checkout_does_not_list() {
+    local tmp status home bundle
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    bundle="$tmp/other-checkout"
+    make_uninstall_bundle "$bundle"
+    printf '#!/bin/sh\n' > "$home/.local/bin/caelestia-color"
+    printf '#!/bin/sh\n' > "$home/.local/bin/caelestia-verify-install"
+
+    status="$(run_uninstall_from_bundle "$tmp" "$bundle")"
+    assert_status 0 "$status" "the uninstall should complete from another checkout"
+
+    assert_file_missing "$home/.local/bin/caelestia-color" \
+        "a command the installing checkout deployed must still be removed"
+    assert_file_missing "$home/.local/bin/caelestia-verify-install" \
+        "the running checkout's src/bin listing must not decide what is removed"
 }
 
 test_the_uninstaller_resets_every_desktop_shortcut_the_services_step_cleared() {
