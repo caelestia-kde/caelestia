@@ -26,6 +26,7 @@ LIB_DIR="$BUNDLE_DIR/scripts/lib"
 
 source "$LIB_DIR/log.sh"
 source "$LIB_DIR/checksum.sh"
+source "$LIB_DIR/install-kind.sh"
 source "$LIB_DIR/packages.sh"
 source "$LIB_DIR/panels.sh"
 source "$LIB_DIR/privileges.sh"
@@ -1036,8 +1037,42 @@ rmdir "$HOME/.config/plasma-workspace/env" 2>/dev/null || true
 
 section "Step 8 - Remove System-level Files"
 
+package_owns_path() {
+    local path="$1" owner=""
+    case "$BASE_DISTRO" in
+        arch)
+            owner="$(pacman -Qo -- "$path" 2>/dev/null || true)"
+            ;;
+        fedora)
+            owner="$(rpm -qf -- "$path" 2>/dev/null || true)"
+            ;;
+        debian)
+            owner="$(dpkg -S -- "$path" 2>/dev/null || true)"
+            ;;
+    esac
+    [[ "$owner" == *caelestia* ]]
+}
+
+remove_system_file() {
+    local path="$1"
+    if [[ "$path" == /usr/* ]] && package_owns_path "$path"; then
+        skip "Kept package-managed file: $path"
+        return 0
+    fi
+    caelestia_sudo rm -f -- "$path"
+}
+
+remove_system_tree() {
+    local path="$1"
+    if [[ "$path" == /usr/* ]] && package_owns_path "$path"; then
+        skip "Kept package-managed directory: $path"
+        return 0
+    fi
+    caelestia_sudo rm -rf -- "$path"
+}
+
 if [[ -f /etc/keyd/quickshell.conf ]]; then
-    caelestia_sudo rm -f /etc/keyd/quickshell.conf
+    remove_system_file /etc/keyd/quickshell.conf
     ok "Removed /etc/keyd/quickshell.conf"
     caelestia_sudo rmdir /etc/keyd 2>/dev/null || true
 fi
@@ -1046,7 +1081,7 @@ UINPUT_RULE_LINE='KERNEL=="uinput", MODE="0600", OPTIONS+="static_node=uinput", 
 for uinput_rule in /etc/udev/rules.d/70-uinput.rules /etc/udev/rules.d/80-uinput.rules; do
     [[ -f "$uinput_rule" ]] || continue
     if caelestia_sudo grep -qxF "$UINPUT_RULE_LINE" "$uinput_rule" 2>/dev/null; then
-        caelestia_sudo rm -f "$uinput_rule"
+        remove_system_file "$uinput_rule"
         caelestia_sudo udevadm control --reload-rules 2>/dev/null || true
         ok "Removed udev rule: $(basename "$uinput_rule")"
     else
@@ -1075,12 +1110,16 @@ if [[ -f /etc/sudoers.d/caelestia-sddm-sync ]]; then
 fi
 
 if [[ -d /usr/share/sddm/themes/caelestia ]]; then
-    caelestia_sudo rm -rf /usr/share/sddm/themes/caelestia
-    ok "Removed SDDM theme: /usr/share/sddm/themes/caelestia"
+    remove_system_tree /usr/share/sddm/themes/caelestia
+    if [[ -d /usr/share/sddm/themes/caelestia ]]; then
+        ok "Removed SDDM theme: /usr/share/sddm/themes/caelestia"
+    fi
 fi
 if [[ -d /usr/share/fonts/caelestia ]]; then
-    caelestia_sudo rm -rf /usr/share/fonts/caelestia
-    ok "Removed the login screen fonts: /usr/share/fonts/caelestia"
+    remove_system_tree /usr/share/fonts/caelestia
+    if [[ -d /usr/share/fonts/caelestia ]]; then
+        ok "Removed the login screen fonts: /usr/share/fonts/caelestia"
+    fi
 fi
 for dropin in /etc/sddm.conf.d/caelestia.conf /etc/sddm.conf.d/zz-caelestia.conf; do
     if [[ -f "$dropin" ]]; then
@@ -1107,8 +1146,10 @@ if command -v kwriteconfig6 >/dev/null 2>&1; then
 fi
 
 if [[ -f /usr/local/bin/caelestia-greeter-sync ]]; then
-    caelestia_sudo rm -f /usr/local/bin/caelestia-greeter-sync
-    ok "Removed login screen sync helper: caelestia-greeter-sync"
+    remove_system_file /usr/local/bin/caelestia-greeter-sync
+    if [[ ! -e /usr/local/bin/caelestia-greeter-sync ]]; then
+        ok "Removed login screen sync helper: caelestia-greeter-sync"
+    fi
 fi
 
 BREEZE_THEME_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/breeze-theme.conf.orig"
@@ -1124,18 +1165,24 @@ fi
 
 if [[ -f /etc/pam.d/kde-face ]] &&
     caelestia_sudo grep -Fqx '# Managed by Caelestia face authentication setup.' /etc/pam.d/kde-face 2>/dev/null; then
-    caelestia_sudo rm -f /etc/pam.d/kde-face
-    ok "Removed Caelestia face authentication PAM service"
+    remove_system_file /etc/pam.d/kde-face
+    if [[ ! -e /etc/pam.d/kde-face ]]; then
+        ok "Removed Caelestia face authentication PAM service"
+    fi
 fi
 
 if [[ -d /usr/lib/caelestia ]]; then
-    caelestia_sudo rm -rf /usr/lib/caelestia
-    ok "Removed privileged helper directory: /usr/lib/caelestia"
+    remove_system_tree /usr/lib/caelestia
+    if [[ ! -e /usr/lib/caelestia ]]; then
+        ok "Removed privileged helper directory: /usr/lib/caelestia"
+    fi
 fi
 
 if [[ -f /etc/yum.repos.d/home:luisbocanegra.repo ]]; then
-    caelestia_sudo rm -f "/etc/yum.repos.d/home:luisbocanegra.repo"
-    ok "Removed the audio visualiser's OBS repository: home:luisbocanegra.repo"
+    remove_system_file "/etc/yum.repos.d/home:luisbocanegra.repo"
+    if [[ ! -e /etc/yum.repos.d/home:luisbocanegra.repo ]]; then
+        ok "Removed the audio visualiser's OBS repository: home:luisbocanegra.repo"
+    fi
 fi
 if [[ -f /etc/plasmalogin.conf ]] && command -v kwriteconfig6 >/dev/null 2>&1; then
     caelestia_sudo kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image --delete 2>/dev/null || true
@@ -1203,8 +1250,10 @@ rm -f "$HOME/.config/caelestia/templates/sddm-theme.conf"
 
 for link in /usr/local/bin/sass /usr/local/bin/qdbus6 /usr/local/bin/caelestia /usr/local/bin/wl-clip-persist /usr/local/bin/gpu-screen-recorder; do
     if [[ -L "$link" ]]; then
-        caelestia_sudo rm -f "$link"
-        ok "Removed: $link"
+        remove_system_file "$link"
+        if [[ ! -e "$link" ]]; then
+            ok "Removed: $link"
+        fi
     fi
 done
 
@@ -1215,21 +1264,27 @@ while IFS= read -r plugin_root; do
         kwin/effects/configs/kwin_shapecorners_config.so; do
         effect_lib="$plugin_root/$effect_rel"
         if [[ -f "$effect_lib" ]]; then
-            caelestia_sudo rm -f "$effect_lib"
-            ok "Removed system KWin effect: $effect_lib"
+            remove_system_file "$effect_lib"
+            if [[ ! -e "$effect_lib" ]]; then
+                ok "Removed system KWin effect: $effect_lib"
+            fi
         fi
     done
 done < <(kwin_plugin_roots)
 for rounded_corner_mo in /usr/share/locale/*/LC_MESSAGES/kcmcorners.mo; do
     if [[ -f "$rounded_corner_mo" ]]; then
-        caelestia_sudo rm -f "$rounded_corner_mo"
-        ok "Removed rounded corners translation: $rounded_corner_mo"
+        remove_system_file "$rounded_corner_mo"
+        if [[ ! -e "$rounded_corner_mo" ]]; then
+            ok "Removed rounded corners translation: $rounded_corner_mo"
+        fi
     fi
 done
 for rounded_corner_shader in /usr/share/kwin/shaders/shapecorners.frag /usr/share/kwin/shaders/shapecorners_core.frag; do
     if [[ -f "$rounded_corner_shader" ]]; then
-        caelestia_sudo rm -f "$rounded_corner_shader"
-        ok "Removed rounded corners shader: $rounded_corner_shader"
+        remove_system_file "$rounded_corner_shader"
+        if [[ ! -e "$rounded_corner_shader" ]]; then
+            ok "Removed rounded corners shader: $rounded_corner_shader"
+        fi
     fi
 done
 

@@ -890,8 +890,19 @@ test_the_uninstaller_removes_the_login_screen_fonts() {
     installer_fonts="$(cat "$REPO_ROOT/scripts/lib/fonts.sh")"
     assert_contains "$installer_fonts" '/usr/share/fonts/caelestia' \
         "the login screen fonts live under /usr/share/fonts/caelestia"
-    assert_contains "$script" 'rm -rf /usr/share/fonts/caelestia' \
-        "the system-wide login screen fonts the installer mirrors must be removed"
+    assert_contains "$script" 'remove_system_tree /usr/share/fonts/caelestia' \
+        "the system-wide login screen fonts the installer mirrors must be removed unless a package owns them"
+}
+
+test_the_uninstaller_leaves_system_files_owned_by_a_package() {
+    local script
+    script="$(cat "$UNINSTALL_SCRIPT")"
+    assert_contains "$script" 'package_owns_path()' \
+        "package-managed system files must be recognized before the script removes them"
+    assert_contains "$script" 'Kept package-managed file:' \
+        "the uninstaller must leave files a package manager still owns"
+    assert_contains "$script" 'Kept package-managed directory:' \
+        "and directories a package manager still owns"
 }
 
 test_the_uninstaller_removes_optional_files_it_left_unmodified() {
