@@ -6,21 +6,35 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/log.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/download.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/privileges.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/checksum.sh"
 
 BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR not set}"
 SRC_DIR="$BUNDLE_DIR/src"
 DOTS_DIR="$SRC_DIR/dots"
 EXTRA_DIR="$SRC_DIR/dots-extra"
+DEPLOYED_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/deployed"
 
 echo
 echo "  Optional Components"
 echo ""
+
+# Records a checksum beside the same path the config step stamps, so the uninstaller can
+# tell an optional file it wrote from one the user has since changed.
+optional_stamp() {
+    local dst="$1" label
+    label="${dst#"$HOME"/}"
+    label="optional_${label//\//_}"
+    mkdir -p "$DEPLOYED_DIR"
+    config_checksum "$dst" > "$DEPLOYED_DIR/$label.sha256"
+    printf '%s\n' "$label"
+}
 
 deploy_file() {
     local src="$1" dst="$2"
     if [[ -f "$src" ]]; then
         mkdir -p "$(dirname "$dst")"
         cp "$src" "$dst"
+        optional_stamp "$dst" >/dev/null
         echo "    Deployed: $dst"
     else
         echo "    [WARN] Missing optional file: $src"

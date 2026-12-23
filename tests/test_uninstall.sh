@@ -868,6 +868,30 @@ test_the_uninstaller_removes_the_login_screen_fonts() {
         "the system-wide login screen fonts the installer mirrors must be removed"
 }
 
+test_the_uninstaller_removes_optional_files_it_left_unmodified() {
+    local tmp status home stamp
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.config/Code/User" "$home/.config/zed" "$home/.local/bin"
+    printf '{"editor.fontFamily": "Rubik"}\n' > "$home/.config/Code/User/settings.json"
+    printf '{"theme": "caelestia"}\n' > "$home/.config/zed/settings.json"
+    printf 'appimage\n' > "$home/.local/bin/todoist.AppImage"
+    mkdir -p "$home/.cache/caelestia-kde/deployed"
+    stamp="$(printf '{"editor.fontFamily": "Rubik"}\n' | sha256sum | awk '{print $1}')"
+    printf '%s\n' "$stamp" > "$home/.cache/caelestia-kde/deployed/optional_.config_Code_User_settings.json.sha256"
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_missing "$home/.config/Code/User/settings.json" \
+        "an optional file the installer left unmodified must be removed"
+    assert_file_exists "$home/.config/zed/settings.json" \
+        "an optional file with no install record must be left alone"
+    assert_file_missing "$home/.local/bin/todoist.AppImage" \
+        "the AppImage the installer downloaded must be removed"
+}
+
 test_the_uninstaller_restores_a_backup_with_its_symlinks_and_mode() {
     local tmp status home backup
     tmp="$(new_tmpdir)"
