@@ -94,6 +94,36 @@ test_the_uninstaller_runs_in_a_terminal() {
         "the configured terminal falls back to konsole when it is not installed"
 }
 
+test_launch_in_terminal_does_not_shadow_terminal_command_property() {
+    local launch
+    launch="$(cat "$REPO_ROOT/shell/utils/Launch.qml")"
+
+    assert_not_contains "$launch" "function terminalCommand(" \
+        "a terminalCommand method is shadowed by the terminalCommand property in QML"
+    assert_contains "$launch" "function wrappedTerminalCommand(command: list<string>): list<string>" \
+        "the wrapper helper must have a distinct name"
+    assert_contains "$launch" "root.wrappedTerminalCommand(command)" \
+        "launchInTerminal must call the renamed wrapper helper"
+}
+
+test_terminal_availability_is_checked_synchronously() {
+    local launch
+    launch="$(cat "$REPO_ROOT/shell/utils/Launch.qml")"
+
+    assert_contains "$launch" "function commandExists(name: string): bool" \
+        "Launch should check command availability synchronously"
+    assert_contains "$launch" 'readonly property bool hasSystemdCat: root.commandExists("systemd-cat")' \
+        "systemd-cat availability must be ready on first launch"
+    assert_contains "$launch" 'readonly property bool hasApp2Unit: root.commandExists("app2unit")' \
+        "app2unit availability must be ready on first launch"
+    assert_contains "$launch" 'readonly property bool hasConfiguredTerminal: root.commandExists(' \
+        "configured terminal availability must be ready and reactive on first launch"
+    assert_contains "$launch" 'readonly property bool hasKonsole: root.commandExists("konsole")' \
+        "konsole fallback availability must be ready on first launch"
+    assert_not_contains "$launch" "Process {" \
+        "async Process probes leave availability flags false on the first launch after startup"
+}
+
 test_the_dialog_only_offers_to_run_a_script_that_exists() {
     local dialog frame
     dialog="$(cat "$DIALOG")"
