@@ -1060,13 +1060,22 @@ package_owns_path() {
     [[ "$owner" == *caelestia* ]]
 }
 
+system_path_contains() {
+    local path="$1" needle="$2"
+    if [[ "$(id -u)" -eq 0 ]]; then
+        grep -Fqx -- "$needle" "$path" 2>/dev/null
+        return
+    fi
+    caelestia_run_root_helper --contains "$needle" "$path" 0
+}
+
 remove_system_file() {
     local path="$1"
     if [[ "$path" == /usr/* ]] && package_owns_path "$path"; then
         skip "Kept package-managed file: $path"
         return 0
     fi
-    caelestia_sudo rm -f -- "$path"
+    caelestia_run_root_helper "$path" 0
 }
 
 remove_system_tree() {
@@ -1075,19 +1084,19 @@ remove_system_tree() {
         skip "Kept package-managed directory: $path"
         return 0
     fi
-    caelestia_sudo rm -rf -- "$path"
+    caelestia_run_root_helper "$path" 1
 }
 
 if [[ -f /etc/keyd/quickshell.conf ]]; then
     remove_system_file /etc/keyd/quickshell.conf
     ok "Removed /etc/keyd/quickshell.conf"
-    caelestia_sudo rmdir /etc/keyd 2>/dev/null || true
+    caelestia_run_root_helper /etc/keyd 1 2>/dev/null || true
 fi
 
 UINPUT_RULE_LINE='KERNEL=="uinput", MODE="0600", OPTIONS+="static_node=uinput", TAG+="uaccess"'
 for uinput_rule in /etc/udev/rules.d/70-uinput.rules /etc/udev/rules.d/80-uinput.rules; do
     [[ -f "$uinput_rule" ]] || continue
-    if caelestia_sudo grep -qxF "$UINPUT_RULE_LINE" "$uinput_rule" 2>/dev/null; then
+    if system_path_contains "$uinput_rule" "$UINPUT_RULE_LINE"; then
         remove_system_file "$uinput_rule"
         caelestia_sudo udevadm control --reload-rules 2>/dev/null || true
         ok "Removed udev rule: $(basename "$uinput_rule")"
@@ -1098,7 +1107,7 @@ done
 
 CCACHE_FLAG="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/ccache-enabled"
 if [[ -f "$CCACHE_FLAG" ]] && [[ -f /etc/makepkg.conf ]]; then
-    if caelestia_sudo sed -i 's/\(^\|[[:space:]]\)ccache\([[:space:]]\|$\)/\1!ccache\2/' /etc/makepkg.conf; then
+    if caelestia_run_root_helper --edit-ccache /etc/makepkg.conf; then
         rm -f "$CCACHE_FLAG"
         ok "Reverted ccache in /etc/makepkg.conf"
     else
@@ -1107,12 +1116,12 @@ if [[ -f "$CCACHE_FLAG" ]] && [[ -f /etc/makepkg.conf ]]; then
 fi
 
 if [[ -f /etc/sudoers.d/ydotoold-nopasswd ]]; then
-    caelestia_sudo rm -f /etc/sudoers.d/ydotoold-nopasswd
+    remove_system_file /etc/sudoers.d/ydotoold-nopasswd
     ok "Removed sudoers rule: ydotoold-nopasswd"
 fi
 
 if [[ -f /etc/sudoers.d/caelestia-sddm-sync ]]; then
-    caelestia_sudo rm -f /etc/sudoers.d/caelestia-sddm-sync
+    remove_system_file /etc/sudoers.d/caelestia-sddm-sync
     ok "Removed sudoers rule: caelestia-sddm-sync"
 fi
 
@@ -1130,7 +1139,7 @@ if [[ -d /usr/share/fonts/caelestia ]]; then
 fi
 for dropin in /etc/sddm.conf.d/caelestia.conf /etc/sddm.conf.d/zz-caelestia.conf; do
     if [[ -f "$dropin" ]]; then
-        caelestia_sudo rm -f "$dropin"
+        remove_system_file "$dropin"
         ok "Removed SDDM config drop-in: $(basename "$dropin")"
     fi
 done
@@ -1170,8 +1179,9 @@ if regular_file "$BREEZE_THEME_STATE" && [[ -s "$BREEZE_THEME_STATE" ]]; then
     fi
 fi
 
+face_pam_marker='# Managed by Caelestia face authentication setup.'
 if [[ -f /etc/pam.d/kde-face ]] &&
-    caelestia_sudo grep -Fqx '# Managed by Caelestia face authentication setup.' /etc/pam.d/kde-face 2>/dev/null; then
+    system_path_contains /etc/pam.d/kde-face "$face_pam_marker"; then
     remove_system_file /etc/pam.d/kde-face
     if [[ ! -e /etc/pam.d/kde-face ]]; then
         ok "Removed Caelestia face authentication PAM service"
@@ -1198,14 +1208,16 @@ fi
 PLASMALOGIN_HOME="$(getent passwd plasmalogin | cut -d: -f6)"
 if [[ -n "$PLASMALOGIN_HOME" && "$PLASMALOGIN_HOME" != "/" ]]; then
     if [[ -d "$PLASMALOGIN_HOME/wallpapers/caelestia" ]]; then
-        caelestia_sudo rm -rf "$PLASMALOGIN_HOME/wallpapers/caelestia"
+        remove_system_tree "$PLASMALOGIN_HOME/wallpapers/caelestia"
         ok "Removed the login screen's copy of the wallpaper"
     fi
     for file in kdeglobals plasmarc kxkbrc kcminputrc plasma-localerc; do
-        [[ -f "$PLASMALOGIN_HOME/.config/$file" ]] && caelestia_sudo rm -f "$PLASMALOGIN_HOME/.config/$file"
+        [[ -f "$PLASMALOGIN_HOME/.config/$file" ]] && remove_system_file "$PLASMALOGIN_HOME/.config/$file"
     done
     if [[ -d "$PLASMALOGIN_HOME/.local/share/color-schemes" ]]; then
-        caelestia_sudo rm -f "$PLASMALOGIN_HOME/.local/share/color-schemes/Matugen"*.colors
+        for scheme in "$PLASMALOGIN_HOME/.local/share/color-schemes/Matugen"*.colors; do
+            [[ -f "$scheme" ]] && remove_system_file "$scheme"
+        done
         ok "Removed the login screen's copies of the colour schemes"
     fi
 fi

@@ -3,6 +3,7 @@
 set -uo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileges.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/install-fs.sh"
 
 make_fixture() {
@@ -792,6 +793,45 @@ test_privileged_copy_file_refuses_a_symlinked_parent() {
 
     assert_status 1 "$status" "a source reached through a symlinked parent must be refused"
     assert_file_missing "$tmp/dest/source.ttf"
+}
+
+test_privileged_helper_script_stays_inside_the_bundle() {
+    local tmp script
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/scripts/lib"
+    : > "$tmp/scripts/lib/privileged-remove-path.sh"
+    script="$(BUNDLE_DIR="$tmp" privileged_helper_script)"
+    assert_eq "$tmp/scripts/lib/privileged-remove-path.sh" "$script" \
+        "the root helper must be resolved from the trusted bundle, not PATH"
+}
+
+test_caelestia_run_root_helper_uses_the_mediated_step_wrapper() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/mediated.log"
+    mkdir -p "$tmp/scripts/lib" "$tmp/bin"
+    : > "$tmp/scripts/lib/privileged-remove-path.sh"
+    stub_bin "$tmp/bin" step "
+printf 'argv=%s\n' \"\$*\" >> '$log'
+printf 'fd9=%s\n' \"\$(cat <&9)\" >> '$log'
+exit 0"
+    stub_bin "$tmp/bin" sudo 'exit 0'
+
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper /etc/example 0
+    )
+    status=$?
+
+    assert_status 0 "$status" "a mediated helper call should succeed"
+    assert_contains "$(cat "$log")" \
+        "argv=$tmp/scripts/lib/privileged-remove-path.sh /etc/example 0" \
+        "the helper script must be handed to the trusted chain"
+    assert_contains "$(cat "$log")" "fd9=entry-token" \
+        "the mediated entry token must reach the trusted chain"
 }
 
 test_privileged_write_file_writes_content_without_a_source_path() {

@@ -540,6 +540,24 @@ install_privileged_helper() {
     printf '%s\n' "$dest"
 }
 
+privileged_helper_script() {
+    local name="${1:-privileged-remove-path.sh}" root script
+    root="${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+    script="$root/scripts/lib/$name"
+    regular_file "$script" || return 1
+    printf '%s\n' "$script"
+}
+
+caelestia_run_root_helper() {
+    local script
+    script="$(privileged_helper_script privileged-remove-path.sh)" || return 1
+    if caelestia_sudo_is_mediated; then
+        caelestia_run_trusted_script "$script" "$@"
+    else
+        caelestia_sudo bash "$script" "$@"
+    fi
+}
+
 install_prebuilt_archive() {
     local archive="$1" listing="$2" home="$3" stage="${4:-}"
     shift 4

@@ -1819,6 +1819,8 @@ user's own:
   `stolen-screen-edges.json` are removed: they are crash recovery that only the
   running shell can act on, and with the shell gone they would strand the KDE
   shortcuts it took.
+- System files still owned by an installed package, including package-provided `/usr`
+  trees and files. The package manager remains responsible for removing them.
 - `~/.config/caelestia-update/` and `~/.cache/caelestia-update-repo`: the updater's
   checkout and cache. Remove them yourself with the command in [10.1](#101-fixing-caelestia-updater-recommended).
 

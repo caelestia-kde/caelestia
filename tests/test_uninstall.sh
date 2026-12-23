@@ -921,6 +921,26 @@ test_the_uninstaller_leaves_system_files_owned_by_a_package() {
         "and directories a package manager still owns"
 }
 
+test_the_uninstaller_does_not_run_file_tools_directly_as_root() {
+    local script
+    script="$(cat "$UNINSTALL_SCRIPT")"
+    assert_not_contains "$script" 'caelestia_sudo rm ' "rm must go through the cleanup helper"
+    assert_not_contains "$script" 'caelestia_sudo rmdir ' "rmdir must go through the cleanup helper"
+    assert_not_contains "$script" 'caelestia_sudo grep ' "grep must go through the cleanup helper"
+    assert_not_contains "$script" 'caelestia_sudo sed ' "sed must go through the cleanup helper"
+    assert_contains "$script" 'caelestia_run_root_helper --contains' \
+        "the uninstaller should use the mediated helper for content checks"
+}
+
+test_mediated_root_helpers_keep_shell_script_trust() {
+    local library
+    library="$REPO_ROOT/scripts/lib/privileges.sh"
+    assert_file_contains "$library" 'caelestia_run_trusted_script()' \
+        "root helpers must run inside the authorizer's trusted script chain"
+    assert_file_contains "$library" '9< <(printf' \
+        "the mediated token must be passed to that trusted chain"
+}
+
 test_the_uninstaller_removes_optional_files_it_left_unmodified() {
     local tmp status home stamp
     tmp="$(new_tmpdir)"
