@@ -99,7 +99,7 @@ SELECTED_KNSV=""
 KONSAVE_BIN=""
 THEME_RESTORED_FROM_BACKUP="false"
 PREVIOUS_LOOKANDFEEL=""
-SHELL_RC_RESTORED="false"
+SHELL_RC_RESTORED_PATHS=()
 PREINSTALL_BACKUP=""
 UNDO_BACKUP=""
 KWINRC_RESTORED="false"
@@ -863,13 +863,13 @@ restore_shell_rc() {
 
 if [[ -n "$SELECTED_BACKUP" ]]; then
     if restore_shell_rc "bashrc" "$HOME/.bashrc"; then
-        SHELL_RC_RESTORED="true"
+        SHELL_RC_RESTORED_PATHS+=("$HOME/.bashrc")
     fi
     if restore_shell_rc "zshrc" "$HOME/.zshrc"; then
-        SHELL_RC_RESTORED="true"
+        SHELL_RC_RESTORED_PATHS+=("$HOME/.zshrc")
     fi
     if restore_shell_rc "fish_config" "$HOME/.config/fish/config.fish"; then
-        SHELL_RC_RESTORED="true"
+        SHELL_RC_RESTORED_PATHS+=("$HOME/.config/fish/config.fish")
     fi
 fi
 
@@ -915,35 +915,46 @@ if [[ "$shell_reverted" == "true" ]]; then
     rm -f "$_durable_shell_record"
 fi
 
-if [[ "$SHELL_RC_RESTORED" == "true" ]]; then
-    info "Skipped shell rc line cleanup because original rc files were restored exactly from backup."
-else
-    strip_caelestia_env() {
-        local rc="$1"
-        shift
-        local -a patterns=()
-        local prefix
-        for prefix in "$@"; do
-            patterns+=(-e "/^[[:space:]]*${prefix}[[:space:]]+QML2_IMPORT_PATH.*caelestia/d")
-            patterns+=(-e "/^[[:space:]]*${prefix}[[:space:]]+CAELESTIA_LIB_DIR.*caelestia/d")
-        done
-        sed -i -E "${patterns[@]}" "$rc" 2>/dev/null || true
-    }
-
-    for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.config/fish/config.fish"; do
-        [[ -f "$rc" ]] || continue
-
-        case "$rc" in
-            */config.fish) strip_caelestia_env "$rc" "set -gx" "set -x" ;;
-            *)             strip_caelestia_env "$rc" "export" ;;
-        esac
-
-        ok "Removed Caelestia env vars from $rc"
+strip_caelestia_env() {
+    local rc="$1"
+    shift
+    local -a patterns=()
+    local prefix
+    for prefix in "$@"; do
+        patterns+=(-e "/^[[:space:]]*${prefix}[[:space:]]+QML2_IMPORT_PATH.*caelestia/d")
+        patterns+=(-e "/^[[:space:]]*${prefix}[[:space:]]+CAELESTIA_LIB_DIR.*caelestia/d")
     done
+    sed -i -E "${patterns[@]}" "$rc" 2>/dev/null || true
+}
 
-    if [[ -f "$HOME/.zshrc" ]]; then
-        sed -i '/p10k-colors\.zsh/d' "$HOME/.zshrc" 2>/dev/null || true
+shell_rc_was_restored() {
+    local rc="$1" restored
+    for restored in "${SHELL_RC_RESTORED_PATHS[@]}"; do
+        [[ "$restored" == "$rc" ]] && return 0
+    done
+    return 1
+}
+
+for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.config/fish/config.fish"; do
+    [[ -f "$rc" ]] || continue
+
+    # A file restored exactly from the backup is the user's own, and must not be
+    # rewritten; an rc that was not restored still needs the installer's lines taken out.
+    if shell_rc_was_restored "$rc"; then
+        info "Left ${rc#"$HOME"/} alone: it was restored from backup."
+        continue
     fi
+
+    case "$rc" in
+        */config.fish) strip_caelestia_env "$rc" "set -gx" "set -x" ;;
+        *)             strip_caelestia_env "$rc" "export" ;;
+    esac
+
+    ok "Removed Caelestia env vars from $rc"
+done
+
+if [[ -f "$HOME/.zshrc" ]] && ! shell_rc_was_restored "$HOME/.zshrc"; then
+    sed -i '/p10k-colors\.zsh/d' "$HOME/.zshrc" 2>/dev/null || true
 fi
 
 if [[ -f "$HOME/.config/environment.d/caelestia.conf" ]]; then

@@ -868,6 +868,31 @@ test_the_uninstaller_removes_the_login_screen_fonts() {
         "the system-wide login screen fonts the installer mirrors must be removed"
 }
 
+test_the_uninstaller_strips_rcs_that_were_not_restored_from_backup() {
+    local tmp status home backup
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    backup="$home/caelestia-kde/backups/20260101_000000"
+    mkdir -p "$backup/shellrc"
+    printf 'install\n' > "$backup/install-backup"
+    printf 'present\n' > "$backup/shellrc/bashrc.state"
+    printf '# original bashrc\n' > "$backup/shellrc/bashrc"
+    printf 'missing\n' > "$backup/shellrc/zshrc.state"
+    cat > "$home/.zshrc" <<'EOF'
+export PATH="$HOME/.local/bin:$PATH"
+export CAELESTIA_LIB_DIR="$HOME/.local/lib/caelestia"
+EOF
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_contains "$(cat "$home/.bashrc")" "# original bashrc" \
+        "the restored bashrc must come back exactly from backup"
+    assert_not_contains "$(cat "$home/.zshrc")" "CAELESTIA_LIB_DIR" \
+        "a zshrc that was not restored still needs the installer's env line removed"
+}
+
 test_the_uninstaller_removes_commands_the_running_checkout_does_not_list() {
     local tmp status home bundle
     tmp="$(new_tmpdir)"
