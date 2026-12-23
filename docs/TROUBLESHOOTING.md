@@ -1710,7 +1710,7 @@ all depends on what the artifact is for:
 
 | Artifact | No published checksum | On mismatch |
 |---|---|---|
-| Prebuilt shell tarball (`08-build-shell.sh`, extracted over `$HOME`) | Warns and extracts | Builds the shell locally instead |
+| Prebuilt shell tarball (`08-build-shell.sh`, installed over `$HOME`) | Warns and extracts | Builds the shell locally instead |
 | Prebuilt installer binary (executed straight away) | Compiles the installer locally instead | Same |
 | Prebuilt CAVA SDK (unpacked into `/usr` as root) | Warns and unpacks | Not unpacked; `libcava` comes from the repositories instead |
 

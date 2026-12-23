@@ -416,6 +416,71 @@ make_stage_fixture() {
     printf 'data\n' > "$tmp/stage/usr/share/app/data.txt"
 }
 
+test_install_prebuilt_archive_keeps_the_old_install_when_staging_fails() {
+    local tmp status archive listing
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/home/.local/bin" "$tmp/home/.local/lib/caelestia" \
+        "$tmp/home/.config/quickshell/caelestia" "$tmp/archive/bin" \
+        "$tmp/archive/lib/caelestia" "$tmp/archive/quickshell/caelestia"
+    printf 'old-cli\n' > "$tmp/home/.local/bin/caelestia"
+    printf 'old-data\n' > "$tmp/home/.local/lib/caelestia/version"
+    printf 'old-config\n' > "$tmp/home/.config/quickshell/caelestia/shell.qml"
+    printf 'new-cli\n' > "$tmp/archive/bin/caelestia"
+    printf 'new-data\n' > "$tmp/archive/lib/caelestia/version"
+    printf 'new-config\n' > "$tmp/archive/quickshell/caelestia/shell.qml"
+    archive="$tmp/prebuilt.tar.gz"
+    tar -C "$tmp/archive" -czf "$archive" bin lib quickshell
+    listing="$tmp/listing.txt"
+    tar -tzf "$archive" > "$listing"
+
+    PREBUILT_ARCHIVE_FAIL_STAGE=before-config \
+        install_prebuilt_archive "$archive" "$listing" "$tmp/home" "$tmp/archive-helper"
+    status=$?
+
+    assert_status 1 "$status" "a failed prebuilt install should be reported"
+    assert_eq "old-cli" "$(cat "$tmp/home/.local/bin/caelestia")" \
+        "the CLI from the previous install must survive a failed replacement"
+    assert_eq "old-data" "$(cat "$tmp/home/.local/lib/caelestia/version")" \
+        "the data tree from the previous install must survive a failed replacement"
+    assert_eq "old-config" "$(cat "$tmp/home/.config/quickshell/caelestia/shell.qml")" \
+        "the configuration tree from the previous install must survive a failed replacement"
+    rm -rf "$tmp"
+}
+
+test_install_prebuilt_archive_replaces_all_trees_and_keeps_state() {
+    local tmp status archive listing
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/home/.local/bin" "$tmp/home/.local/lib/caelestia" \
+        "$tmp/home/.config/quickshell/caelestia" "$tmp/archive/bin" \
+        "$tmp/archive/lib/caelestia" "$tmp/archive/quickshell/caelestia"
+    printf 'old-cli\n' > "$tmp/home/.local/bin/caelestia"
+    printf 'old-data\n' > "$tmp/home/.local/lib/caelestia/version"
+    printf 'old-config\n' > "$tmp/home/.config/quickshell/caelestia/shell.qml"
+    printf 'old-setting\n' > "$tmp/home/.config/quickshell/caelestia/shell.json"
+    printf 'new-setting\n' > "$tmp/archive/quickshell/caelestia/shell.json"
+    printf 'new-cli\n' > "$tmp/archive/bin/caelestia"
+    printf 'new-data\n' > "$tmp/archive/lib/caelestia/version"
+    printf 'new-config\n' > "$tmp/archive/quickshell/caelestia/theme.qml"
+    archive="$tmp/prebuilt.tar.gz"
+    tar -C "$tmp/archive" -czf "$archive" bin lib quickshell
+    listing="$tmp/listing.txt"
+    tar -tzf "$archive" > "$listing"
+
+    install_prebuilt_archive "$archive" "$listing" "$tmp/home" "$tmp/archive-helper"
+    status=$?
+
+    assert_status 0 "$status" "a complete prebuilt extract should install"
+    assert_eq "new-cli" "$(cat "$tmp/home/.local/bin/caelestia")" "the new CLI should be installed"
+    assert_eq "new-data" "$(cat "$tmp/home/.local/lib/caelestia/version")" "the new data should be installed"
+    assert_eq "new-config" "$(cat "$tmp/home/.config/quickshell/caelestia/theme.qml")" \
+        "the new config tree should be installed"
+    assert_file_missing "$tmp/home/.config/quickshell/caelestia/shell.qml" \
+        "a file absent from the new archive must not survive the replacement"
+    assert_eq "new-setting" "$(cat "$tmp/home/.config/quickshell/caelestia/shell.json")" \
+        "the release's shell settings must replace the old tree"
+    rm -rf "$tmp"
+}
+
 test_privileged_copy_file_copies_the_source_with_the_requested_mode() {
     local tmp status
     tmp="$(new_tmpdir)"

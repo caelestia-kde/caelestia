@@ -440,8 +440,7 @@ try_download_prebuilt_shell() {
     fi
     rm -rf "$staging"
 
-    if ! tar -C "$HOME/.local" -xzf "$tmp_archive" lib bin \
-        || ! tar -C "$HOME/.config" -xzf "$tmp_archive" quickshell; then
+    if ! install_prebuilt_archive "$tmp_archive" "$listing" "$HOME"; then
         warn "Failed to extract the prebuilt shell archive"
         rm -f "$listing" "$tmp_archive"
         return 1
