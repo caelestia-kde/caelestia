@@ -829,4 +829,14 @@ test_the_uninstaller_help_documents_yes() {
     assert_contains "$out" "--yes" "the help should document --yes"
 }
 
+test_the_uninstaller_removes_the_login_screen_fonts() {
+    local script installer_fonts
+    script="$(cat "$UNINSTALL_SCRIPT")"
+    installer_fonts="$(cat "$REPO_ROOT/scripts/lib/fonts.sh")"
+    assert_contains "$installer_fonts" '/usr/share/fonts/caelestia' \
+        "the login screen fonts live under /usr/share/fonts/caelestia"
+    assert_contains "$script" 'rm -rf /usr/share/fonts/caelestia' \
+        "the system-wide login screen fonts the installer mirrors must be removed"
+}
+
 run_tests

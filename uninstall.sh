@@ -1002,6 +1002,10 @@ if [[ -d /usr/share/sddm/themes/caelestia ]]; then
     caelestia_sudo rm -rf /usr/share/sddm/themes/caelestia
     ok "Removed SDDM theme: /usr/share/sddm/themes/caelestia"
 fi
+if [[ -d /usr/share/fonts/caelestia ]]; then
+    caelestia_sudo rm -rf /usr/share/fonts/caelestia
+    ok "Removed the login screen fonts: /usr/share/fonts/caelestia"
+fi
 for dropin in /etc/sddm.conf.d/caelestia.conf /etc/sddm.conf.d/zz-caelestia.conf; do
     if [[ -f "$dropin" ]]; then
         caelestia_sudo rm -f "$dropin"
