@@ -2,6 +2,24 @@
 
 set -uo pipefail
 
+ASSUME_YES=0
+for _arg in "$@"; do
+    case "$_arg" in
+        -y|--yes) ASSUME_YES=1 ;;
+        --no-input) ;;
+        -h|--help)
+            printf 'Usage: uninstall.sh [--yes]\n\n  -y, --yes    Confirm the uninstall and take the defaults for every prompt\n'
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n' "$_arg" >&2
+            exit 2
+            ;;
+    esac
+done
+unset _arg
+[[ "${CAELESTIA_ASSUME_YES:-0}" == "1" ]] && ASSUME_YES=1
+
 BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 LIB_DIR="$BUNDLE_DIR/scripts/lib"
@@ -26,6 +44,9 @@ section() {
 }
 
 if [[ "$BASE_DISTRO" == "unknown" ]]; then
+    if [[ "$ASSUME_YES" == "1" ]]; then
+        die "Could not detect the distribution automatically; pass --yes only on a supported distribution."
+    fi
     echo "Could not detect distribution. Select base:"
     echo "  1) Arch-based   2) Fedora-based   3) Debian-based   4) Exit"
     read -r -p "Choice [1-4]: " _dc
@@ -57,15 +78,21 @@ caelestia_prime_sudo || die "Failed to obtain sudo privileges."
 trap 'caelestia_stop_sudo_keepalive; true' EXIT
 
 echo
-read -r -p "Are you sure you want to uninstall Caelestia? [y/N]: " _confirm
+if [[ "$ASSUME_YES" == "1" ]]; then
+    _confirm="y"
+else
+    read -r -p "Are you sure you want to uninstall Caelestia? [y/N]: " _confirm || _confirm=""
+fi
 [[ "${_confirm,,}" == "y" || "${_confirm,,}" == "yes" ]] || die "Uninstall cancelled."
 
 echo
 echo "Remove installed packages as well? This will uninstall"
 echo "tools like eza, btop, fastfetch, and others."
-read -r -p "Remove packages? [y/N]: " _remove_pkgs
 REMOVE_PACKAGES=false
-[[ "${_remove_pkgs,,}" == "y" || "${_remove_pkgs,,}" == "yes" ]] && REMOVE_PACKAGES=true
+if [[ "$ASSUME_YES" != "1" ]]; then
+    read -r -p "Remove packages? [y/N]: " _remove_pkgs || _remove_pkgs=""
+    [[ "${_remove_pkgs,,}" == "y" || "${_remove_pkgs,,}" == "yes" ]] && REMOVE_PACKAGES=true
+fi
 
 SELECTED_BACKUP=""
 SELECTED_KNSV=""
@@ -139,8 +166,16 @@ if [[ ${#backup_roots[@]} -gt 0 ]]; then
         fi
 
         while true; do
-            read -r -p "Select a backup to restore [$default_sel]: " _bsel
-            _bsel="${_bsel:-$default_sel}"
+            if [[ "$ASSUME_YES" == "1" ]]; then
+                if [[ -n "$PREINSTALL_BACKUP" ]]; then
+                    _bsel="$default_sel"
+                else
+                    _bsel=0
+                fi
+            else
+                read -r -p "Select a backup to restore [$default_sel]: " _bsel || _bsel=""
+                _bsel="${_bsel:-$default_sel}"
+            fi
             if [[ "$_bsel" == "0" ]]; then
                 SELECTED_BACKUP=""
                 break
@@ -157,10 +192,16 @@ if [[ ${#backup_roots[@]} -gt 0 ]]; then
                     warn "The selected backup was taken from an already themed desktop."
                     echo "   Restoring this backup will NOT revert to a clean KDE desktop!"
                     echo "    Instead, it will restore a previous Caelestia state."
-                    read -r -p "Are you sure you want to restore this backup? [y/N]: " _cwarn
-                    if [[ "${_cwarn,,}" != "y" && "${_cwarn,,}" != "yes" ]]; then
-                        echo "  Backup selection cancelled. Please select again."
-                        continue
+                    if [[ "$ASSUME_YES" == "1" ]]; then
+                        echo "  --yes only restores a clean pre-install backup; skipping this one."
+                        SELECTED_BACKUP=""
+                        SELECTED_KNSV=""
+                    else
+                        read -r -p "Are you sure you want to restore this backup? [y/N]: " _cwarn || _cwarn=""
+                        if [[ "${_cwarn,,}" != "y" && "${_cwarn,,}" != "yes" ]]; then
+                            echo "  Backup selection cancelled. Please select again."
+                            continue
+                        fi
                     fi
                 fi
                 break
@@ -1251,7 +1292,10 @@ done
 
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
 if [[ -d "$CACHE_DIR" ]]; then
-    read -r -p "Remove installer cache at $CACHE_DIR? [y/N]: " _cache_confirm
+    _cache_confirm=""
+    if [[ "$ASSUME_YES" != "1" ]]; then
+        read -r -p "Remove installer cache at $CACHE_DIR? [y/N]: " _cache_confirm || _cache_confirm=""
+    fi
     if [[ "${_cache_confirm,,}" == "y" || "${_cache_confirm,,}" == "yes" ]]; then
         rm -rf "$CACHE_DIR"
         ok "Removed installer cache"
@@ -1336,7 +1380,10 @@ echo
 warn "Please log out and back in to fully apply all changes."
 echo
 
-read -r -p "Would you like to log out now? (y/N): " response
+response=""
+if [[ "$ASSUME_YES" != "1" ]]; then
+    read -r -p "Would you like to log out now? (y/N): " response || response=""
+fi
 case "$response" in
     [yY][eE][sS]|[yY])
         echo "Logging out..."

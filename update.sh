@@ -3,6 +3,24 @@ export PATH="$HOME/.local/bin:$PATH"
 
 set -uo pipefail
 
+ASSUME_YES=0
+_update_args=()
+for _arg in "$@"; do
+    case "$_arg" in
+        -y|--yes) ASSUME_YES=1 ;;
+        *)
+            if [[ "$_arg" == --* ]]; then
+                printf 'Unknown option: %s\n' "$_arg" >&2
+                exit 2
+            fi
+            _update_args+=("$_arg")
+            ;;
+    esac
+done
+set -- "${_update_args[@]}"
+unset _arg _update_args
+[[ "${CAELESTIA_ASSUME_YES:-0}" == "1" ]] && ASSUME_YES=1
+
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/log.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/privileges.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/install-fs.sh"
@@ -54,6 +72,8 @@ fi
 ask_yes_no() {
     local prompt="${1:-}" answer=""
     [[ "${CAELESTIA_ASSUME_NO:-0}" == "1" ]] && return 1
+    # --yes answers the questions with their default; a [y/N] prompt defaults to no.
+    [[ "$ASSUME_YES" == "1" ]] && return 1
     (exec < /dev/tty > /dev/tty) 2>/dev/null || return 1
     printf '%s' "$prompt" > /dev/tty 2>/dev/null || return 1
     read -r answer < /dev/tty 2>/dev/null || return 1
@@ -147,7 +167,7 @@ if [ -d "$BUNDLE_DIR/.git" ]; then
         fi
         info "Using provided branch: $BRANCH"
     else
-        if [ -t 1 ]; then
+        if [ -t 1 ] && [[ "$ASSUME_YES" != "1" ]]; then
             echo
             info "Available remote branches (default: main):"
             printf '    1) main\n    2) dev\n'
@@ -241,6 +261,9 @@ if [ -d "$BUNDLE_DIR/.git" ]; then
         if [ -n "$REVISED" ] && [ -f "$BUNDLE_DIR/update.sh" ]; then
             info "update.sh changed in this update; restarting it with the new copy."
             export CAELESTIA_UPDATE_REEXECED=1
+            if [[ "$ASSUME_YES" == "1" ]]; then
+                exec bash "$BUNDLE_DIR/update.sh" --yes "$BRANCH"
+            fi
             exec bash "$BUNDLE_DIR/update.sh" "$BRANCH"
         fi
     fi

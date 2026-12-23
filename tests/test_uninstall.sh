@@ -124,6 +124,27 @@ run_uninstall_in_sandbox() {
     run_uninstall_with_answers "$tmp" 'y\nn\nn\nn\n' "$@"
 }
 
+# Runs the uninstaller with --yes and no stdin at all, the way the TUI's
+# non-interactive path does.
+run_uninstall_yes() {
+    local tmp="$1"
+    local home="$tmp/home" bin="$tmp/bin"
+
+    (
+        cd "$REPO_ROOT" || exit 1
+        env -i \
+            HOME="$home" \
+            PATH="$bin:/usr/bin:/bin" \
+            TMPDIR="$tmp" \
+            CAELESTIA_SUDO_PRIMED=1 \
+            CAELESTIA_SUDO_BIN="$bin/sudo" \
+            CAELESTIA_SUDO_MEDIATED=1 \
+            CAELESTIA_SUDO_SHIM="$bin/sudo" \
+            bash "$UNINSTALL_SCRIPT" --yes </dev/null >"$tmp/uninstall.log" 2>&1
+    )
+    printf '%s\n' "$?"
+}
+
 test_the_uninstaller_removes_stranded_shortcut_recovery_files() {
     local tmp status home
     tmp="$(new_tmpdir)"
@@ -729,6 +750,83 @@ test_the_uninstaller_removes_an_unmodified_starship_config_without_a_backup() {
 
     assert_file_missing "$home/.config/starship.toml" \
         "a starship.toml the installer wrote and nobody changed should be removed"
+}
+
+test_the_uninstaller_yes_flag_takes_the_confirmation_default() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+
+    status="$(run_uninstall_yes "$tmp")"
+    assert_status 0 "$status" "uninstall.sh --yes must run without a terminal"
+    assert_file_missing "$home/.config/quickshell/caelestia" \
+        "--yes must actually uninstall the shell"
+    assert_not_contains "$(cat "$tmp/uninstall.log")" "Uninstall cancelled"
+}
+
+test_the_uninstaller_yes_flag_keeps_the_installer_cache_by_default() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.cache/caelestia-kde"
+    printf 'cached\n' > "$home/.cache/caelestia-kde/marker"
+
+    status="$(run_uninstall_yes "$tmp")"
+    assert_status 0 "$status" "uninstall.sh --yes must complete"
+    assert_file_exists "$home/.cache/caelestia-kde/marker" \
+        "--yes takes the prompt default: the installer cache is kept"
+}
+
+test_the_uninstaller_yes_flag_picks_the_clean_preinstall_backup() {
+    local tmp status home clean themed
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    clean="$home/caelestia-kde/backups/20260101_000000"
+    themed="$home/caelestia-kde/backups/20260202_000000"
+    mkdir -p "$clean/.config" "$themed/.config"
+    printf 'install\n' > "$clean/install-backup"
+    printf 'install\n' > "$themed/install-backup"
+    printf '[KDE]\nwidgetStyle=Darkly\n' > "$themed/.config/kdeglobals"
+    printf '[General]\nColorScheme=BreezeLight\n' > "$clean/.config/kdeglobals"
+
+    status="$(run_uninstall_yes "$tmp")"
+    assert_status 0 "$status" "uninstall.sh --yes must complete"
+    assert_file_contains "$home/.config/kdeglobals" "ColorScheme=BreezeLight" \
+        "--yes restores the clean pre-install snapshot, not the themed one"
+}
+
+test_the_uninstaller_yes_flag_can_be_enabled_by_environment() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+
+    status="$(
+        cd "$REPO_ROOT" || exit 1
+        env -i \
+            HOME="$home" \
+            PATH="$tmp/bin:/usr/bin:/bin" \
+            TMPDIR="$tmp" \
+            CAELESTIA_SUDO_PRIMED=1 \
+            CAELESTIA_SUDO_BIN="$tmp/bin/sudo" \
+            CAELESTIA_SUDO_MEDIATED=1 \
+            CAELESTIA_SUDO_SHIM="$tmp/bin/sudo" \
+            CAELESTIA_ASSUME_YES=1 \
+            bash "$UNINSTALL_SCRIPT" </dev/null >"$tmp/uninstall.log" 2>&1
+        printf '%s\n' "$?"
+    )"
+    assert_status 0 "$status" "CAELESTIA_ASSUME_YES=1 must run without a terminal"
+    assert_file_missing "$home/.config/quickshell/caelestia"
+}
+
+test_the_uninstaller_help_documents_yes() {
+    local out=""
+    out="$(bash "$UNINSTALL_SCRIPT" --help 2>&1)"
+    assert_status 0 "$?" "uninstall.sh --help should succeed"
+    assert_contains "$out" "--yes" "the help should document --yes"
 }
 
 run_tests

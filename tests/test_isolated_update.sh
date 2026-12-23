@@ -61,6 +61,7 @@ make_update_home() {
 }
 
 # Runs the bundle the way the shell does: no terminal, and the tools it probes stubbed.
+# UPDATE_ARGS can add script arguments for the cases that pass flags.
 run_update() {
     local root="$1" home="$2" log_name="${3:-update.log}" git_body="${4:-exit 0}" command
 
@@ -69,10 +70,11 @@ run_update() {
         stub_bin "$root/bin" "$command" "$git_body"
     done
 
+    # shellcheck disable=SC2086
     without_tty env HOME="$home" XDG_CONFIG_HOME="$home/.config" \
         XDG_STATE_HOME="$home/.local/state" \
         XDG_RUNTIME_DIR="$home/.runtime" \
-        PATH="$root/bin:$PATH" bash "$root/update.sh" > "$root/$log_name" 2>&1
+        PATH="$root/bin:$PATH" bash "$root/update.sh" ${UPDATE_ARGS:-} > "$root/$log_name" 2>&1
     printf '%s\n' "$?"
 }
 
@@ -274,6 +276,112 @@ sys.exit(0 if sent and exited_ok and "Defaulted to branch: main" in text else 1)
     assert_file_contains "$root/terminal.log" "2) dev" "both branches should be offered"
     assert_file_contains "$root/terminal.log" "Defaulted to branch: main" \
         "pressing Enter must take the default branch instead of re-prompting"
+}
+
+test_the_yes_flag_is_accepted_and_is_not_taken_for_a_branch() {
+    local root home status record
+    root="$(new_tmpdir)"
+    make_update_bundle "$root" "$root/steps.log"
+    home="$(make_update_home "$root")"
+    mkdir -p "$root/.git"
+
+    UPDATE_ARGS="--yes" status="$(run_update "$root" "$home")"
+    assert_status 0 "$status" "update.sh --yes must run the checkouts steps"
+    record="$(record_of "$home")"
+    assert_eq "ok|main|0|0" "$record" \
+        "--yes must not be passed on as a branch name; the run stays on main"
+
+    root="$(new_tmpdir)"
+    make_update_bundle "$root" "$root/steps.log"
+    home="$(make_update_home "$root")"
+    mkdir -p "$root/.git"
+    UPDATE_ARGS="dev --yes" status="$(run_update "$root" "$home")"
+    assert_status 0 "$status" "a branch and --yes can be given together"
+    record="$(record_of "$home")"
+    assert_eq "ok|${DEFAULT_REV:0:7}|0|0" "$record" \
+        "--yes after the branch must still be stripped, leaving the branch intact"
+}
+
+test_the_yes_flag_takes_the_prompt_default_for_the_logout_question() {
+    local root home status record
+    root="$(new_tmpdir)"
+    make_update_bundle "$root" "$root/steps.log" "" "$OTHER_REV"
+    home="$(make_update_home "$root" "$DEFAULT_REV")"
+
+    UPDATE_ARGS="--yes" status="$(run_update "$root" "$home" "" "exit 1")"
+    assert_status 0 "$status" "an update that rebuilt the shell should still succeed"
+    record="$(record_of "$home")"
+    assert_eq "ok|main|0|1" "$record" \
+        "--yes answers the log-out question with its [y/N] default, leaving the logout for later"
+}
+
+test_the_yes_flag_skips_the_branch_prompt_on_a_terminal() {
+    local root home status
+    root="$(new_tmpdir)"
+    make_update_bundle "$root" "$root/steps.log"
+    home="$(make_update_home "$root")"
+    mkdir -p "$root/bin" "$root/.git"
+    local command
+    for command in git cmake make caelestia; do
+        stub_bin "$root/bin" "$command" 'exit 0'
+    done
+
+    HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" \
+        XDG_RUNTIME_DIR="$home/.runtime" PATH="$root/bin:$PATH" \
+        UPDATE_SH="$root/update.sh" ERR_LOG="$root/err.log" \
+        python3 -c '
+import fcntl, os, pty, select, sys, termios, time
+
+master, slave = pty.openpty()
+pid = os.fork()
+if pid == 0:
+    os.close(master)
+    os.setsid()
+    fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+    os.dup2(slave, 0)
+    os.dup2(slave, 1)
+    err_fd = os.open(os.environ["ERR_LOG"], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    os.dup2(err_fd, 2)
+    os.close(err_fd)
+    os.close(slave)
+    os.execvpe("bash", ["bash", os.environ["UPDATE_SH"], "--yes"], os.environ)
+os.close(slave)
+fcntl.fcntl(master, fcntl.F_SETFL, fcntl.fcntl(master, fcntl.F_GETFL) | os.O_NONBLOCK)
+
+output = b""
+exited = False
+deadline = time.time() + 20.0
+while time.time() < deadline:
+    ready, _, _ = select.select([master], [], [], 0.1)
+    if ready:
+        try:
+            chunk = os.read(master, 65536)
+        except OSError:
+            chunk = b""
+        if not chunk:
+            break
+        output += chunk
+    done_pid, wait_status = os.waitpid(pid, os.WNOHANG)
+    if done_pid:
+        exited = os.WIFEXITED(wait_status) and os.WEXITSTATUS(wait_status) == 0
+        break
+if not exited:
+    done_pid, wait_status = os.waitpid(pid, os.WNOHANG)
+    if done_pid:
+        exited = os.WIFEXITED(wait_status) and os.WEXITSTATUS(wait_status) == 0
+    else:
+        os.kill(pid, 9)
+        os.waitpid(pid, 0)
+
+text = output.decode("utf-8", "replace")
+sys.stdout.write(text)
+sys.exit(0 if exited and "Available remote branches" not in text else 1)
+' > "$root/terminal.log" 2>&1
+    status=$?
+
+    assert_status 0 "$status" "--yes must finish without waiting for the branch prompt"
+    assert_not_contains "$(cat "$root/terminal.log" 2>/dev/null)" "Available remote branches" \
+        "--yes must not offer a branch menu on the terminal"
 }
 
 run_tests
