@@ -875,8 +875,8 @@ section "Step 7 - Revert Shell Changes"
 restore_shell_rc() {
     local key="$1"
     local target="$2"
-    local state_file="$SELECTED_BACKUP/shellrc/$key.state"
-    local backup_file="$SELECTED_BACKUP/shellrc/$key"
+    local state_file="$UNDO_BACKUP/shellrc/$key.state"
+    local backup_file="$UNDO_BACKUP/shellrc/$key"
 
     if [[ ! -f "$state_file" ]]; then
         return 1
@@ -908,7 +908,7 @@ restore_shell_rc() {
     return 1
 }
 
-if [[ -n "$SELECTED_BACKUP" ]]; then
+if [[ -n "$UNDO_BACKUP" ]]; then
     if restore_shell_rc "bashrc" "$HOME/.bashrc"; then
         SHELL_RC_RESTORED_PATHS+=("$HOME/.bashrc")
     fi

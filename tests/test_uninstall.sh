@@ -501,6 +501,32 @@ test_the_uninstaller_defaults_to_a_clean_backup_over_a_themed_one() {
         "the default selection must not land on the themed backup"
 }
 
+test_the_uninstaller_restores_the_shell_rc_from_the_undo_backup_not_the_themed_one() {
+    local tmp status home clean themed
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    clean="$home/caelestia-kde/backups/20260101_000000"
+    themed="$home/caelestia-kde/backups/20260202_000000"
+    mkdir -p "$clean/shellrc" "$clean/.config" "$themed/shellrc" "$themed/.config"
+    printf 'install\n' > "$clean/install-backup"
+    printf '/bin/sh\n' > "$clean/previous_shell.txt"
+    printf 'present\n' > "$clean/shellrc/bashrc.state"
+    printf '# original pre-install bashrc\n' > "$clean/shellrc/bashrc"
+    printf 'install\n' > "$themed/install-backup"
+    printf 'present\n' > "$themed/shellrc/bashrc.state"
+    printf '# caelestia bashrc from the themed backup\n' > "$themed/shellrc/bashrc"
+    printf '[org.kde.kdecoration2]\nlibrary=org.kde.darkly\ntheme=@darkly\n' > "$themed/.config/kwinrc"
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n1\ny\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_contains "$home/.bashrc" "# original pre-install bashrc" \
+        "a themed backup must not put Caelestia's own shell rc back"
+    assert_file_not_contains "$home/.bashrc" "# caelestia bashrc from the themed backup" \
+        "the undo backup is the pre-install snapshot, not the themed one"
+}
+
 test_the_uninstaller_reapplies_stolen_shortcuts_after_a_backup_restore() {
     local tmp status home backup
     tmp="$(new_tmpdir)"

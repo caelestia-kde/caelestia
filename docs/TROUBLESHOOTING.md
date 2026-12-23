@@ -1779,7 +1779,7 @@ If the `.knsv` archive is corrupted or konsave can't be installed:
 
 ### 9.4 Shell RC Files Not Cleaned
 
-The uninstaller uses state files (`shellrc/bashrc.state`, etc.) to determine whether to restore or remove shell config files. If these are missing (older installer version), a fallback `sed` cleanup removes `QML2_IMPORT_PATH` and `CAELESTIA_LIB_DIR` lines.
+The uninstaller uses state files (`shellrc/bashrc.state`, etc.) to determine whether to restore or remove shell config files. If these are missing (older installer version), a fallback `sed` cleanup removes `QML2_IMPORT_PATH` and `CAELESTIA_LIB_DIR` lines. When a `[caelestia state]` backup is selected, the rc files are still taken from the pre-install snapshot, not from the themed one.
 
 ### 9.5 The Login Shell Is Not Changed Back
 
