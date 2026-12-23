@@ -570,6 +570,33 @@ test_privileged_copy_tree_requires_an_exact_binary_path_in_the_allowlist() {
     assert_file_missing "$tmp/dest/usr/bin/sudo"
 }
 
+test_overwriting_an_existing_root_owned_file_honours_prefix_allowlists() {
+    # The root-side copy runs as a standalone script inside privileged_copy_tree's heredoc,
+    # so pull the helpers out of the file the way that script runs them.
+    eval "$(awk '
+        /^root_path_exact_allowed\(\) \{/ { printing = 1 }
+        printing { print }
+        /^root_path_allowed\(\) \{/ { exit }
+    ' "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/install-fs.sh")"
+
+    layout=prefix
+    allow=(usr/share/locale/)
+    root_path_allowed_existing usr/share/locale/fr/LC_MESSAGES/kcmcorners.mo
+    assert_status 0 "$?" "a prefix allowlist entry must permit replacing its own files on reinstall"
+
+    allow=(usr/bin/)
+    root_path_allowed_existing usr/bin/tool
+    assert_status 1 "$?" "binaries stay refused on a prefix allowlist even when root-owned"
+
+    allow=(usr/share/app/file.conf)
+    root_path_allowed_existing usr/share/app/file.conf
+    assert_status 0 "$?" "an exact allowlist entry stays accepted"
+
+    allow=(usr/share/app/file.conf)
+    root_path_allowed_existing usr/share/app/other.conf
+    assert_status 1 "$?" "an exact allowlist entry does not cover a sibling file"
+}
+
 test_privileged_copy_tree_refuses_a_stage_that_reaches_outside_the_install_prefixes() {
     local tmp status
     tmp="$(new_tmpdir)"

@@ -318,6 +318,23 @@ root_path_exact_allowed() {
     return 1
 }
 
+root_path_allowed_existing() {
+    local rel="$1" pattern
+    if [[ "$layout" == "contained" ]]; then
+        root_contained_destination_is_safe "$dest"
+        return
+    fi
+    for pattern in "${allow[@]}"; do
+        [[ "$pattern" == */ ]] || continue
+        path_has_no_traversal "${pattern%/}" || return 1
+        case "/$rel/" in
+            */bin/*|*/sbin/*) return 1 ;;
+        esac
+        [[ "$rel" == "$pattern"* ]] && return 0
+    done
+    root_path_exact_allowed "$rel"
+}
+
 root_path_allowed() {
     local rel="$1" pattern matched=0
     path_has_no_traversal "$rel" || return 1
@@ -414,7 +431,7 @@ while IFS= read -r -d "" entry; do
                 continue
                 ;;
             esac
-            if ! root_path_exact_allowed "$rel"; then
+            if ! root_path_allowed_existing "$rel"; then
                 status=1
                 continue
             fi
