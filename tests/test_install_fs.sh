@@ -574,9 +574,10 @@ test_overwriting_an_existing_root_owned_file_honours_prefix_allowlists() {
     # The root-side copy runs as a standalone script inside privileged_copy_tree's heredoc,
     # so pull the helpers out of the file the way that script runs them.
     eval "$(awk '
-        /^root_path_exact_allowed\(\) \{/ { printing = 1 }
+        /^path_has_no_traversal\(\) \{/ { seen++; if (seen == 2) printing = 1 }
         printing { print }
-        /^root_path_allowed\(\) \{/ { exit }
+        /^root_path_allowed\(\) \{/ { stop = 1 }
+        stop && /^}/ { exit }
     ' "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/install-fs.sh")"
 
     layout=prefix
