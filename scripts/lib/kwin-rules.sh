@@ -43,7 +43,7 @@ remove_caelestia_kwin_rules() {
     for rule_entry in "${CAELESTIA_RULE_KEYS[@]}"; do
         rule_group="${rule_entry%%|*}"
         {
-            printf '%s\n' ${rule_entry#*|}
+            printf '%s\n' "${rule_entry#*|}"
             if [[ -f "$rules_file" ]]; then
                 awk -v group="$rule_group" '
                     /^\[/ { in_group = ($0 == "[" group "]"); next }

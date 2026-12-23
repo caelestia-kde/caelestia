@@ -295,12 +295,14 @@ if [[ "${CAELESTIA_SETUP_RUNNING:-0}" == "0" ]]; then
     info "Deleting yet-another-monochrome-icon-set for lag free update..."
     if [ -z "${SHELL_DIR-}" ]; then
         warn "SHELL_DIR is not set. Aborting deletion to prevent system damage."
+        # shellcheck disable=SC2317
         return 1 2>/dev/null || exit 1
     fi
     TARGET_DIR="$SHELL_DIR/assets/icons/yet-another-monochrome-icon-set"
     if [ -d "$TARGET_DIR" ]; then
         if ! rm -rf "$TARGET_DIR"; then
             warn "Failed to delete yet-another-monochrome-icon-set."
+            # shellcheck disable=SC2317
             return 1 2>/dev/null || exit 1
         fi
     fi

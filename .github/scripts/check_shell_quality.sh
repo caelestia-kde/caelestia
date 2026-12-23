@@ -57,7 +57,7 @@ echo -e "${BOLD}=== ShellCheck Lint ===${RESET}"
 if command -v shellcheck &>/dev/null; then
     for f in $(get_shell_files); do
         if is_executable_script "$f" || [[ "$f" == scripts/* ]]; then
-            if ! shellcheck -S warning "$f" 2>/dev/null; then
+            if ! shellcheck -S info "$f" 2>/dev/null; then
                 log_err "shellcheck violations in $f"
             fi
         fi

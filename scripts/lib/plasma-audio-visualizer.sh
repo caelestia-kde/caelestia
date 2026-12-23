@@ -66,7 +66,9 @@ install_plasma_audio_visualizer_source() {
     fi
 
     if [[ -x "$src_dir/kpac" ]] && command -v python3 >/dev/null 2>&1; then
-        (cd "$src_dir" && python3 ./kpac i18n --no-merge >/dev/null 2>&1 || true)
+        if cd "$src_dir"; then
+            python3 ./kpac i18n --no-merge >/dev/null 2>&1 || true
+        fi
     fi
 
     local build_dir="$src_dir/build"

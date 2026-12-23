@@ -73,7 +73,9 @@ shell_process_stop() {
     [[ -n "$config" ]] || return 0
     pids="$(shell_process_pids "$config")" || return 1
     while IFS= read -r pid; do
-        [[ -n "$pid" ]] && kill "-$signal" "$pid" 2>/dev/null || true
+        if [[ -n "$pid" ]]; then
+            kill "-$signal" "$pid" 2>/dev/null || true
+        fi
     done <<< "$pids"
 }
 
