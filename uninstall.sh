@@ -95,6 +95,13 @@ if [[ "$ASSUME_YES" != "1" ]]; then
     [[ "${_remove_pkgs,,}" == "y" || "${_remove_pkgs,,}" == "yes" ]] && REMOVE_PACKAGES=true
 fi
 
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
+REMOVE_CACHE=false
+if [[ -d "$CACHE_DIR" && "$ASSUME_YES" != "1" ]]; then
+    read -r -p "Remove installer cache at $CACHE_DIR? [y/N]: " _cache_confirm || _cache_confirm=""
+    [[ "${_cache_confirm,,}" == "y" || "${_cache_confirm,,}" == "yes" ]] && REMOVE_CACHE=true
+fi
+
 SELECTED_BACKUP=""
 SELECTED_KNSV=""
 KONSAVE_BIN=""
@@ -1425,13 +1432,10 @@ for build_dir in "$BUNDLE_DIR/shell/build" "$BUNDLE_DIR/shell/plugin/build"; do
     fi
 done
 
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
 if [[ -d "$CACHE_DIR" ]]; then
-    _cache_confirm=""
-    if [[ "$ASSUME_YES" != "1" ]]; then
-        read -r -p "Remove installer cache at $CACHE_DIR? [y/N]: " _cache_confirm || _cache_confirm=""
-    fi
-    if [[ "${_cache_confirm,,}" == "y" || "${_cache_confirm,,}" == "yes" ]]; then
+    if [[ "$ASSUME_YES" == "1" ]]; then
+        skip "Kept installer cache at $CACHE_DIR"
+    elif [[ "$REMOVE_CACHE" == "true" ]]; then
         rm -rf "$CACHE_DIR"
         ok "Removed installer cache"
     else

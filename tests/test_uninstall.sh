@@ -121,7 +121,7 @@ run_uninstall_with_answers() {
 run_uninstall_in_sandbox() {
     local tmp="$1"
     shift
-    run_uninstall_with_answers "$tmp" 'y\nn\nn\nn\n' "$@"
+    run_uninstall_with_answers "$tmp" 'y\nn\nn\nn\nn\n' "$@"
 }
 
 # Runs a copy of the uninstaller from its own bundle, so the checkout it runs from
@@ -832,6 +832,22 @@ test_the_uninstaller_yes_flag_keeps_the_installer_cache_by_default() {
     assert_status 0 "$status" "uninstall.sh --yes must complete"
     assert_file_exists "$home/.cache/caelestia-kde/marker" \
         "--yes takes the prompt default: the installer cache is kept"
+}
+
+test_the_uninstaller_asks_about_the_cache_before_mutating_anything() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.cache/caelestia-kde"
+    printf 'cached\n' > "$home/.cache/caelestia-kde/marker"
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\ny\nn\nn\n')"
+    assert_status 0 "$status" "answering yes to cache removal should complete"
+    assert_file_missing "$home/.cache/caelestia-kde" \
+        "the cache decision must take effect"
+    assert_contains "$(cat "$tmp/uninstall.log")" "Removed installer cache" \
+        "the cache decision must be reported"
 }
 
 test_the_uninstaller_yes_flag_picks_the_clean_preinstall_backup() {
