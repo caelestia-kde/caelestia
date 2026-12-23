@@ -97,6 +97,7 @@ fi
 SELECTED_BACKUP=""
 SELECTED_KNSV=""
 KONSAVE_BIN=""
+KONSAVE_VENV_CREATED=0
 THEME_RESTORED_FROM_BACKUP="false"
 PREVIOUS_LOOKANDFEEL=""
 SHELL_RC_RESTORED_PATHS=()
@@ -243,6 +244,7 @@ ensure_konsave() {
         python3 -m venv "$KONSAVE_VENV_DIR" >/dev/null 2>&1 || return 1
         "$KONSAVE_VENV_DIR/bin/python" -m pip install --upgrade pip >/dev/null 2>&1 || true
         "$KONSAVE_VENV_DIR/bin/python" -m pip install --upgrade konsave >/dev/null 2>&1 || return 1
+        KONSAVE_VENV_CREATED=1
     fi
 
     KONSAVE_BIN="$KONSAVE_VENV_DIR/bin/konsave"
@@ -663,6 +665,13 @@ if [[ -n "$SELECTED_KNSV" ]]; then
         warn "konsave is unavailable, falling back to manual restore paths."
         SELECTED_KNSV=""
     fi
+fi
+
+# The venv was only created for this restore; leave no installer-specific Python
+# environment behind once it has been used, even if the user keeps the cache.
+if [[ "$KONSAVE_VENV_CREATED" -eq 1 ]]; then
+    rm -rf "${KONSAVE_VENV_DIR:-}"
+    KONSAVE_VENV_CREATED=0
 fi
 
 if [[ -z "$SELECTED_KNSV" ]]; then

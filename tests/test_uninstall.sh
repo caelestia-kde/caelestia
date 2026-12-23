@@ -868,6 +868,34 @@ test_the_uninstaller_removes_the_login_screen_fonts() {
         "the system-wide login screen fonts the installer mirrors must be removed"
 }
 
+test_the_uninstaller_removes_the_konsave_venv_it_created_for_the_restore() {
+    local tmp status home backup venv
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    backup="$home/caelestia-kde/backups/20260101_000000"
+    venv="$home/.cache/caelestia-kde/konsave-venv"
+    mkdir -p "$backup"
+    printf 'install\n' > "$backup/install-backup"
+    printf 'knsv\n' > "$backup/caelestia-preinstall.knsv"
+
+    # No konsave on PATH: the uninstaller builds its own throwaway venv for the restore.
+    stub_bin "$tmp/bin" python3 '
+if [[ "$1" == "-m" && "$2" == "venv" ]]; then
+    mkdir -p "$3/bin"
+    printf "#!/bin/bash\nexit 0\n" > "$3/bin/konsave"
+    printf "#!/bin/bash\nexit 0\n" > "$3/bin/python"
+    chmod +x "$3/bin/konsave" "$3/bin/python"
+fi
+exit 0'
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_missing "$venv" \
+        "the konsave venv created for one restore must not be left in the cache"
+}
+
 test_the_uninstaller_strips_rcs_that_were_not_restored_from_backup() {
     local tmp status home backup
     tmp="$(new_tmpdir)"
