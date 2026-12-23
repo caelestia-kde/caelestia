@@ -1035,4 +1035,17 @@ test_the_uninstaller_resets_every_desktop_shortcut_the_services_step_cleared() {
     done
 }
 
+test_the_uninstaller_clears_the_login_screen_wallpaper_image_it_set() {
+    local tmp status
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_contains "$(cat "$tmp/kwriteconfig.log" 2>/dev/null)" \
+        "--file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image --delete" \
+        "the image path 04-deploy-kde.sh wrote must not outlive the uninstall"
+}
+
 run_tests
