@@ -27,6 +27,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/install-fs.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/runtime-dir.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/submodules.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/update-state.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/shell-process.sh"
 
 section() {
     local title="$1"
@@ -122,7 +123,11 @@ wait_for_shell_start() {
 }
 
 shell_running() {
-    pgrep -f -- "caelestia/shell.qml" >/dev/null 2>&1
+    local shell_config
+    while IFS= read -r shell_config; do
+        [[ -n "$shell_config" ]] && shell_process_running "$shell_config" && return 0
+    done < <(shell_process_config_candidates)
+    return 1
 }
 
 caelestia_env_args() {
@@ -364,7 +369,9 @@ if "$CAELESTIA_BIN" shell -k 2>/dev/null; then
 elif [[ -n "$SHELL_IPC" ]] && "$SHELL_IPC" quit 2>/dev/null; then
     :
 else
-    pkill -f "quickshell.*caelestia/shell.qml" 2>/dev/null || true
+    while IFS= read -r shell_config; do
+        [[ -n "$shell_config" ]] && shell_process_stop "$shell_config" 2>/dev/null || true
+    done < <(shell_process_config_candidates)
 fi
 
 SCHEME_FILE="$STATE_DIR/scheme.json"

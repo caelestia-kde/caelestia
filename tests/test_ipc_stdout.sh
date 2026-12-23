@@ -47,6 +47,29 @@ test_the_reply_is_alone_on_stdout_under_a_c_locale() {
         "Qt's locale warning must not precede the IPC reply, or every pipe breaks"
 }
 
+test_ipc_wrapper_matches_only_the_exact_config_path() {
+    local tmp out config status
+    tmp="$(new_tmpdir)"
+    prepared_env "$tmp" >/dev/null
+    install_locale_sensitive_stub "$tmp/bin"
+    stub_bin "$tmp/bin" pgrep 'printf "4242\n"; exit 0'
+    config="$tmp/cfg/shell.qml"
+
+    out="$(CAELESTIA_PROC_ROOT="$tmp/empty-proc" PATH="$tmp/bin:$PATH" CAELESTIA_SHELL_CONFIG="$config" \
+        bash "$IPC_BIN" status 2>&1)"
+    status=$?
+    assert_status 1 "$status" "a mocked broad pgrep result must not make status claim the shell runs"
+    assert_contains "$out" "is NOT running" "the IPC wrapper should inspect exact process args"
+
+    mkdir -p "$tmp/empty-proc/4242"
+    printf '%s\0' quickshell -n -p "$config" > "$tmp/empty-proc/4242/cmdline"
+    out="$(CAELESTIA_PROC_ROOT="$tmp/empty-proc" PATH="$tmp/bin:$PATH" CAELESTIA_SHELL_CONFIG="$config" \
+        bash "$IPC_BIN" status 2>&1)"
+    status=$?
+    assert_status 0 "$status" "an exact quickshell command line should report running"
+    assert_contains "$out" "is running" "the status command should find the expected config"
+}
+
 test_a_caller_locale_that_is_already_utf8_is_kept() {
     local tmp seen
     tmp="$(new_tmpdir)"

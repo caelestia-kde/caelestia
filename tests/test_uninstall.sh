@@ -941,6 +941,24 @@ test_mediated_root_helpers_keep_shell_script_trust() {
         "the mediated token must be passed to that trusted chain"
 }
 
+test_the_uninstaller_stops_only_shell_processes_for_its_config() {
+    local tmp status home config
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    config="$home/.config/quickshell/caelestia/shell.qml"
+    : > "$config"
+
+    status="$(run_uninstall_in_sandbox "$tmp" CAELESTIA_PROC_ROOT="$tmp/proc")"
+    assert_status 0 "$status" "a plain uninstall should complete with a process tree"
+    assert_not_contains "$(cat "$UNINSTALL_SCRIPT")" 'pkill -f "caelestia shell"' \
+        "the uninstaller must not kill every process whose command mentions caelestia shell"
+    assert_not_contains "$(cat "$UNINSTALL_SCRIPT")" 'pkill -f "quickshell.*caelestia"' \
+        "or every quickshell command with caelestia somewhere on it"
+    assert_not_contains "$(cat "$UNINSTALL_SCRIPT")" 'pgrep -f' \
+        "shell status checks must also use exact argv matching"
+}
+
 test_the_uninstaller_removes_optional_files_it_left_unmodified() {
     local tmp status home stamp
     tmp="$(new_tmpdir)"

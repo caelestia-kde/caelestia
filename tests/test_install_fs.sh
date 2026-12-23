@@ -5,6 +5,7 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileges.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/install-fs.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/shell-process.sh"
 
 make_fixture() {
     local tmp="$1"
@@ -832,6 +833,39 @@ exit 0"
         "the helper script must be handed to the trusted chain"
     assert_contains "$(cat "$log")" "fd9=entry-token" \
         "the mediated entry token must reach the trusted chain"
+}
+
+test_shell_process_matches_only_an_exact_quickshell_config_argument() {
+    local tmp config status
+    tmp="$(new_tmpdir)"
+    config="$tmp/missing-config.qml"
+    shell_process_argv_matches_config "$config" 0 quickshell -n -p "$config"
+    status=$?
+    assert_status 0 "$status" "quickshell -p <exact path> should match"
+    shell_process_argv_matches_config "$config" 0 /usr/bin/quickshell --path="$config"
+    status=$?
+    assert_status 0 "$status" "the long --path form should match"
+    shell_process_argv_matches_config "$config" 0 quickshell -n -p "$config.bak"
+    status=$?
+    assert_status 1 "$status" "a longer path with the target as a prefix must not match"
+    shell_process_argv_matches_config "$config" 0 bash -c "quickshell -p $config"
+    status=$?
+    assert_status 1 "$status" "a shell command line mentioning the config must not match"
+}
+
+test_process_file_matching_reads_exact_cmdline_arguments() {
+    local tmp config status
+    tmp="$(new_tmpdir)"
+    config="$tmp/cfg/shell.qml"
+    mkdir -p "$tmp/proc/4242" "$tmp/proc/4243" "$tmp/cfg"
+    : > "$config"
+    printf '%s\0' quickshell -n -p "$config.bak" > "$tmp/proc/4242/cmdline"
+    printf '%s\0' quickshell -n -p "$config" > "$tmp/proc/4243/cmdline"
+    CAELESTIA_PROC_ROOT="$tmp/proc" shell_process_matches_config 4242 "$config"
+    status=$?
+    assert_status 1 "$status" "the decoy process should not match"
+    CAELESTIA_PROC_ROOT="$tmp/proc" shell_process_pids "$config" > "$tmp/pids"
+    assert_eq "4243" "$(cat "$tmp/pids")" "only the exact process should be reported"
 }
 
 test_privileged_write_file_writes_content_without_a_source_path() {

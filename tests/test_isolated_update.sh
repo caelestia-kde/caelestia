@@ -25,7 +25,7 @@ make_update_bundle() {
     cp "$REPO_ROOT/scripts/lib/log.sh" "$REPO_ROOT/scripts/lib/privileges.sh" \
         "$REPO_ROOT/scripts/lib/install-fs.sh" "$REPO_ROOT/scripts/lib/runtime-dir.sh" \
         "$REPO_ROOT/scripts/lib/submodules.sh" "$REPO_ROOT/scripts/lib/update-state.sh" \
-        "$root/scripts/lib/"
+        "$REPO_ROOT/scripts/lib/shell-process.sh" "$root/scripts/lib/"
 
     for step in 03-deploy-configs.sh 08-build-shell.sh 09-system-tweaks.sh; do
         {
@@ -153,6 +153,18 @@ test_a_rebuilt_shell_is_left_for_the_next_login() {
     record="$(record_of "$home")"
     assert_eq "ok|main|0|1" "$record" \
         "the record should ask for a logout rather than claim a restarted shell"
+}
+
+test_the_update_uses_exact_config_paths_when_stopping_the_shell() {
+    local script body
+    script="$(cat "$REPO_ROOT/update.sh")"
+    body="$(extract_function "$REPO_ROOT/update.sh" shell_running)"
+    assert_not_contains "$script" 'pkill -f "quickshell.*caelestia/shell.qml"' \
+        "the fallback stop must not use a broad pkill regex"
+    assert_not_contains "$script" 'pgrep -f -- "caelestia/shell.qml"' \
+        "the restart wait must not treat a wrapper's command line as a shell"
+    assert_contains "$body" 'shell_process_running "$shell_config"' \
+        "the update should ask the exact matcher for its config path"
 }
 
 test_each_update_step_failure_stops_before_the_next_step() {

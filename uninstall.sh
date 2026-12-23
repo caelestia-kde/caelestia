@@ -35,6 +35,7 @@ source "$BUNDLE_DIR/scripts/lib/kwin-rules.sh"
 source "$LIB_DIR/kwin-paths.sh"
 source "$LIB_DIR/selection.sh"
 source "$LIB_DIR/uninstall-state.sh"
+source "$LIB_DIR/shell-process.sh"
 
 section() {
     local title="$1"
@@ -350,8 +351,9 @@ else
     skip "keyd not active"
 fi
 
-pkill -f "caelestia shell" 2>/dev/null || true
-pkill -f "quickshell.*caelestia" 2>/dev/null || true
+while IFS= read -r shell_config; do
+    [[ -n "$shell_config" ]] && shell_process_stop "$shell_config" 2>/dev/null || true
+done < <(shell_process_config_candidates)
 ok "Stopped any running shell processes"
 
 section "Step 2 - Remove Service and Autostart Files"
