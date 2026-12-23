@@ -219,7 +219,7 @@ restore_or_remove() {
         backup_path="$backup_dir/$backup_subdir/$name"
     fi
 
-    if [[ -z "$backup_path" && -d "$target" ]]; then
+    if [[ -z "$backup_path" && -e "$target" ]]; then
         local stamp="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/deployed/$name.sha256"
         if [[ -s "$stamp" ]]; then
             local current

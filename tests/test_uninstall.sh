@@ -697,4 +697,38 @@ test_the_uninstaller_leaves_konsole_files_alone_without_any_record() {
         "the same goes for a Konsole profile"
 }
 
+test_the_uninstaller_keeps_a_locally_modified_starship_config_without_a_backup() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.cache/caelestia-kde/deployed"
+    printf 'modified by the user\n' > "$home/.config/starship.toml"
+    printf 'not-the-starship-checksum\n' > "$home/.cache/caelestia-kde/deployed/starship.toml.sha256"
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_exists "$home/.config/starship.toml" \
+        "a starship.toml the user changed must survive an uninstall with no backup"
+    assert_contains "$(cat "$home/.config/starship.toml")" "modified by the user"
+}
+
+test_the_uninstaller_removes_an_unmodified_starship_config_without_a_backup() {
+    local tmp status home stamp
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.cache/caelestia-kde/deployed"
+    printf 'clean\n' > "$home/.config/starship.toml"
+    stamp="$(printf 'clean\n' | sha256sum | awk '{print $1}')"
+    printf '%s\n' "$stamp" > "$home/.cache/caelestia-kde/deployed/starship.toml.sha256"
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_missing "$home/.config/starship.toml" \
+        "a starship.toml the installer wrote and nobody changed should be removed"
+}
+
 run_tests
