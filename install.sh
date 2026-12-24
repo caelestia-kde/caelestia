@@ -50,12 +50,21 @@ if ! command -v git >/dev/null 2>&1; then
 fi
 
 unset CDPATH
+
+# Runs the bundled setup with a controlling terminal when stdin was piped in, so the
+# prompt-driven steps still see the terminal.
+exec_setup() {
+    setup="$1/scripts/setup.sh"
+    shift
+    if [ ! -t 0 ] && [ -c /dev/tty ]; then
+        exec bash "$setup" "$@" </dev/tty
+    fi
+    exec bash "$setup" "$@"
+}
+
 SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" && pwd)
 if [ -f "$SCRIPT_DIR/scripts/setup.sh" ]; then
-    if [ ! -t 0 ] && [ -c /dev/tty ]; then
-        exec bash "$SCRIPT_DIR/scripts/setup.sh" "$@" </dev/tty
-    fi
-    exec bash "$SCRIPT_DIR/scripts/setup.sh" "$@"
+    exec_setup "$SCRIPT_DIR" "$@"
 fi
 
 if [ -d "$DEST/.git" ]; then
@@ -74,8 +83,5 @@ else
     git clone -b "$BRANCH" --single-branch --depth 1 --recurse-submodules "$REPO" "$DEST"
 fi
 
-if [ ! -t 0 ] && [ -c /dev/tty ]; then
-    exec bash "$DEST/scripts/setup.sh" "$@" </dev/tty
-fi
-exec bash "$DEST/scripts/setup.sh" "$@"
+exec_setup "$DEST" "$@"
 }

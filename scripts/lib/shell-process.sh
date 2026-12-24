@@ -8,18 +8,28 @@ shell_process_is_quickshell() {
     [[ "$base" == quickshell || "$base" == qs || "$base" == quickshell.* || "$base" == qs-* ]]
 }
 
+# Reads the NUL-separated argv of a process into SHELL_PROCESS_ARGV. Returns 1 when the
+# process is gone or has no cmdline. Split from the matcher so the argv parsing can be
+# tested without a /proc tree.
+shell_process_read_pid_argv() {
+    local pid="$1" proc="${CAELESTIA_PROC_ROOT:-/proc}"
+    local -a raw=()
+    SHELL_PROCESS_ARGV=()
+    mapfile -d '' -t raw < "$proc/$pid/cmdline" 2>/dev/null || return 1
+    ((${#raw[@]} > 0)) || return 1
+    [[ "${raw[-1]}" != "" ]] || unset 'raw[${#raw[@]}-1]'
+    SHELL_PROCESS_ARGV=("${raw[@]}")
+}
+
 # Accepts exactly the command line shape both launches use: quickshell <options>
 # -p <config>. A config path is compared as one argument, never as a regex.
 shell_process_argv_matches_config() {
-    local config="$1" pid="${2:-0}" arg option="" i=0 found=0 proc="${CAELESTIA_PROC_ROOT:-/proc}"
+    local config="$1" pid="${2:-0}" arg option="" i=0 found=0
     shift 2
     local -a argv
     if [[ "$pid" != 0 ]]; then
-        local -a raw
-        mapfile -d '' -t raw < "$proc/$pid/cmdline" 2>/dev/null || return 1
-        ((${#raw[@]} > 0)) || return 1
-        argv=("${raw[@]}")
-        [[ "${argv[-1]}" != "" ]] || unset 'argv[${#argv[@]}-1]'
+        shell_process_read_pid_argv "$pid" || return 1
+        argv=("${SHELL_PROCESS_ARGV[@]}")
     else
         argv=("$@")
     fi

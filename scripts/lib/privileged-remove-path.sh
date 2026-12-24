@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Root-side cleanup helper. Every invocation names its mode and its authorization class
-# explicitly, so the allowlist below is the only policy in this file.
+# Root-side cleanup helper. Everything the uninstaller may remove or edit is named here, so
+# this allowlist is the single policy for root-side cleanup.
 #
-#   privileged-remove-path.sh --mode remove --class etc|usr|plasmalogin [--recursive] -- <path>
-#   privileged-remove-path.sh --mode contains --class etc|usr|plasmalogin --needle <line> -- <path>
-#   privileged-remove-path.sh --mode edit-ccache --class etc -- <path>
+#   privileged-remove-path.sh --mode remove [--recursive] -- <path>
+#   privileged-remove-path.sh --mode contains --needle <line> -- <path>
+#   privileged-remove-path.sh --mode edit-ccache -- <path>
 
-mode="" class="" needle="" recursive=0
+mode="" needle="" recursive=0
 while (($# > 0)); do
     case "$1" in
         --mode) mode="${2:-}"; shift 2 ;;
-        --class) class="${2:-}"; shift 2 ;;
         --needle) needle="${2:-}"; shift 2 ;;
         --recursive) recursive=1; shift ;;
         --) shift; break ;;
@@ -27,35 +26,69 @@ case "$path" in
     ""|/|*/.|*/..|*/./*|*/../*|*//*) exit 1 ;;
 esac
 
-# The authorization classes mirror the paths the uninstaller is allowed to touch. Anything
-# outside them is a hard refusal, not a warning.
-authorize_path() {
-    local path="$1" class="$2"
-    case "$class" in
-        etc)
-            [[ "$path" == /etc/* && "$path" != /etc && "$path" != /etc/ ]] ;;
-        usr)
-            [[ "$path" == /usr/* && "$path" != /usr && "$path" != /usr/ ]] ;;
-        plasmalogin)
-            [[ "$path" == /var/lib/plasmalogin/wallpapers/caelestia ||
-                "$path" == /var/lib/plasmalogin/.config/kdeglobals ||
-                "$path" == /var/lib/plasmalogin/.config/plasmarc ||
-                "$path" == /var/lib/plasmalogin/.config/kxkbrc ||
-                "$path" == /var/lib/plasmalogin/.config/kcminputrc ||
-                "$path" == /var/lib/plasmalogin/.config/plasma-localerc ]]
-            ;;
-        *) return 1 ;;
+allowed_paths=(
+    /etc/keyd
+    /etc/keyd/quickshell.conf
+    /etc/udev/rules.d/70-uinput.rules
+    /etc/udev/rules.d/80-uinput.rules
+    /etc/sudoers.d/ydotoold-nopasswd
+    /etc/sudoers.d/caelestia-sddm-sync
+    /etc/sddm.conf.d/caelestia.conf
+    /etc/sddm.conf.d/zz-caelestia.conf
+    /etc/pam.d/kde-face
+    /etc/yum.repos.d/home:luisbocanegra.repo
+    /usr/share/sddm/themes/caelestia
+    /usr/share/fonts/caelestia
+    /usr/local/bin/caelestia-greeter-sync
+    /usr/local/bin/sass
+    /usr/local/bin/qdbus6
+    /usr/local/bin/caelestia
+    /usr/local/bin/wl-clip-persist
+    /usr/local/bin/gpu-screen-recorder
+    /usr/lib/caelestia
+    /usr/share/kwin/shaders/shapecorners.frag
+    /usr/share/kwin/shaders/shapecorners_core.frag
+    /var/lib/plasmalogin/wallpapers/caelestia
+    /var/lib/plasmalogin/.config/kdeglobals
+    /var/lib/plasmalogin/.config/plasmarc
+    /var/lib/plasmalogin/.config/kxkbrc
+    /var/lib/plasmalogin/.config/kcminputrc
+    /var/lib/plasmalogin/.config/plasma-localerc
+)
+
+path_is_allowed() {
+    local candidate="$1" entry
+    case "$candidate" in
+        /usr/share/locale/*/LC_MESSAGES/kcmcorners.mo) return 0 ;;
+        /var/lib/plasmalogin/.local/share/color-schemes/Matugen*.colors) return 0 ;;
     esac
+    # KWin effects live under whichever Qt6 plugin root the distro uses.
+    for entry in "${allowed_paths[@]}"; do
+        [[ "$candidate" == "$entry" ]] && return 0
+    done
+    case "$candidate" in
+        /usr/lib/qt6/plugins/* | /usr/lib64/qt6/plugins/* | /usr/local/lib/qt6/plugins/* | /usr/local/lib64/qt6/plugins/* | /usr/lib/x86_64-linux-gnu/qt6/plugins/* | /usr/lib/aarch64-linux-gnu/qt6/plugins/* | /usr/lib/arm-linux-gnueabihf/qt6/plugins/*)
+            case "$candidate" in
+                */kwin/effects/plugins/kwin_workspace_tracker.so | */kwin/effects/plugins/kwin4_effect_shapecorners.so | */kwin/effects/configs/kwin_shapecorners_config.so)
+                    return 0
+                    ;;
+            esac
+            ;;
+    esac
+    return 1
 }
+
+if ! path_is_allowed "$path"; then
+    exit 1
+fi
 
 # /etc/makepkg.conf is the one file the helper edits rather than deletes.
 if [[ "$mode" == edit-ccache ]]; then
-    [[ "$class" == etc && "$path" == /etc/makepkg.conf ]] || exit 1
+    [[ "$path" == /etc/makepkg.conf ]] || exit 1
 fi
-authorize_path "$path" "$class" || exit 1
 
 # The path's parent components must be real, non-symlinked directories so a planted link
-# cannot retarget the operation outside what authorize_path accepted.
+# cannot retarget the operation outside what the allowlist accepted.
 path_components_are_safe() {
     local target="$1" part prefix="" parts=()
     [[ "$target" == /* && "$target" != *//* && "$target" != */. && "$target" != */.. ]] || return 1

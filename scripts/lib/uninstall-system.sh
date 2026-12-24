@@ -21,12 +21,7 @@ package_owns_path() {
 }
 
 system_path_contains() {
-    local path="$1" needle="$2"
-    if [[ "$(id -u)" -eq 0 ]]; then
-        grep -Fqx -- "$needle" "$path" 2>/dev/null
-        return
-    fi
-    caelestia_run_root_helper contains "$needle" "$path"
+    caelestia_run_root_helper contains "$2" "$1"
 }
 
 # Removes a file or tree unless a package manager still owns it. Outcome messages come

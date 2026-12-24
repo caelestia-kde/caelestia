@@ -23,7 +23,8 @@ make_update_bundle() {
     mkdir -p "$root/scripts/lib" "$root/shell/scripts"
     cp "$REPO_ROOT/update.sh" "$root/update.sh"
     cp "$REPO_ROOT/scripts/lib/log.sh" "$REPO_ROOT/scripts/lib/privileges.sh" \
-        "$REPO_ROOT/scripts/lib/install-fs.sh" "$REPO_ROOT/scripts/lib/runtime-dir.sh" \
+        "$REPO_ROOT/scripts/lib/install-fs.sh" "$REPO_ROOT/scripts/lib/install-path-policy.sh" \
+        "$REPO_ROOT/scripts/lib/root-helper.sh" "$REPO_ROOT/scripts/lib/runtime-dir.sh" \
         "$REPO_ROOT/scripts/lib/submodules.sh" "$REPO_ROOT/scripts/lib/update-state.sh" \
         "$REPO_ROOT/scripts/lib/shell-process.sh" "$root/scripts/lib/"
 
@@ -155,21 +156,34 @@ test_a_rebuilt_shell_is_left_for_the_next_login() {
         "the record should ask for a logout rather than claim a restarted shell"
 }
 
-test_the_update_uses_exact_config_paths_when_stopping_the_shell() {
-    local script body library
-    script="$(cat "$REPO_ROOT/update.sh")"
-    library="$(cat "$REPO_ROOT/scripts/lib/shell-process.sh")"
-    body="$(extract_function "$REPO_ROOT/update.sh" shell_running)"
-    assert_not_contains "$script" 'pkill -f "quickshell.*caelestia/shell.qml"' \
-        "the fallback stop must not use a broad pkill regex"
-    assert_not_contains "$script" 'pgrep -f -- "caelestia/shell.qml"' \
-        "the restart wait must not treat a wrapper's command line as a shell"
-    assert_contains "$script" 'shell_process_stop_all' \
-        "the update should stop the shell through the exact process helper"
-    assert_contains "$body" 'shell_process_running_any' \
-        "the update should ask the exact matcher for the running shell"
-    assert_contains "$library" 'shell_process_running_any()' \
-        "the candidate loop belongs in the library, not in every caller"
+test_the_update_matches_only_the_exact_shell_argv_when_deciding_it_runs() {
+    local tmp home config status wrapper_proc shell_proc
+    tmp="$(new_tmpdir)"
+    home="$tmp/home"
+    config="$home/.config/quickshell/caelestia/shell.qml"
+    mkdir -p "$home/.config/quickshell/caelestia" "$tmp/wrapper-proc/4242" "$tmp/shell-proc/4243"
+    : > "$config"
+    # A wrapper whose command line merely mentions the config must not count as the shell.
+    printf '%s\0' bash -c "quickshell -p $config" > "$tmp/wrapper-proc/4242/cmdline"
+    printf '%s\0' quickshell -n -p "$config" > "$tmp/shell-proc/4243/cmdline"
+
+    (
+        # shellcheck source=../scripts/lib/shell-process.sh
+        source "$REPO_ROOT/scripts/lib/shell-process.sh"
+        CAELESTIA_SHELL_CONFIG="$config" CAELESTIA_PROC_ROOT="$tmp/wrapper-proc" \
+            HOME="$home" shell_process_running_any
+    )
+    status=$?
+
+    assert_status 1 "$status" "a wrapper mentioning the config must not read as the shell running"
+
+    (
+        source "$REPO_ROOT/scripts/lib/shell-process.sh"
+        CAELESTIA_SHELL_CONFIG="$config" CAELESTIA_PROC_ROOT="$tmp/shell-proc" \
+            HOME="$home" shell_process_running_any
+    )
+    status=$?
+    assert_status 0 "$status" "an exact quickshell -p <config> command line reads as running"
 }
 
 test_each_update_step_failure_stops_before_the_next_step() {

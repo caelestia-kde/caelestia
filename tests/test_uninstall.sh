@@ -901,36 +901,68 @@ test_the_uninstaller_help_documents_yes() {
 }
 
 test_the_uninstaller_removes_the_login_screen_fonts() {
-    local library installer_fonts
-    library="$(cat "$REPO_ROOT/scripts/lib/uninstall-system.sh")"
-    installer_fonts="$(cat "$REPO_ROOT/scripts/lib/fonts.sh")"
-    assert_contains "$installer_fonts" '/usr/share/fonts/caelestia' \
-        "the login screen fonts live under /usr/share/fonts/caelestia"
-    assert_contains "$library" 'remove_system_tree /usr/share/fonts/caelestia' \
-        "the system-wide login screen fonts the installer mirrors must be removed unless a package owns them"
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { :; }
+        warn() { :; }
+        caelestia_run_root_helper() { printf '%s %s\n' "$1" "$2" >> "$log"; }
+        remove_system_tree /usr/share/fonts/caelestia
+    )
+    status=$?
+
+    assert_status 0 "$status" "removing the login screen fonts should succeed"
+    assert_contains "$(cat "$log" 2>/dev/null)" \
+        "remove /usr/share/fonts/caelestia" \
+        "the system-wide login screen fonts the installer mirrors must be removed"
+    rm -rf "$tmp"
 }
 
 test_the_uninstaller_leaves_system_files_owned_by_a_package() {
-    local library
-    library="$REPO_ROOT/scripts/lib/uninstall-system.sh"
-    assert_file_contains "$library" 'package_owns_path()' \
-        "package-managed system files must be recognized before the script removes them"
-    assert_file_contains "$library" 'Kept package-managed file:' \
-        "the uninstaller must leave files a package manager still owns"
-    assert_file_contains "$library" 'Kept package-managed directory:' \
-        "and directories a package manager still owns"
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'printf "/usr/share/fonts/ttf-rubik-vf/owned.ttf is owned by caelestia-shell 1.0\n"'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { printf 'skip:%s\n' "$*"; }
+        warn() { :; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf 'helper-ran\n' >> "$log"; }
+        remove_system_file /usr/share/fonts/ttf-rubik-vf/owned.ttf
+        remove_system_tree /usr/share/fonts/ttf-rubik-vf
+    ) > "$tmp/out" 2>&1
+    status=$?
+
+    assert_status 0 "$status" "a package-managed file and directory should be reported as kept"
+    assert_contains "$(cat "$tmp/out")" "Kept package-managed file:" \
+        "a package-managed file must be named in the reason it was kept"
+    assert_contains "$(cat "$tmp/out")" "Kept package-managed directory:" \
+        "a package-managed directory must be named in the reason it was kept"
+    assert_not_contains "$(cat "$log" 2>/dev/null)" "helper-ran" \
+        "neither a package-owned file nor directory may reach the root helper"
+    rm -rf "$tmp"
 }
 
 test_the_uninstaller_does_not_run_file_tools_directly_as_root() {
-    local script library
+    local script helper
     script="$(cat "$UNINSTALL_SCRIPT")"
-    library="$(cat "$REPO_ROOT/scripts/lib/uninstall-system.sh")"
+    helper="$(cat "$REPO_ROOT/scripts/lib/privileged-remove-path.sh")"
+
     assert_not_contains "$script" 'caelestia_sudo rm ' "rm must go through the cleanup helper"
     assert_not_contains "$script" 'caelestia_sudo rmdir ' "rmdir must go through the cleanup helper"
     assert_not_contains "$script" 'caelestia_sudo grep ' "grep must go through the cleanup helper"
     assert_not_contains "$script" 'caelestia_sudo sed ' "sed must go through the cleanup helper"
-    assert_contains "$library" 'caelestia_run_root_helper contains' \
-        "the uninstaller should use the mediated helper for content checks"
+    assert_contains "$helper" 'grep -Fqx' \
+        "the mediated helper owns the content check, not a sudo grep in the uninstaller"
 }
 
 test_remove_system_file_keeps_a_path_the_package_manager_owns() {
@@ -983,12 +1015,31 @@ test_remove_system_file_delegates_an_unowned_path_to_the_root_helper() {
 }
 
 test_mediated_root_helpers_keep_shell_script_trust() {
-    local library
-    library="$REPO_ROOT/scripts/lib/privileges.sh"
-    assert_file_contains "$library" 'caelestia_run_trusted_script()' \
-        "root helpers must run inside the authorizer's trusted script chain"
-    assert_file_contains "$library" '9< <(printf' \
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/step.log"
+    mkdir -p "$tmp/bin"
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/helper.sh"
+    stub_bin "$tmp/bin" step "printf 'argv=%s\n' \"\$*\" >> '$log'
+printf 'token=%s\n' \"\$(cat <&9)\" >> '$log'
+exit 0"
+    stub_bin "$tmp/bin" sudo 'exit 0'
+
+    (
+        source "$REPO_ROOT/scripts/lib/privileges.sh"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_trusted_script "$tmp/helper.sh" --mode remove
+    )
+    status=$?
+
+    assert_status 0 "$status" "a mediated trusted script should run through the step chain"
+    assert_contains "$(cat "$log")" "argv=$tmp/helper.sh --mode remove" \
+        "the helper runs with its arguments through the trusted chain"
+    assert_contains "$(cat "$log")" "token=entry-token" \
         "the mediated token must be passed to that trusted chain"
+    rm -rf "$tmp"
 }
 
 test_the_uninstaller_stops_only_shell_processes_for_its_config() {

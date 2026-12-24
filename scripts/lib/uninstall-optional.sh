@@ -7,9 +7,8 @@ CAELESTIA_UNINSTALL_OPTIONAL_SOURCED=1
 remove_optional_file() {
     local target="$1" label stamp
     [[ -f "$target" ]] || return 0
-    label="${target#"$HOME"/}"
-    label="optional_${label//\//_}"
-    stamp="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/deployed/$label.sha256"
+    label="$(optional_label "$target")" || return 0
+    stamp="$(deployed_stamp_path "$label")"
     if [[ -s "$stamp" ]] && [[ "$(config_checksum "$target")" == "$(cat "$stamp")" ]]; then
         rm -f "$target"
         ok "Removed optional file: ${target/#$HOME/~}"

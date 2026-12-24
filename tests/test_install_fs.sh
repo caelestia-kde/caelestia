@@ -5,6 +5,8 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileges.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/install-fs.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/root-helper.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/prebuilt-shell.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/shell-process.sh"
 
 make_fixture() {
@@ -685,36 +687,39 @@ test_privileged_copy_tree_requires_an_exact_binary_path_in_the_allowlist() {
     assert_file_missing "$tmp/dest/usr/bin/sudo"
 }
 
-test_overwriting_an_existing_root_owned_file_honours_prefix_allowlists() {
-    # The root-side copy runs as a standalone script inside privileged_copy_tree's heredoc,
-    # so pull the helpers out of the file the way that script runs them.
-    eval "$(awk '
-        /^path_has_no_traversal\(\) \{/ { seen++; if (seen == 2) printing = 1 }
-        printing { print }
-        /^root_path_allowed\(\) \{/ { stop = 1 }
-        stop && /^}/ { exit }
-    ' "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/install-fs.sh")"
-
-    layout=prefix
-    allow=(usr/share/locale/)
-    root_path_allowed usr/share/locale/fr/LC_MESSAGES/kcmcorners.mo existing
+test_path_policy_allows_prefix_entries_but_never_replaces_binaries() {
+    # The policy the root-side copy applies is the same path_matches_allowlist the host
+    # checks against, so it is exercised directly rather than by slicing the heredoc.
+    path_matches_allowlist usr/share/locale/fr/LC_MESSAGES/kcmcorners.mo 1 usr/share/locale/
     assert_status 0 "$?" "a prefix allowlist entry must permit replacing its own files on reinstall"
 
-    allow=(usr/bin/)
-    root_path_allowed usr/bin/tool existing
+    path_matches_allowlist usr/bin/tool 1 usr/bin/
     assert_status 1 "$?" "binaries stay refused on a prefix allowlist even when root-owned"
 
-    allow=(usr/share/app/file.conf)
-    root_path_allowed usr/share/app/file.conf existing
+    path_matches_allowlist usr/share/app/file.conf 1 usr/share/app/file.conf
     assert_status 0 "$?" "an exact allowlist entry stays accepted"
 
-    allow=(usr/share/app/file.conf)
-    root_path_allowed usr/share/app/other.conf existing
+    path_matches_allowlist usr/share/app/other.conf 1 usr/share/app/file.conf
     assert_status 1 "$?" "an exact allowlist entry does not cover a sibling file"
 
-    allow=(etc/pam.d/)
-    root_path_allowed etc/pam.d/login existing
+    path_matches_allowlist etc/pam.d/login 1 etc/pam.d/
     assert_status 1 "$?" "a sensitive path stays refused even inside a prefix allowlist"
+}
+
+test_overwriting_an_existing_root_owned_file_honours_prefix_allowlists() {
+    local tmp status
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/stage/usr/share/app" "$tmp/dest/usr/share/app"
+    printf 'new\n' > "$tmp/stage/usr/share/app/file.conf"
+    printf 'old\n' > "$tmp/dest/usr/share/app/file.conf"
+    # The destination tree must be owned by the invoking user for the copy to proceed
+    # here; the root-owned path is covered by path_matches_allowlist above.
+    privileged_copy_tree "$tmp/stage" "$tmp/dest" prefix usr/share/app/
+    status=$?
+
+    assert_status 0 "$status" "a prefix allowlist entry must permit replacing its own file"
+    assert_eq "new" "$(cat "$tmp/dest/usr/share/app/file.conf")" \
+        "the replaced file should hold the new content"
 }
 
 test_privileged_copy_tree_refuses_a_stage_that_reaches_outside_the_install_prefixes() {
@@ -881,23 +886,10 @@ exit 0"
 
     assert_status 0 "$status" "a mediated helper call should succeed"
     assert_contains "$(cat "$log")" \
-        "argv=$tmp/scripts/lib/privileged-remove-path.sh --mode remove --class etc -- /etc/example" \
-        "the helper script must be handed to the trusted chain with its explicit mode and class"
+        "argv=$tmp/scripts/lib/privileged-remove-path.sh --mode remove -- /etc/example" \
+        "the helper script must be handed to the trusted chain with its mode and path"
     assert_contains "$(cat "$log")" "fd9=entry-token" \
         "the mediated entry token must reach the trusted chain"
-
-    # A Path the allowlist cannot classify must be refused before root is invoked.
-    : > "$log"
-    (
-        BUNDLE_DIR="$tmp"
-        CAELESTIA_SUDO_MEDIATED=1
-        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
-        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
-        caelestia_run_root_helper remove /var/tmp/example 0
-    )
-    status=$?
-    assert_status 1 "$status" "an unclassifiable path must be refused"
-    assert_not_contains "$(cat "$log")" "argv=" "root must not be invoked for a refused path"
 }
 
 test_caelestia_run_root_helper_maps_modes_to_the_helper_argv() {
@@ -919,8 +911,8 @@ test_caelestia_run_root_helper_maps_modes_to_the_helper_argv() {
     status=$?
     assert_status 0 "$status" "the recursive remove should succeed"
     assert_contains "$(cat "$log")" \
-        "--mode remove --class usr --recursive -- /usr/share/fonts/caelestia" \
-        "a recursive remove keeps its mode and names the class derived from the path"
+        "--mode remove --recursive -- /usr/share/fonts/caelestia" \
+        "a recursive remove keeps its mode and path"
 
     : > "$log"
     (
@@ -933,8 +925,8 @@ test_caelestia_run_root_helper_maps_modes_to_the_helper_argv() {
     status=$?
     assert_status 0 "$status" "a content check should succeed"
     assert_contains "$(cat "$log")" \
-        "--mode contains --class etc --needle need -- /etc/ssh/sshd_config" \
-        "the content check carries the needle and its class"
+        "--mode contains --needle need -- /etc/ssh/sshd_config" \
+        "the content check carries the needle and its path"
 
     : > "$log"
     (
@@ -947,7 +939,7 @@ test_caelestia_run_root_helper_maps_modes_to_the_helper_argv() {
     status=$?
     assert_status 0 "$status" "the ccache edit should succeed"
     assert_contains "$(cat "$log")" \
-        "--mode edit-ccache --class etc -- /etc/makepkg.conf" \
+        "--mode edit-ccache -- /etc/makepkg.conf" \
         "the ccache edit names its mode and file"
 }
 
@@ -1002,25 +994,49 @@ test_privileged_remove_helper_refuses_what_is_outside_its_allowlist() {
     helper="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileged-remove-path.sh"
     tmp="$(new_tmpdir)"
 
-    bash "$helper" --mode remove --class etc -- /var/tmp/owned 2>/dev/null
-    assert_status 1 "$?" "an etc-class path outside /etc must be refused"
+    bash "$helper" --mode remove -- /var/tmp/owned 2>/dev/null
+    assert_status 1 "$?" "a path outside every allowed prefix must be refused"
 
-    bash "$helper" --mode remove --class usr -- /etc/passwd 2>/dev/null
-    assert_status 1 "$?" "a usr-class path outside /usr must be refused"
+    bash "$helper" --mode remove -- /etc/passwd 2>/dev/null
+    assert_status 1 "$?" "an allowlist wildcard must not reach a system account file"
 
-    bash "$helper" --mode remove --class etc -- /etc/../etc/passwd 2>/dev/null
+    bash "$helper" --mode remove -- /etc/shadow 2>/dev/null
+    assert_status 1 "$?" "an allowlist wildcard must not reach the shadow file"
+
+    bash "$helper" --mode remove -- /usr/bin/sudo 2>/dev/null
+    assert_status 1 "$?" "an allowlist wildcard must not reach a system binary"
+
+    bash "$helper" --mode remove -- /etc/../etc/passwd 2>/dev/null
     assert_status 1 "$?" "a traversal path must be refused"
 
-    bash "$helper" --mode bogus --class etc -- /etc/keyd/quickshell.conf 2>/dev/null
+    bash "$helper" --mode bogus -- /etc/keyd/quickshell.conf 2>/dev/null
     assert_status 1 "$?" "an unknown mode must be refused"
 
-    bash "$helper" --mode remove --class bogus -- /etc/keyd/quickshell.conf 2>/dev/null
-    assert_status 1 "$?" "an unknown class must be refused"
-
-    bash "$helper" --mode remove --class etc -- 2>/dev/null
+    bash "$helper" --mode remove -- 2>/dev/null
     assert_status 1 "$?" "a missing path must be refused"
 
+    bash "$helper" --mode edit-ccache -- /etc/keyd/quickshell.conf 2>/dev/null
+    assert_status 1 "$?" "an edit is only allowed for the one file it edits"
+
     rm -rf "$tmp"
+}
+
+# A path the uninstaller names must be accepted by the helper -- the allowlist and the
+# call sites are one contract. This runs the helper's own check without touching the host.
+test_privileged_remove_helper_accepts_the_paths_the_uninstaller_names() {
+    local helper path
+    helper="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileged-remove-path.sh"
+
+    for path in \
+        /usr/share/fonts/caelestia \
+        /usr/lib/caelestia \
+        /etc/pam.d/kde-face \
+        /etc/udev/rules.d/70-uinput.rules; do
+        # The path need not exist, but its parents have to: a missing allowlisted path is
+        # a no-op success, and the helper only walks real parent directories.
+        bash "$helper" --mode remove -- "$path" 2>/dev/null
+        assert_status 0 "$?" "the helper must accept the uninstaller's path: $path"
+    done
 }
 
 run_tests
