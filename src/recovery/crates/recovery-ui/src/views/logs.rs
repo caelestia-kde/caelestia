@@ -1,7 +1,8 @@
 use std::borrow::Cow;
 
 use iced::widget::{
-    Column, Row, Space, button, container, pick_list, rich_text, scrollable, span, text, text_input,
+    Column, Row, Space, button, container, mouse_area, pick_list, rich_text, scrollable, span,
+    text, text_input,
 };
 use iced::{Alignment, Border, Color, Element, Length, Padding};
 use recovery_core::logs::{
@@ -10,15 +11,16 @@ use recovery_core::logs::{
 };
 
 use crate::app::{Message, RecoveryApp};
-use crate::components::buttons::{ButtonVariant, filter_chip, text_button};
+use crate::components::buttons::{ButtonVariant, text_button};
 use crate::components::common::{centered_message, pill_badge, with_tooltip};
+use crate::components::icons::{IconKind, icon};
 use crate::theme::UiTheme;
 
 pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
     let t = &app.theme;
     let mode_label = if app.logs_raw { "Friendly" } else { "Raw" };
 
-    let has_filtered = !filter_raw_entries(&app.logs, app.logs_levels, &app.logs_query).is_empty();
+    let has_filtered = !filter_raw_entries(&app.logs, [true; 4], &app.logs_query).is_empty();
     let mut actions = Row::new()
         .spacing(12)
         .align_y(Alignment::Center)
@@ -80,27 +82,6 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
         controls = controls.push(styled_group_picker(t, app.logs_group_by));
     }
 
-    let counts = [
-        app.log_summary.errors,
-        app.log_summary.warnings,
-        app.log_summary.infos,
-        app.log_summary.debugs,
-    ];
-    let mut chips = Row::new().spacing(12).align_y(Alignment::Center);
-    for sev in LogSeverity::ALL {
-        let idx = sev.index();
-        let label = format!("{} {}", sev.label(), counts[idx]);
-        chips = chips.push(filter_chip(
-            t,
-            label,
-            app.logs_levels[idx],
-            severity_color(t, sev),
-            Message::ToggleLogLevel(sev),
-        ));
-    }
-
-    let chips = chips.wrap().vertical_spacing(10.0);
-
     let body: Element<'a, Message> = if let Some(err) = &app.logs_error {
         centered_message(t, err.as_str(), t.error())
     } else if !app.logs_loaded {
@@ -108,7 +89,7 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
     } else if app.logs.is_empty() {
         centered_message(t, "No logs found", t.on_surface_variant())
     } else if app.logs_raw {
-        raw_view(t, &app.logs, app.logs_levels, &app.logs_query)
+        raw_view(t, &app.logs, [true; 4], &app.logs_query)
     } else {
         friendly_view(app)
     };
@@ -120,7 +101,6 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
         .height(Length::Fill)
         .push(header)
         .push(controls)
-        .push(chips)
         .push(body)
         .into()
 }
@@ -196,45 +176,81 @@ fn styled_group_picker<'a>(t: &UiTheme, current: LogGroupBy) -> Element<'a, Mess
 
 fn friendly_view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
     let t = &app.theme;
-    let groups = build_friendly_groups(
-        &app.logs,
-        app.logs_group_by,
-        app.logs_levels,
-        &app.logs_query,
-    );
+    let groups = build_friendly_groups(&app.logs, app.logs_group_by, [true; 4], &app.logs_query);
     if groups.is_empty() {
         return centered_message(t, "No matching logs", t.on_surface_variant());
     }
 
-    let mut list = Column::new().spacing(20).width(Length::Fill);
+    let mut list = Column::new().spacing(14).width(Length::Fill);
     for group in groups {
-        let collapsed = app.is_group_collapsed(&group.key, group.default_collapsed);
-        list = list.push(group_section(t, group, collapsed));
+        let pinned = app.pinned_log_groups.contains(&group.key);
+        let collapsed = if pinned {
+            false
+        } else {
+            app.is_group_collapsed(&group.key, group.default_collapsed)
+        };
+        let hovered = app.hovered_log_group.as_deref() == Some(group.key.as_str());
+        list = list.push(group_section(t, group, collapsed, pinned, hovered));
     }
     scrollable(list)
         .width(Length::Fill)
         .height(Length::Fill)
+        .spacing(12.0)
         .into()
 }
 
-fn group_section<'a>(t: &UiTheme, group: LogGroup<'a>, collapsed: bool) -> Element<'a, Message> {
+fn group_section<'a>(
+    t: &UiTheme,
+    group: LogGroup<'a>,
+    collapsed: bool,
+    pinned: bool,
+    hovered: bool,
+) -> Element<'a, Message> {
     let total_lines: usize = group.items.iter().map(|i| i.count).sum();
     let accent = severity_color(t, group.severity);
-    let arrow = if collapsed { "▸" } else { "▾" };
-    let header_bg = t.surface_container();
-    let header_hover = t.surface_container_high();
+    let arrow_icon = if pinned {
+        IconKind::Pin
+    } else if collapsed {
+        IconKind::ChevronRight
+    } else {
+        IconKind::ChevronDown
+    };
+    let card_bg = if hovered {
+        t.surface_container_high()
+    } else {
+        t.surface_container()
+    };
+    let badge_bg = if hovered {
+        t.surface_container_highest()
+    } else {
+        t.surface_container_high()
+    };
     let fg = t.on_surface();
     let muted = t.on_surface_variant();
+    let pin_key = group.key.clone();
+    let enter_key = group.key.clone();
+    let exit_key = group.key.clone();
+    let pin_hover_bg = Color { a: 0.14, ..accent };
+
+    let pin_btn = button(icon(arrow_icon, 16.0, accent))
+        .padding(Padding::from([4.0, 4.0]))
+        .on_press(Message::TogglePinLogGroup(pin_key))
+        .style(move |_, status| {
+            let btn_hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
+            button::Style {
+                background: btn_hover.then_some(pin_hover_bg.into()),
+                border: Border {
+                    radius: 8.0.into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }
+        });
 
     let header_content = Row::new()
-        .spacing(12)
+        .spacing(10)
         .align_y(Alignment::Center)
-        .push(
-            text(arrow)
-                .font(t.sans_font())
-                .size(t.body_size_px())
-                .color(accent),
-        )
+        .push(pin_btn)
         .push(
             text(group.label)
                 .font(t.title_font())
@@ -242,43 +258,79 @@ fn group_section<'a>(t: &UiTheme, group: LogGroup<'a>, collapsed: bool) -> Eleme
                 .color(fg),
         )
         .push(Space::new().width(Length::Fill))
-        .push(pill_badge(
-            t,
-            total_lines.to_string(),
-            t.surface_container_high(),
-            muted,
-        ));
+        .push(pill_badge(t, total_lines.to_string(), badge_bg, muted));
 
-    let header = button(header_content)
-        .width(Length::Fill)
-        .padding(Padding::from([12.0, 18.0]))
-        .on_press(Message::ToggleLogGroup(group.key, collapsed))
-        .style(move |_, status| {
-            let hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
-            button::Style {
-                background: Some((if hover { header_hover } else { header_bg }).into()),
+    let header = mouse_area(
+        button(header_content)
+            .width(Length::Fill)
+            .padding(Padding::from([14.0, 20.0]))
+            .on_press(Message::ToggleLogGroup(group.key, collapsed))
+            .style(move |_, _| button::Style {
+                background: None,
                 text_color: fg,
                 border: Border {
-                    radius: 16.0.into(),
+                    radius: 18.0.into(),
                     ..Default::default()
                 },
                 ..Default::default()
-            }
-        });
+            }),
+    )
+    .on_enter(Message::EnterLogGroup(enter_key))
+    .on_exit(Message::ExitLogGroup(exit_key));
 
-    let mut section = Column::new().spacing(12).width(Length::Fill).push(header);
+    let mut section = Column::new().width(Length::Fill).push(header);
     if !collapsed {
+        let mut items_col = Column::new().spacing(10).width(Length::Fill);
         for item in group.items {
-            section = section.push(entry_card(t, item));
+            items_col = items_col.push(entry_card(t, item, hovered));
         }
+        let inner_scroll = scrollable(items_col).width(Length::Fill).spacing(10.0);
+        section = section.push(
+            container(inner_scroll)
+                .width(Length::Fill)
+                .max_height(380.0)
+                .padding(Padding {
+                    top: 0.0,
+                    right: 14.0,
+                    bottom: 14.0,
+                    left: 14.0,
+                }),
+        );
     }
-    section.into()
+
+    container(section)
+        .width(Length::Fill)
+        .style(move |_| container::Style {
+            background: Some(card_bg.into()),
+            border: Border {
+                radius: 18.0.into(),
+                ..Default::default()
+            },
+            ..Default::default()
+        })
+        .into()
 }
 
-fn entry_card<'a>(t: &UiTheme, item: FriendlyLogItem<'a>) -> Element<'a, Message> {
+fn entry_card<'a>(
+    t: &UiTheme,
+    item: FriendlyLogItem<'a>,
+    parent_hovered: bool,
+) -> Element<'a, Message> {
     let entry = item.entry;
     let accent = severity_color(t, entry.severity);
-    let bg = t.surface_container();
+    let bg = if parent_hovered {
+        t.surface_container_highest()
+    } else {
+        t.surface_container_high()
+    };
+    let source_bg = if parent_hovered {
+        Color {
+            a: 0.09,
+            ..t.on_surface()
+        }
+    } else {
+        t.surface_container_highest()
+    };
     let mut meta = Row::new()
         .spacing(10)
         .align_y(Alignment::Center)
@@ -291,7 +343,7 @@ fn entry_card<'a>(t: &UiTheme, item: FriendlyLogItem<'a>) -> Element<'a, Message
         .push(pill_badge(
             t,
             entry.source.clone(),
-            t.surface_container_high(),
+            source_bg,
             t.on_surface_variant(),
         ));
 
@@ -341,7 +393,7 @@ fn entry_card<'a>(t: &UiTheme, item: FriendlyLogItem<'a>) -> Element<'a, Message
         .style(move |_| container::Style {
             background: Some(bg.into()),
             border: Border {
-                radius: 18.0.into(),
+                radius: 14.0.into(),
                 ..Default::default()
             },
             ..Default::default()
@@ -479,6 +531,7 @@ fn raw_view<'a>(
     scrollable(panel)
         .width(Length::Fill)
         .height(Length::Fill)
+        .spacing(12.0)
         .into()
 }
 

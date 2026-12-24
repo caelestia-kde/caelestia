@@ -7,12 +7,12 @@ use recovery_core::actions::{self, InstallOrigin, RebuildLaunch, ShellPage};
 use recovery_core::context::RecoveryPaths;
 use recovery_core::doctor::{self, CheckStatus, DoctorReport};
 use recovery_core::ledger::{self, LedgerSnapshot, UnitStatus};
-use recovery_core::logs::{self, LogEntry, LogGroupBy, LogSeverity, LogSummary};
+use recovery_core::logs::{self, LogEntry, LogGroupBy, LogSummary};
 use recovery_core::theme::{self as core_theme, AppearanceHints, Scheme, ThemeStamp};
 
 use crate::components::background_shapes::ShapeField;
 use crate::components::motion::{AnimValue, lerp_color};
-use crate::components::sidebar::{SIDEBAR_WIDTH, sidebar};
+use crate::components::sidebar::{PANE_MARGIN, content_pane_size, sidebar};
 use crate::theme::UiTheme;
 use crate::views;
 
@@ -42,8 +42,10 @@ pub enum Message {
     RefreshLogs,
     SetLogsGroupBy(LogGroupBy),
     SetLogsQuery(String),
-    ToggleLogLevel(LogSeverity),
     ToggleLogGroup(String, bool),
+    TogglePinLogGroup(String),
+    EnterLogGroup(String),
+    ExitLogGroup(String),
     CopyLog,
     CopyLogDone(Result<String, String>),
     RunDoctor,
@@ -106,8 +108,9 @@ pub struct RecoveryApp {
     pub logs_raw: bool,
     pub logs_group_by: LogGroupBy,
     pub logs_query: String,
-    pub logs_levels: [bool; 4],
     collapsed_overrides: HashMap<String, bool>,
+    pub pinned_log_groups: HashSet<String>,
+    pub hovered_log_group: Option<String>,
     pub copy_status: Option<String>,
     pub log_summary: LogSummary,
     pub ledger: LedgerSnapshot,
@@ -137,11 +140,8 @@ impl RecoveryApp {
             .map(|d| d.as_nanos() as u64)
             .unwrap_or(0)
             ^ u64::from(std::process::id());
-        let bg_shapes = ShapeField::seeded(
-            seed,
-            (DEFAULT_WINDOW_WIDTH - SIDEBAR_WIDTH - 12.0).max(1.0),
-            (DEFAULT_WINDOW_HEIGHT - 24.0).max(1.0),
-        );
+        let (main_w, main_h) = content_pane_size(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT);
+        let bg_shapes = ShapeField::seeded(seed, main_w, main_h);
         let initial_colors = (
             theme.surface_container_highest(),
             theme.outline_variant(),
@@ -176,8 +176,9 @@ impl RecoveryApp {
             logs_raw: false,
             logs_group_by: LogGroupBy::Severity,
             logs_query: String::new(),
-            logs_levels: [true; 4],
             collapsed_overrides: HashMap::new(),
+            pinned_log_groups: HashSet::new(),
+            hovered_log_group: None,
             copy_status: None,
             log_summary: LogSummary::default(),
             ledger,
@@ -354,6 +355,7 @@ impl RecoveryApp {
         self.logs_loaded = false;
         self.logs_error = None;
         self.copy_status = None;
+        self.hovered_log_group = None;
         let p = self.paths.clone();
         Task::perform(
             async move { logs::fetch_journal(&p).await.map_err(|e| e.to_string()) },
@@ -404,8 +406,7 @@ impl RecoveryApp {
     }
 
     fn sync_bg_bounds(&mut self) {
-        let main_w = (self.window_width - SIDEBAR_WIDTH - 12.0).max(1.0);
-        let main_h = (self.window_height - 24.0).max(1.0);
+        let (main_w, main_h) = content_pane_size(self.window_width, self.window_height);
         self.bg_shapes.set_bounds(main_w, main_h);
     }
 
@@ -424,7 +425,48 @@ impl RecoveryApp {
         self.doctor_status = None;
         self.system_status = None;
         self.system_manual_cmd = None;
+        self.hovered_log_group = None;
         self.sync_bg_bounds();
+    }
+
+    fn collapse_overflow_log_groups(&mut self, opened_key: &str) {
+        let groups = logs::build_friendly_groups(
+            &self.logs,
+            self.logs_group_by,
+            [true; 4],
+            &self.logs_query,
+        );
+        let available = (self.window_height - 196.0).max(200.0);
+        let header_row_px = 66.0_f32;
+        let body_px = |count: usize| -> f32 {
+            if count == 0 {
+                0.0
+            } else {
+                (count as f32 * 120.0).min(380.0) + 14.0
+            }
+        };
+
+        let mut open_others: Vec<(String, f32)> = Vec::new();
+        let mut total_px = 0.0_f32;
+        for group in &groups {
+            total_px += header_row_px;
+            let collapsed = self.is_group_collapsed(&group.key, group.default_collapsed);
+            if !collapsed {
+                let h = body_px(group.items.len());
+                total_px += h;
+                if group.key != opened_key && !self.pinned_log_groups.contains(&group.key) {
+                    open_others.push((group.key.clone(), h));
+                }
+            }
+        }
+
+        open_others.sort_by(|a, b| a.1.total_cmp(&b.1));
+        while total_px > available
+            && let Some((key, h)) = open_others.pop()
+        {
+            self.collapsed_overrides.insert(key, true);
+            total_px -= h;
+        }
     }
 
     fn begin_system_action(&mut self) -> RecoveryPaths {
@@ -455,20 +497,38 @@ impl RecoveryApp {
             Message::SetLogsGroupBy(group_by) => {
                 self.logs_group_by = group_by;
                 self.collapsed_overrides.clear();
+                self.pinned_log_groups.clear();
+                self.hovered_log_group = None;
             }
             Message::SetLogsQuery(query) => {
                 self.logs_query = query;
             }
-            Message::ToggleLogLevel(sev) => {
-                let idx = sev.index();
-                self.logs_levels[idx] = !self.logs_levels[idx];
-            }
             Message::ToggleLogGroup(key, was_collapsed) => {
-                self.collapsed_overrides.insert(key, !was_collapsed);
+                if was_collapsed {
+                    self.collapsed_overrides.insert(key.clone(), false);
+                    self.collapse_overflow_log_groups(&key);
+                } else {
+                    self.pinned_log_groups.remove(&key);
+                    self.collapsed_overrides.insert(key, true);
+                }
+            }
+            Message::TogglePinLogGroup(key) => {
+                if !self.pinned_log_groups.remove(&key) {
+                    self.pinned_log_groups.insert(key.clone());
+                    self.collapsed_overrides.insert(key.clone(), false);
+                    self.collapse_overflow_log_groups(&key);
+                }
+            }
+            Message::EnterLogGroup(key) => {
+                self.hovered_log_group = Some(key);
+            }
+            Message::ExitLogGroup(key) => {
+                if self.hovered_log_group.as_deref() == Some(key.as_str()) {
+                    self.hovered_log_group = None;
+                }
             }
             Message::CopyLog => {
-                let filtered =
-                    logs::filter_raw_entries(&self.logs, self.logs_levels, &self.logs_query);
+                let filtered = logs::filter_raw_entries(&self.logs, [true; 4], &self.logs_query);
                 let text = logs::format_plain_refs(&filtered);
                 return Task::perform(
                     async move {
@@ -962,8 +1022,8 @@ impl RecoveryApp {
             Tab::System => views::system::view(self),
         };
 
-        let pane_bg = t.surface_container_low();
-        let shell_bg = t.surface();
+        let pane_bg = t.surface();
+        let shell_bg = t.surface_container_low();
         let content_pane = container(main_view)
             .width(Length::Fill)
             .height(Length::Fill)
@@ -971,7 +1031,7 @@ impl RecoveryApp {
             .style(move |_| container::Style {
                 background: Some(pane_bg.into()),
                 border: Border {
-                    radius: 20.0.into(),
+                    radius: 16.0.into(),
                     ..Default::default()
                 },
                 ..Default::default()
@@ -979,14 +1039,14 @@ impl RecoveryApp {
 
         let base = container(
             row![
-                sidebar(t, self.active_tab),
+                sidebar(t, self.active_tab, self.window_width),
                 container(content_pane)
                     .width(Length::Fill)
                     .height(Length::Fill)
                     .padding(Padding {
-                        top: 12.0,
-                        right: 12.0,
-                        bottom: 12.0,
+                        top: PANE_MARGIN,
+                        right: PANE_MARGIN,
+                        bottom: PANE_MARGIN,
                         left: 0.0,
                     }),
             ]

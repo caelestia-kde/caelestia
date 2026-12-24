@@ -1,8 +1,19 @@
+use iced::border::Radius;
 use iced::widget::{Column, Row, button, text};
 use iced::{Alignment, Border, Color, Element, Length, Padding};
 
 use crate::components::icons::{IconKind, icon};
+use crate::components::sidebar::{CONNECTED_RADIUS, ROW_HORIZONTAL_PADDING};
 use crate::theme::UiTheme;
+
+pub struct NavItemRow {
+    pub kind: IconKind,
+    pub title: &'static str,
+    pub subtitle: &'static str,
+    pub active: bool,
+    pub first: bool,
+    pub last: bool,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ButtonVariant {
@@ -113,21 +124,26 @@ pub fn filter_chip<'a, M: Clone + 'a>(
 
 pub fn nexus_nav_item<'a, M: Clone + 'a>(
     theme: &UiTheme,
-    kind: IconKind,
-    title: &'static str,
-    subtitle: &'static str,
-    active: bool,
+    item: NavItemRow,
     on_press: M,
 ) -> Element<'a, M> {
+    let NavItemRow {
+        kind,
+        title,
+        subtitle,
+        active,
+        first,
+        last,
+    } = item;
     let bg = if active {
         theme.secondary_container()
     } else {
-        theme.surface_container()
+        theme.surface_container_high()
     };
     let hover_bg = if active {
         theme.secondary_container()
     } else {
-        theme.surface_container_high()
+        theme.surface_container_highest()
     };
     let fg = if active {
         theme.on_secondary_container()
@@ -148,8 +164,15 @@ pub fn nexus_nav_item<'a, M: Clone + 'a>(
         theme.on_surface_variant()
     };
 
+    let radius = Radius {
+        top_left: if first { CONNECTED_RADIUS } else { 0.0 },
+        top_right: if first { CONNECTED_RADIUS } else { 0.0 },
+        bottom_right: if last { CONNECTED_RADIUS } else { 0.0 },
+        bottom_left: if last { CONNECTED_RADIUS } else { 0.0 },
+    };
+
     let labels = Column::new()
-        .spacing(2)
+        .spacing(0)
         .width(Length::Fill)
         .push(
             text(title)
@@ -173,7 +196,7 @@ pub fn nexus_nav_item<'a, M: Clone + 'a>(
 
     button(content)
         .width(Length::Fill)
-        .padding(Padding::from([12.0, 14.0]))
+        .padding(Padding::from([12.0, ROW_HORIZONTAL_PADDING]))
         .on_press(on_press)
         .style(move |_, status| {
             let hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
@@ -182,7 +205,7 @@ pub fn nexus_nav_item<'a, M: Clone + 'a>(
                 background: Some(eff_bg.into()),
                 text_color: title_fg,
                 border: Border {
-                    radius: 16.0.into(),
+                    radius,
                     ..Default::default()
                 },
                 ..Default::default()

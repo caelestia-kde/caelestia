@@ -269,6 +269,7 @@ fn report_view<'a>(app: &'a RecoveryApp, report: &'a DoctorReport) -> Element<'a
     scrollable(content)
         .width(Length::Fill)
         .height(Length::Fill)
+        .spacing(12.0)
         .into()
 }
 

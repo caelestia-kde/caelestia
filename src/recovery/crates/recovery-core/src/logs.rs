@@ -381,27 +381,18 @@ pub fn build_friendly_groups<'a>(
 
     let mut groups: Vec<LogGroup<'a>> = Vec::new();
     for item in deduped {
-        let (key, label, default_collapsed) = match group_by {
+        let (key, label) = match group_by {
             LogGroupBy::Severity => {
                 let sev = item.entry.severity;
-                (
-                    format!("sev:{}", sev.index()),
-                    sev.label().to_owned(),
-                    matches!(sev, LogSeverity::Info | LogSeverity::Debug),
-                )
+                (format!("sev:{}", sev.index()), sev.label().to_owned())
             }
             LogGroupBy::Category => {
                 let cat = item.entry.category;
-                (
-                    format!("cat:{}", cat.label()),
-                    cat.label().to_owned(),
-                    false,
-                )
+                (format!("cat:{}", cat.label()), cat.label().to_owned())
             }
             LogGroupBy::Source => (
                 format!("src:{}", item.entry.source),
                 item.entry.source.clone(),
-                false,
             ),
         };
 
@@ -416,7 +407,7 @@ pub fn build_friendly_groups<'a>(
                 label,
                 severity: item.entry.severity,
                 items: vec![item],
-                default_collapsed,
+                default_collapsed: true,
             });
         }
     }
@@ -952,7 +943,7 @@ mod tests {
         let sev_groups = build_friendly_groups(&entries, LogGroupBy::Severity, [true; 4], "");
         assert_eq!(sev_groups.len(), 2);
         assert_eq!(sev_groups[0].label, "Warning");
-        assert!(!sev_groups[0].default_collapsed);
+        assert!(sev_groups[0].default_collapsed);
         assert_eq!(sev_groups[0].items.len(), 1);
         assert_eq!(sev_groups[0].items[0].count, 2);
         assert_eq!(sev_groups[1].label, "Info");

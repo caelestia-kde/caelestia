@@ -20,6 +20,7 @@ pub enum IconKind {
     InfoCircle,
     ChevronRight,
     ChevronDown,
+    Pin,
 }
 
 impl IconKind {
@@ -35,6 +36,7 @@ impl IconKind {
             Self::InfoCircle => "info",
             Self::ChevronRight => "chevron_right",
             Self::ChevronDown => "keyboard_arrow_down",
+            Self::Pin => "keep",
         }
     }
 }
@@ -209,6 +211,21 @@ impl<M> canvas::Program<M> for IconProgram {
                     b.line_to(pt(0.76, 0.38));
                 });
                 frame.stroke(&chev, stroke);
+            }
+            IconKind::Pin => {
+                let head = Path::line(pt(0.32, 0.20), pt(0.68, 0.20));
+                let body = Path::new(|b| {
+                    b.move_to(pt(0.38, 0.20));
+                    b.line_to(pt(0.38, 0.44));
+                    b.line_to(pt(0.26, 0.58));
+                    b.line_to(pt(0.74, 0.58));
+                    b.line_to(pt(0.62, 0.44));
+                    b.line_to(pt(0.62, 0.20));
+                });
+                let needle = Path::line(pt(0.50, 0.58), pt(0.50, 0.86));
+                frame.stroke(&head, stroke);
+                frame.stroke(&body, stroke);
+                frame.stroke(&needle, stroke);
             }
         }
 
