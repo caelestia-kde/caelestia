@@ -242,6 +242,7 @@ pub async fn probe_install_origin(paths: &RecoveryPaths) -> InstallOrigin {
             candidates.push(PathBuf::from(trimmed));
         }
     }
+    candidates.push(paths.home.join("caelestia"));
     candidates.push(paths.home.join("caelestia-kde"));
     candidates.push(paths.home.join(".config/caelestia-update/repo"));
     candidates.push(paths.home.join(".cache/caelestia-update-repo"));
@@ -471,6 +472,16 @@ pub fn launch_rebuild_terminal(paths: &RecoveryPaths) -> Result<RebuildLaunch, R
     let cli = resolve_caelestia_cli(paths);
     let args = [OsStr::new(&cli), OsStr::new("update")];
     launch_in_terminal(&args)
+}
+
+#[must_use]
+pub fn terminal_available() -> bool {
+    TERMINALS.iter().any(|(term, _)| command_exists(term))
+}
+
+#[must_use]
+pub fn clipboard_available() -> bool {
+    command_exists("wl-copy") || command_exists("xclip")
 }
 
 fn launch_in_terminal(cmd_args: &[&OsStr]) -> Result<RebuildLaunch, RecoveryError> {

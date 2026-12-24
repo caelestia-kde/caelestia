@@ -7,6 +7,7 @@ use crate::theme::UiTheme;
 pub enum ButtonVariant {
     Tonal,
     Text,
+    Danger,
 }
 
 pub fn text_button<'a, M: Clone + 'a>(
@@ -21,6 +22,7 @@ pub fn text_button<'a, M: Clone + 'a>(
             theme.on_secondary_container(),
         ),
         ButtonVariant::Text => (None, theme.primary()),
+        ButtonVariant::Danger => (Some(theme.error_container()), theme.on_error_container()),
     };
     let mut btn = button(
         text(label)

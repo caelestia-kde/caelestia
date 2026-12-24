@@ -284,6 +284,11 @@ impl UiTheme {
     }
 
     #[must_use]
+    pub fn scrim(&self) -> Color {
+        self.color_or_default(&self.scheme.colours.scrim, &M3Palette::default().scrim)
+    }
+
+    #[must_use]
     pub fn ansi_color(&self, code: u8) -> Color {
         match code {
             30 | 90 => self.on_surface_variant(),

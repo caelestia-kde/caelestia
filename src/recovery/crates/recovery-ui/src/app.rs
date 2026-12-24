@@ -1,9 +1,9 @@
 use std::collections::{HashMap, HashSet};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use iced::widget::{container, row, stack, text};
-use iced::{Alignment, Element, Length, Subscription, Task, Theme, window};
-use recovery_core::actions::{self, ShellPage};
+use iced::widget::{container, row, stack};
+use iced::{Element, Length, Subscription, Task, Theme, window};
+use recovery_core::actions::{self, InstallOrigin, RebuildLaunch, ShellPage};
 use recovery_core::context::RecoveryPaths;
 use recovery_core::doctor::{self, CheckStatus, DoctorReport};
 use recovery_core::ledger::{self, LedgerSnapshot, UnitStatus};
@@ -26,8 +26,16 @@ pub enum Tab {
     System,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SystemDialog {
+    Kill,
+    Reinstall,
+    Uninstall,
+}
+
 #[derive(Debug, Clone)]
 pub enum Message {
+    Noop,
     SelectTab(Tab),
     ToggleSidebar,
     ToggleLogsMode,
@@ -49,6 +57,20 @@ pub enum Message {
     OpenDoctorFixUi(String, String),
     CopyDoctorCommand(String),
     CopyDoctorDone(Result<String, String>),
+    RestartShell,
+    StopShell,
+    TurnPluginsOn,
+    LaunchUpdate,
+    CopyCrashReport,
+    CopySystemCommand(String),
+    OpenIssueUrl,
+    OpenSystemDialog(SystemDialog),
+    CloseSystemDialog,
+    ConfirmSystemDialog(SystemDialog),
+    InstallOriginLoaded(InstallOrigin),
+    SystemActionDone(Result<String, String>),
+    SystemNotice(Result<String, String>),
+    CrashReportCopied(Result<String, String>),
     WindowResized(f32, f32),
     Frame(Instant),
     UnitStatusLoaded(Result<UnitStatus, String>),
@@ -83,6 +105,12 @@ pub struct RecoveryApp {
     pub copy_status: Option<String>,
     pub log_summary: LogSummary,
     pub ledger: LedgerSnapshot,
+    pub install_origin: Option<InstallOrigin>,
+    pub terminal_available: bool,
+    pub system_busy: bool,
+    pub system_status: Option<String>,
+    pub system_manual_cmd: Option<String>,
+    pub system_dialog: Option<SystemDialog>,
     pub bg_shapes: ShapeField,
     last_frame: Option<Instant>,
     window_width: f32,
@@ -130,6 +158,12 @@ impl RecoveryApp {
             copy_status: None,
             log_summary: LogSummary::default(),
             ledger,
+            install_origin: None,
+            terminal_available: actions::terminal_available(),
+            system_busy: false,
+            system_status: None,
+            system_manual_cmd: None,
+            system_dialog: None,
             bg_shapes,
             last_frame: None,
             window_width: DEFAULT_WINDOW_WIDTH,
@@ -138,7 +172,8 @@ impl RecoveryApp {
         };
         let p1 = paths.clone();
         let p2 = paths.clone();
-        let p3 = paths;
+        let p3 = paths.clone();
+        let p4 = paths;
         let task = Task::batch([
             Task::perform(
                 async move {
@@ -155,6 +190,10 @@ impl RecoveryApp {
             Task::perform(
                 async move { logs::fetch_journal(&p3).await.map_err(|e| e.to_string()) },
                 |res| Message::LogsLoaded(0, res),
+            ),
+            Task::perform(
+                async move { actions::probe_install_origin(&p4).await },
+                Message::InstallOriginLoaded,
             ),
         ]);
         (app, task)
@@ -245,13 +284,23 @@ impl RecoveryApp {
         (self.doctor_req_id, self.paths.clone())
     }
 
+    fn begin_system_action(&mut self) -> RecoveryPaths {
+        self.system_busy = true;
+        self.system_status = None;
+        self.system_manual_cmd = None;
+        self.paths.clone()
+    }
+
     pub fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
+            Message::Noop => {}
             Message::SelectTab(tab) => {
                 self.active_tab = tab;
                 self.last_frame = None;
                 self.copy_status = None;
                 self.doctor_status = None;
+                self.system_status = None;
+                self.system_manual_cmd = None;
                 if self.window_width < SIDEBAR_BREAKPOINT {
                     self.sidebar_override = Some(false);
                 }
@@ -418,6 +467,175 @@ impl RecoveryApp {
                     Err(err) => err,
                 });
             }
+            Message::RestartShell => {
+                let p = self.begin_system_action();
+                return Task::perform(
+                    async move { actions::restart_shell(&p).await.map_err(|e| e.to_string()) },
+                    Message::SystemActionDone,
+                );
+            }
+            Message::StopShell => {
+                let p = self.begin_system_action();
+                return Task::perform(
+                    async move { actions::stop_shell(&p).await.map_err(|e| e.to_string()) },
+                    Message::SystemActionDone,
+                );
+            }
+            Message::TurnPluginsOn => {
+                let p = self.begin_system_action();
+                return Task::perform(
+                    async move {
+                        actions::turn_plugins_back_on(&p)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::SystemActionDone,
+                );
+            }
+            Message::LaunchUpdate => {
+                self.system_manual_cmd = None;
+                self.system_status = Some(match actions::launch_rebuild_terminal(&self.paths) {
+                    Ok(RebuildLaunch::Launched(term)) => format!("Opened update in {term}"),
+                    Ok(RebuildLaunch::NoTerminal) => {
+                        self.system_manual_cmd = Some("caelestia update".into());
+                        "No terminal found — run manually:".into()
+                    }
+                    Err(err) => err.to_string(),
+                });
+            }
+            Message::CopyCrashReport => {
+                self.system_manual_cmd = None;
+                if !actions::clipboard_available() {
+                    self.system_status = Some("Clipboard tool not found — run manually:".into());
+                    self.system_manual_cmd = Some("caelestia crash copy".into());
+                    return Task::none();
+                }
+                self.system_busy = true;
+                self.system_status = None;
+                let p = self.paths.clone();
+                return Task::perform(
+                    async move {
+                        let report = actions::generate_crash_report(&p)
+                            .await
+                            .map_err(|e| e.to_string())?;
+                        actions::copy_to_clipboard(report)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::CrashReportCopied,
+                );
+            }
+            Message::CrashReportCopied(res) => {
+                self.system_busy = false;
+                match res {
+                    Ok(msg) => self.system_status = Some(msg),
+                    Err(err) => {
+                        self.system_status = Some(err);
+                        self.system_manual_cmd = Some("caelestia crash copy".into());
+                    }
+                }
+            }
+            Message::SystemNotice(res) => {
+                self.system_status = Some(match res {
+                    Ok(msg) => msg,
+                    Err(err) => err,
+                });
+            }
+            Message::CopySystemCommand(cmd) => {
+                self.system_dialog = None;
+                if !actions::clipboard_available() {
+                    self.system_status = Some("Clipboard tool not found — run manually:".into());
+                    self.system_manual_cmd = Some(cmd);
+                    return Task::none();
+                }
+                return Task::perform(
+                    async move {
+                        actions::copy_to_clipboard(cmd)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::SystemNotice,
+                );
+            }
+            Message::OpenIssueUrl => {
+                if let Err(err) = actions::open_issue_url() {
+                    self.system_status = Some(err.to_string());
+                }
+            }
+            Message::OpenSystemDialog(dialog) => {
+                self.terminal_available = actions::terminal_available();
+                self.system_dialog = Some(dialog);
+            }
+            Message::CloseSystemDialog => {
+                self.system_dialog = None;
+            }
+            Message::ConfirmSystemDialog(dialog) => {
+                self.system_dialog = None;
+                self.system_manual_cmd = None;
+                match dialog {
+                    SystemDialog::Kill => {
+                        let p = self.begin_system_action();
+                        return Task::perform(
+                            async move { actions::kill_shell(&p).await.map_err(|e| e.to_string()) },
+                            Message::SystemActionDone,
+                        );
+                    }
+                    SystemDialog::Reinstall => {
+                        if let Some(InstallOrigin::Script {
+                            install_path: Some(script),
+                            ..
+                        }) = &self.install_origin
+                        {
+                            self.system_status =
+                                Some(match actions::launch_script_in_terminal(script) {
+                                    Ok(RebuildLaunch::Launched(term)) => {
+                                        format!("Opened installer in {term}")
+                                    }
+                                    Ok(RebuildLaunch::NoTerminal) => {
+                                        "No terminal found to run the installer.".into()
+                                    }
+                                    Err(err) => err.to_string(),
+                                });
+                        }
+                    }
+                    SystemDialog::Uninstall => {
+                        if let Some(InstallOrigin::Script { uninstall_path, .. }) =
+                            &self.install_origin
+                        {
+                            self.system_status =
+                                Some(match actions::launch_script_in_terminal(uninstall_path) {
+                                    Ok(RebuildLaunch::Launched(term)) => {
+                                        format!("Opened uninstaller in {term}")
+                                    }
+                                    Ok(RebuildLaunch::NoTerminal) => {
+                                        "No terminal found to run the uninstaller.".into()
+                                    }
+                                    Err(err) => err.to_string(),
+                                });
+                        }
+                    }
+                }
+            }
+            Message::InstallOriginLoaded(origin) => {
+                self.install_origin = Some(origin);
+            }
+            Message::SystemActionDone(res) => {
+                self.system_busy = false;
+                self.system_status = Some(match res {
+                    Ok(msg) => msg,
+                    Err(err) => err,
+                });
+                self.ledger = ledger::read_ledger(&self.paths);
+                let p = self.paths.clone();
+                return Task::perform(
+                    async move {
+                        actions::fetch_unit_status(&p)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::UnitStatusLoaded,
+                );
+            }
             Message::WindowResized(w, h) => {
                 let crossed =
                     (self.window_width >= SIDEBAR_BREAKPOINT) != (w >= SIDEBAR_BREAKPOINT);
@@ -523,7 +741,7 @@ impl RecoveryApp {
             Tab::Home => views::home::view(self),
             Tab::Logs => views::logs::view(self),
             Tab::Doctor => views::doctor::view(self),
-            Tab::System => tab_heading(t, "System"),
+            Tab::System => views::system::view(self),
         };
 
         let base: Element<'_, Message> = if self.sidebar_open() {
@@ -544,20 +762,10 @@ impl RecoveryApp {
         ))
         .padding(10);
 
-        stack![base, toggle].into()
+        if let Some(dialog) = self.system_dialog {
+            stack![base, toggle, views::system::confirm_overlay(self, dialog)].into()
+        } else {
+            stack![base, toggle].into()
+        }
     }
-}
-
-fn tab_heading<'a>(t: &UiTheme, label: &'static str) -> Element<'a, Message> {
-    container(
-        text(label)
-            .font(t.title_font())
-            .size(t.title_size_px())
-            .color(t.on_surface_variant()),
-    )
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .align_x(Alignment::Center)
-    .align_y(Alignment::Center)
-    .into()
 }
