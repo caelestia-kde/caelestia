@@ -14,10 +14,9 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
     let t = &app.theme;
     let busy = app.system_busy;
 
-    let mut content = Column::new()
-        .spacing(20)
-        .width(Length::Fill)
-        .push(page_header(t, "System", app.system_status.as_deref(), None));
+    let header = page_header(t, "System", app.system_status.as_deref(), None);
+
+    let mut content = Column::new().spacing(20).width(Length::Fill);
 
     if let Some(cmd) = &app.system_manual_cmd {
         let cmd_bg = t.surface_container_high();
@@ -135,15 +134,19 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
         ],
     ));
 
-    scrollable(
-        container(content)
-            .width(Length::Fill)
-            .padding(Padding::from([26.0, 28.0])),
-    )
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .spacing(12.0)
-    .into()
+    let body = scrollable(content)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .spacing(12.0);
+
+    Column::new()
+        .spacing(20)
+        .padding(Padding::from([26.0, 28.0]))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .push(header)
+        .push(body)
+        .into()
 }
 
 pub fn confirm_overlay<'a>(app: &'a RecoveryApp, dialog: SystemDialog) -> Element<'a, Message> {
