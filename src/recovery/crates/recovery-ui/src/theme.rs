@@ -1,5 +1,5 @@
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 use iced::theme::Palette;
 use iced::{Color, Font, Theme};
@@ -15,8 +15,21 @@ pub const fn pt_to_px_at_dpi(pt: f32, dpi: f32) -> f32 {
     pt * (dpi / 72.0)
 }
 
-fn cache_font_family(slot: &'static OnceLock<&'static str>, name: &str) -> &'static str {
-    slot.get_or_init(|| Box::leak(name.to_owned().into_boxed_str()))
+const MAX_INTERNED_FONTS: usize = 16;
+
+fn intern_font_family(name: &str) -> Option<&'static str> {
+    static INTERNED: OnceLock<Mutex<Vec<&'static str>>> = OnceLock::new();
+    let pool = INTERNED.get_or_init(|| Mutex::new(Vec::new()));
+    let mut guard = pool.lock().ok()?;
+    if let Some(existing) = guard.iter().copied().find(|entry| *entry == name) {
+        return Some(existing);
+    }
+    if guard.len() >= MAX_INTERNED_FONTS {
+        return None;
+    }
+    let leaked: &'static str = Box::leak(name.to_owned().into_boxed_str());
+    guard.push(leaked);
+    Some(leaked)
 }
 
 #[derive(Debug, Clone)]
@@ -28,21 +41,25 @@ pub struct UiTheme {
 
 impl UiTheme {
     #[must_use]
+    pub fn from_parts(scheme: Scheme, appearance: AppearanceHints) -> Self {
+        Self {
+            scheme,
+            appearance,
+            dpi: DEFAULT_DPI,
+        }
+    }
+
+    #[must_use]
     pub fn load(
         scheme_path: &Path,
         kdeglobals_path: &Path,
         shell_json_path: &Path,
         tokens_path: &Path,
     ) -> Self {
-        Self {
-            scheme: Scheme::load_or_default(scheme_path),
-            appearance: AppearanceHints::load_system_or_default(
-                kdeglobals_path,
-                shell_json_path,
-                tokens_path,
-            ),
-            dpi: DEFAULT_DPI,
-        }
+        Self::from_parts(
+            Scheme::load_or_default(scheme_path),
+            AppearanceHints::load_system_or_default(kdeglobals_path, shell_json_path, tokens_path),
+        )
     }
 
     #[must_use]
@@ -62,29 +79,32 @@ impl UiTheme {
 
     #[must_use]
     pub fn sans_font(&self) -> Font {
-        static BODY: OnceLock<&'static str> = OnceLock::new();
-        match self.appearance.fonts.body.as_deref() {
-            Some(name) => Font::with_name(cache_font_family(&BODY, name)),
-            None => Font::DEFAULT,
-        }
+        self.appearance
+            .fonts
+            .body
+            .as_deref()
+            .and_then(intern_font_family)
+            .map_or(Font::DEFAULT, Font::with_name)
     }
 
     #[must_use]
     pub fn title_font(&self) -> Font {
-        static TITLE: OnceLock<&'static str> = OnceLock::new();
-        match self.appearance.fonts.title.as_deref() {
-            Some(name) => Font::with_name(cache_font_family(&TITLE, name)),
-            None => self.sans_font(),
-        }
+        self.appearance
+            .fonts
+            .title
+            .as_deref()
+            .and_then(intern_font_family)
+            .map_or_else(|| self.sans_font(), Font::with_name)
     }
 
     #[must_use]
     pub fn mono_font(&self) -> Font {
-        static MONO: OnceLock<&'static str> = OnceLock::new();
-        match self.appearance.fonts.mono.as_deref() {
-            Some(name) => Font::with_name(cache_font_family(&MONO, name)),
-            None => Font::MONOSPACE,
-        }
+        self.appearance
+            .fonts
+            .mono
+            .as_deref()
+            .and_then(intern_font_family)
+            .map_or(Font::MONOSPACE, Font::with_name)
     }
 
     fn base_body_pt(&self) -> f32 {
@@ -137,6 +157,19 @@ impl UiTheme {
         self.color_or_default(
             &self.scheme.colours.background,
             &M3Palette::default().background,
+        )
+    }
+
+    #[must_use]
+    pub fn surface(&self) -> Color {
+        self.color_or_default(&self.scheme.colours.surface, &M3Palette::default().surface)
+    }
+
+    #[must_use]
+    pub fn surface_container_lowest(&self) -> Color {
+        self.color_or_default(
+            &self.scheme.colours.surface_container_lowest,
+            &M3Palette::default().surface_container_lowest,
         )
     }
 
@@ -199,6 +232,14 @@ impl UiTheme {
     #[must_use]
     pub fn primary(&self) -> Color {
         self.color_or_default(&self.scheme.colours.primary, &M3Palette::default().primary)
+    }
+
+    #[must_use]
+    pub fn on_primary(&self) -> Color {
+        self.color_or_default(
+            &self.scheme.colours.on_primary,
+            &M3Palette::default().on_primary,
+        )
     }
 
     #[must_use]

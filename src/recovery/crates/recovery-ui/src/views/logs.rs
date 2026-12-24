@@ -11,7 +11,7 @@ use recovery_core::logs::{
 
 use crate::app::{Message, RecoveryApp};
 use crate::components::buttons::{ButtonVariant, filter_chip, text_button};
-use crate::components::common::{centered_message, pill_badge};
+use crate::components::common::{centered_message, pill_badge, with_tooltip};
 use crate::theme::UiTheme;
 
 pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
@@ -28,17 +28,25 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
             "Refresh",
             app.logs_loaded.then_some(Message::RefreshLogs),
         ))
-        .push(text_button(
+        .push(with_tooltip(
             t,
-            ButtonVariant::Tonal,
-            mode_label,
-            Some(Message::ToggleLogsMode),
+            text_button(
+                t,
+                ButtonVariant::Tonal,
+                mode_label,
+                Some(Message::ToggleLogsMode),
+            ),
+            "Switch between grouped and raw log views",
         ))
-        .push(text_button(
+        .push(with_tooltip(
             t,
-            ButtonVariant::Tonal,
-            "Copy log",
-            has_filtered.then_some(Message::CopyLog),
+            text_button(
+                t,
+                ButtonVariant::Tonal,
+                "Copy log",
+                has_filtered.then_some(Message::CopyLog),
+            ),
+            "Copy currently filtered log lines",
         ));
 
     if let Some(status) = &app.copy_status {
@@ -107,10 +115,7 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
 
     Column::new()
         .spacing(18)
-        .padding(Padding::from([
-            if app.sidebar_open() { 26.0 } else { 58.0 },
-            28.0,
-        ]))
+        .padding(Padding::from([26.0, 28.0]))
         .width(Length::Fill)
         .height(Length::Fill)
         .push(header)
@@ -216,7 +221,7 @@ fn group_section<'a>(t: &UiTheme, group: LogGroup<'a>, collapsed: bool) -> Eleme
     let total_lines: usize = group.items.iter().map(|i| i.count).sum();
     let accent = severity_color(t, group.severity);
     let arrow = if collapsed { "▸" } else { "▾" };
-    let header_bg = t.surface_container_low();
+    let header_bg = t.surface_container();
     let header_hover = t.surface_container_high();
     let fg = t.on_surface();
     let muted = t.on_surface_variant();
@@ -336,9 +341,8 @@ fn entry_card<'a>(t: &UiTheme, item: FriendlyLogItem<'a>) -> Element<'a, Message
         .style(move |_| container::Style {
             background: Some(bg.into()),
             border: Border {
-                color: Color { a: 0.35, ..accent },
-                width: 1.0,
-                radius: 20.0.into(),
+                radius: 18.0.into(),
+                ..Default::default()
             },
             ..Default::default()
         })
@@ -459,17 +463,15 @@ fn raw_view<'a>(
         lines = lines.push(rich_text(spans).width(Length::Fill));
     }
 
-    let bg = t.surface_container_low();
-    let border = t.outline_variant();
+    let bg = t.surface_container_lowest();
     let panel = container(lines)
         .width(Length::Fill)
         .padding(Padding::from([18.0, 22.0]))
         .style(move |_| container::Style {
             background: Some(bg.into()),
             border: Border {
-                color: border,
-                width: 1.0,
-                radius: 20.0.into(),
+                radius: 18.0.into(),
+                ..Default::default()
             },
             ..Default::default()
         });

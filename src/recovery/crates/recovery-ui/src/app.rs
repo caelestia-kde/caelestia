@@ -2,17 +2,17 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use iced::widget::{container, row, stack};
-use iced::{Color, Element, Length, Subscription, Task, Theme, window};
+use iced::{Border, Color, Element, Length, Padding, Subscription, Task, Theme, keyboard, window};
 use recovery_core::actions::{self, InstallOrigin, RebuildLaunch, ShellPage};
 use recovery_core::context::RecoveryPaths;
 use recovery_core::doctor::{self, CheckStatus, DoctorReport};
 use recovery_core::ledger::{self, LedgerSnapshot, UnitStatus};
 use recovery_core::logs::{self, LogEntry, LogGroupBy, LogSeverity, LogSummary};
+use recovery_core::theme::{self as core_theme, AppearanceHints, Scheme, ThemeStamp};
 
 use crate::components::background_shapes::ShapeField;
-use crate::components::buttons::{ButtonVariant, text_button};
 use crate::components::motion::{AnimValue, lerp_color};
-use crate::components::sidebar::{SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, sidebar};
+use crate::components::sidebar::{SIDEBAR_WIDTH, sidebar};
 use crate::theme::UiTheme;
 use crate::views;
 
@@ -38,7 +38,6 @@ pub enum SystemDialog {
 pub enum Message {
     Noop,
     SelectTab(Tab),
-    ToggleSidebar,
     ToggleLogsMode,
     RefreshLogs,
     SetLogsGroupBy(LogGroupBy),
@@ -53,6 +52,7 @@ pub enum Message {
     RunDoctorFix(String),
     ToggleDoctorDryRun,
     ToggleDoctorArea(String),
+    ToggleExpandAllAreas,
     ToggleDoctorCheck(String),
     ToggleDoctorFix(String),
     OpenDoctorFixUi(String, String),
@@ -73,6 +73,10 @@ pub enum Message {
     SystemNotice(Result<String, String>),
     CrashReportCopied(Result<String, String>),
     WindowResized(f32, f32),
+    CheckThemeReload,
+    ThemeReloaded(ThemeStamp, Box<(Scheme, AppearanceHints)>),
+    ShortcutTab(Tab),
+    ShortcutRefresh,
     Frame(Instant),
     UnitStatusLoaded(Result<UnitStatus, String>),
     DoctorLoaded(u64, bool, Result<DoctorReport, String>),
@@ -82,6 +86,7 @@ pub enum Message {
 pub struct RecoveryApp {
     paths: RecoveryPaths,
     pub theme: UiTheme,
+    theme_stamp: ThemeStamp,
     pub active_tab: Tab,
     pub unit_status: Option<UnitStatus>,
     pub unit_failed: bool,
@@ -112,7 +117,6 @@ pub struct RecoveryApp {
     pub system_status: Option<String>,
     pub system_manual_cmd: Option<String>,
     pub system_dialog: Option<SystemDialog>,
-    pub sidebar_anim: AnimValue,
     pub home_badge_scale: AnimValue,
     pub home_badge_color_t: AnimValue,
     pub home_prev_colors: (Color, Color, Color),
@@ -123,7 +127,6 @@ pub struct RecoveryApp {
     last_frame: Option<Instant>,
     window_width: f32,
     window_height: f32,
-    sidebar_override: Option<bool>,
 }
 
 impl RecoveryApp {
@@ -136,17 +139,24 @@ impl RecoveryApp {
             ^ u64::from(std::process::id());
         let bg_shapes = ShapeField::seeded(
             seed,
-            DEFAULT_WINDOW_WIDTH - SIDEBAR_WIDTH,
-            DEFAULT_WINDOW_HEIGHT,
+            (DEFAULT_WINDOW_WIDTH - SIDEBAR_WIDTH - 12.0).max(1.0),
+            (DEFAULT_WINDOW_HEIGHT - 24.0).max(1.0),
         );
         let initial_colors = (
             theme.surface_container_highest(),
             theme.outline_variant(),
             theme.on_surface_variant(),
         );
+        let theme_stamp = ThemeStamp::capture(
+            &paths.scheme_json,
+            &paths.kdeglobals,
+            &paths.shell_json,
+            &paths.tokens_json,
+        );
         let app = Self {
             paths: paths.clone(),
             theme,
+            theme_stamp,
             active_tab: Tab::Home,
             unit_status: None,
             unit_failed: false,
@@ -177,7 +187,6 @@ impl RecoveryApp {
             system_status: None,
             system_manual_cmd: None,
             system_dialog: None,
-            sidebar_anim: AnimValue::snapped(1.0),
             home_badge_scale: AnimValue::snapped(1.0),
             home_badge_color_t: AnimValue::snapped(1.0),
             home_prev_colors: initial_colors,
@@ -188,7 +197,6 @@ impl RecoveryApp {
             last_frame: None,
             window_width: DEFAULT_WINDOW_WIDTH,
             window_height: DEFAULT_WINDOW_HEIGHT,
-            sidebar_override: None,
         };
         let p1 = paths.clone();
         let p2 = paths.clone();
@@ -235,12 +243,6 @@ impl RecoveryApp {
     }
 
     #[must_use]
-    pub fn sidebar_open(&self) -> bool {
-        self.sidebar_override
-            .unwrap_or(self.window_width >= SIDEBAR_BREAKPOINT)
-    }
-
-    #[must_use]
     pub fn home_highlight(&self) -> Option<(&str, &'static str, Tab)> {
         if self.log_summary.has_library_issue {
             return Some((
@@ -277,8 +279,7 @@ impl RecoveryApp {
     }
 
     fn any_anim_active(&self) -> bool {
-        self.sidebar_anim.is_active()
-            || self.home_badge_scale.is_active()
+        self.home_badge_scale.is_active()
             || self.home_badge_color_t.is_active()
             || self.doctor_ring_ratio.is_active()
             || self.modal_scrim.is_active()
@@ -313,15 +314,6 @@ impl RecoveryApp {
         )
     }
 
-    fn trigger_sidebar_anim(&mut self) {
-        let target = if self.sidebar_open() { 1.0 } else { 0.0 };
-        let hints = self.theme.anim_hints();
-        let dur = hints.effective_duration_s(hints.durations.expressive_fast_spatial);
-        let curve = hints.curves.expressive_fast_spatial;
-        self.prepare_anim();
-        self.sidebar_anim.start(target, dur, curve);
-    }
-
     fn trigger_home_badge_anim(&mut self, prev_colors: (Color, Color, Color)) {
         let hints = self.theme.anim_hints();
         let scale_dur = hints.effective_duration_s(hints.durations.expressive_default_spatial);
@@ -336,26 +328,85 @@ impl RecoveryApp {
         self.home_badge_color_t.start(1.0, color_dur, color_curve);
     }
 
+    fn theme_reload_task(&self) -> Task<Message> {
+        let prev = self.theme_stamp;
+        let scheme = self.paths.scheme_json.clone();
+        let kdeglobals = self.paths.kdeglobals.clone();
+        let shell_json = self.paths.shell_json.clone();
+        let tokens_json = self.paths.tokens_json.clone();
+        Task::perform(
+            async move {
+                core_theme::reload_if_changed(prev, scheme, kdeglobals, shell_json, tokens_json)
+                    .await
+            },
+            |res| match res {
+                Some((stamp, scheme, appearance)) => {
+                    Message::ThemeReloaded(stamp, Box::new((scheme, appearance)))
+                }
+                None => Message::Noop,
+            },
+        )
+    }
+
+    fn refresh_logs_task(&mut self) -> Task<Message> {
+        self.logs_req_id = self.logs_req_id.wrapping_add(1);
+        let req_id = self.logs_req_id;
+        self.logs_loaded = false;
+        self.logs_error = None;
+        self.copy_status = None;
+        let p = self.paths.clone();
+        Task::perform(
+            async move { logs::fetch_journal(&p).await.map_err(|e| e.to_string()) },
+            move |res| Message::LogsLoaded(req_id, res),
+        )
+    }
+
     pub fn subscription(&self) -> Subscription<Message> {
-        let resize = window::resize_events()
-            .map(|(_, size)| Message::WindowResized(size.width, size.height));
+        let win_events = window::events().filter_map(|(_, event)| match event {
+            window::Event::Resized(size) => Some(Message::WindowResized(size.width, size.height)),
+            window::Event::Focused => Some(Message::CheckThemeReload),
+            _ => None,
+        });
+        let keys = keyboard::listen().filter_map(|event| match event {
+            keyboard::Event::KeyPressed {
+                key,
+                physical_key,
+                modifiers,
+                repeat: false,
+                ..
+            } => match key.as_ref() {
+                keyboard::Key::Named(keyboard::key::Named::Escape) => {
+                    Some(Message::CloseSystemDialog)
+                }
+                _ if modifiers.command() && !modifiers.alt() => {
+                    let ch = key.to_latin(physical_key)?.to_ascii_lowercase();
+                    match ch {
+                        'r' => Some(Message::ShortcutRefresh),
+                        '1' => Some(Message::ShortcutTab(Tab::Home)),
+                        '2' => Some(Message::ShortcutTab(Tab::Logs)),
+                        '3' => Some(Message::ShortcutTab(Tab::Doctor)),
+                        '4' => Some(Message::ShortcutTab(Tab::System)),
+                        _ => None,
+                    }
+                }
+                _ => None,
+            },
+            _ => None,
+        });
         let drifting =
             self.active_tab == Tab::Home && self.is_running() && self.theme.anim_enabled();
         if drifting || self.any_anim_active() {
             let frames = window::frames().map(Message::Frame);
-            Subscription::batch([resize, frames])
+            Subscription::batch([win_events, keys, frames])
         } else {
-            resize
+            Subscription::batch([win_events, keys])
         }
     }
 
     fn sync_bg_bounds(&mut self) {
-        let main_w = if self.sidebar_open() {
-            (self.window_width - SIDEBAR_WIDTH).max(1.0)
-        } else {
-            self.window_width
-        };
-        self.bg_shapes.set_bounds(main_w, self.window_height);
+        let main_w = (self.window_width - SIDEBAR_WIDTH - 12.0).max(1.0);
+        let main_h = (self.window_height - 24.0).max(1.0);
+        self.bg_shapes.set_bounds(main_w, main_h);
     }
 
     fn begin_doctor_request(&mut self) -> (u64, RecoveryPaths) {
@@ -364,6 +415,16 @@ impl RecoveryApp {
         self.doctor_error = None;
         self.doctor_status = None;
         (self.doctor_req_id, self.paths.clone())
+    }
+
+    fn select_tab(&mut self, tab: Tab) {
+        self.active_tab = tab;
+        self.last_frame = None;
+        self.copy_status = None;
+        self.doctor_status = None;
+        self.system_status = None;
+        self.system_manual_cmd = None;
+        self.sync_bg_bounds();
     }
 
     fn begin_system_action(&mut self) -> RecoveryPaths {
@@ -377,39 +438,19 @@ impl RecoveryApp {
         match msg {
             Message::Noop => {}
             Message::SelectTab(tab) => {
-                self.active_tab = tab;
-                self.last_frame = None;
-                self.copy_status = None;
-                self.doctor_status = None;
-                self.system_status = None;
-                self.system_manual_cmd = None;
-                if self.window_width < SIDEBAR_BREAKPOINT {
-                    self.sidebar_override = Some(false);
-                    self.trigger_sidebar_anim();
-                }
-                self.sync_bg_bounds();
+                self.select_tab(tab);
             }
-            Message::ToggleSidebar => {
-                let next = !self.sidebar_open();
-                self.sidebar_override = Some(next);
-                self.trigger_sidebar_anim();
-                self.sync_bg_bounds();
+            Message::ShortcutTab(tab) => {
+                if self.system_dialog.is_none() {
+                    self.select_tab(tab);
+                }
             }
             Message::ToggleLogsMode => {
                 self.logs_raw = !self.logs_raw;
                 self.copy_status = None;
             }
             Message::RefreshLogs => {
-                self.logs_req_id = self.logs_req_id.wrapping_add(1);
-                let req_id = self.logs_req_id;
-                self.logs_loaded = false;
-                self.logs_error = None;
-                self.copy_status = None;
-                let p = self.paths.clone();
-                return Task::perform(
-                    async move { logs::fetch_journal(&p).await.map_err(|e| e.to_string()) },
-                    move |res| Message::LogsLoaded(req_id, res),
-                );
+                return Task::batch([self.refresh_logs_task(), self.theme_reload_task()]);
             }
             Message::SetLogsGroupBy(group_by) => {
                 self.logs_group_by = group_by;
@@ -523,6 +564,22 @@ impl RecoveryApp {
             Message::ToggleDoctorArea(area) => {
                 if !self.expanded_areas.remove(&area) {
                     self.expanded_areas.insert(area);
+                }
+            }
+            Message::ToggleExpandAllAreas => {
+                if let Some(report) = &self.doctor {
+                    let area_names: Vec<String> = doctor::checks_by_category(report)
+                        .into_iter()
+                        .map(|(name, _)| name.to_owned())
+                        .collect();
+                    let all_open = area_names.iter().all(|a| self.expanded_areas.contains(a));
+                    if all_open {
+                        self.expanded_areas.clear();
+                    } else {
+                        for a in area_names {
+                            self.expanded_areas.insert(a);
+                        }
+                    }
                 }
             }
             Message::ToggleDoctorCheck(id) => {
@@ -731,15 +788,50 @@ impl RecoveryApp {
                 );
             }
             Message::WindowResized(w, h) => {
-                let crossed =
-                    (self.window_width >= SIDEBAR_BREAKPOINT) != (w >= SIDEBAR_BREAKPOINT);
                 self.window_width = w;
                 self.window_height = h;
-                if crossed {
-                    self.sidebar_override = None;
-                    self.trigger_sidebar_anim();
-                }
                 self.sync_bg_bounds();
+            }
+            Message::CheckThemeReload => {
+                return self.theme_reload_task();
+            }
+            Message::ThemeReloaded(stamp, parts) => {
+                let (scheme, appearance) = *parts;
+                self.theme_stamp = stamp;
+                self.theme = UiTheme::from_parts(scheme, appearance);
+                if !self.home_badge_color_t.is_active() {
+                    self.home_prev_colors = self.displayed_home_colors();
+                }
+            }
+            Message::ShortcutRefresh => {
+                if self.system_dialog.is_some() {
+                    return Task::none();
+                }
+                let theme_task = self.theme_reload_task();
+                let tab_task = match self.active_tab {
+                    Tab::Logs => self.refresh_logs_task(),
+                    Tab::Doctor if !self.doctor_busy => {
+                        let (req_id, p) = self.begin_doctor_request();
+                        Task::perform(
+                            async move { doctor::run_scan(&p).await.map_err(|e| e.to_string()) },
+                            move |res| Message::DoctorLoaded(req_id, false, res),
+                        )
+                    }
+                    Tab::Home | Tab::System => {
+                        self.ledger = ledger::read_ledger(&self.paths);
+                        let p = self.paths.clone();
+                        Task::perform(
+                            async move {
+                                actions::fetch_unit_status(&p)
+                                    .await
+                                    .map_err(|e| e.to_string())
+                            },
+                            Message::UnitStatusLoaded,
+                        )
+                    }
+                    Tab::Doctor => Task::none(),
+                };
+                return Task::batch([theme_task, tab_task]);
             }
             Message::Frame(now) => {
                 if let Some(prev) = self.last_frame {
@@ -750,7 +842,6 @@ impl RecoveryApp {
                     {
                         self.bg_shapes.step(dt * self.theme.anim_speed());
                     }
-                    self.sidebar_anim.tick(dt);
                     self.home_badge_scale.tick(dt);
                     self.home_badge_color_t.tick(dt);
                     self.doctor_ring_ratio.tick(dt);
@@ -871,29 +962,48 @@ impl RecoveryApp {
             Tab::System => views::system::view(self),
         };
 
-        let sidebar_w = (SIDEBAR_WIDTH * self.sidebar_anim.value()).max(0.0);
-        let base: Element<'_, Message> = if sidebar_w > 0.5 {
-            row![sidebar(t, self.active_tab, sidebar_w), main_view]
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .into()
-        } else {
-            main_view
-        };
+        let pane_bg = t.surface_container_low();
+        let shell_bg = t.surface();
+        let content_pane = container(main_view)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .clip(true)
+            .style(move |_| container::Style {
+                background: Some(pane_bg.into()),
+                border: Border {
+                    radius: 20.0.into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            });
 
-        let toggle_label = if self.sidebar_open() { "×" } else { "☰" };
-        let toggle = container(text_button(
-            t,
-            ButtonVariant::Tonal,
-            toggle_label,
-            Some(Message::ToggleSidebar),
-        ))
-        .padding(10);
+        let base = container(
+            row![
+                sidebar(t, self.active_tab),
+                container(content_pane)
+                    .width(Length::Fill)
+                    .height(Length::Fill)
+                    .padding(Padding {
+                        top: 12.0,
+                        right: 12.0,
+                        bottom: 12.0,
+                        left: 0.0,
+                    }),
+            ]
+            .width(Length::Fill)
+            .height(Length::Fill),
+        )
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .style(move |_| container::Style {
+            background: Some(shell_bg.into()),
+            ..Default::default()
+        });
 
         if let Some(dialog) = self.system_dialog {
-            stack![base, toggle, views::system::confirm_overlay(self, dialog)].into()
+            stack![base, views::system::confirm_overlay(self, dialog)].into()
         } else {
-            stack![base, toggle].into()
+            base.into()
         }
     }
 }

@@ -138,10 +138,7 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
     scrollable(
         container(content)
             .width(Length::Fill)
-            .padding(Padding::from([
-                if app.sidebar_open() { 26.0 } else { 58.0 },
-                28.0,
-            ])),
+            .padding(Padding::from([26.0, 28.0])),
     )
     .width(Length::Fill)
     .height(Length::Fill)
@@ -337,7 +334,6 @@ fn section_card<'a>(
     actions: Element<'a, Message>,
 ) -> Element<'a, Message> {
     let bg = t.surface_container();
-    let border = t.outline_variant();
     let body = Column::new()
         .spacing(14)
         .width(Length::Fill)
@@ -355,9 +351,8 @@ fn section_card<'a>(
         .style(move |_| container::Style {
             background: Some(bg.into()),
             border: Border {
-                color: Color { a: 0.45, ..border },
-                width: 1.0,
-                radius: 20.0.into(),
+                radius: 18.0.into(),
+                ..Default::default()
             },
             ..Default::default()
         })

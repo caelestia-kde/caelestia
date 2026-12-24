@@ -1,4 +1,7 @@
-use std::path::Path;
+use std::fs;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use serde::Deserialize;
 
@@ -757,9 +760,110 @@ pub fn parse_hex_rgba(raw: &str) -> Option<[f32; 4]> {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FileStamp {
+    pub modified: Option<SystemTime>,
+    pub len: u64,
+    pub ino: u64,
+}
+
+impl FileStamp {
+    #[must_use]
+    pub fn of(path: &Path) -> Self {
+        match fs::metadata(path) {
+            Ok(meta) => Self {
+                modified: meta.modified().ok(),
+                len: meta.len(),
+                ino: meta.ino(),
+            },
+            Err(_) => Self::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ThemeStamp {
+    pub scheme: FileStamp,
+    pub kdeglobals: FileStamp,
+    pub shell_json: FileStamp,
+    pub tokens_json: FileStamp,
+}
+
+impl ThemeStamp {
+    #[must_use]
+    pub fn capture(
+        scheme: &Path,
+        kdeglobals: &Path,
+        shell_json: &Path,
+        tokens_json: &Path,
+    ) -> Self {
+        Self {
+            scheme: FileStamp::of(scheme),
+            kdeglobals: FileStamp::of(kdeglobals),
+            shell_json: FileStamp::of(shell_json),
+            tokens_json: FileStamp::of(tokens_json),
+        }
+    }
+}
+
+pub async fn reload_if_changed(
+    prev: ThemeStamp,
+    scheme: PathBuf,
+    kdeglobals: PathBuf,
+    shell_json: PathBuf,
+    tokens_json: PathBuf,
+) -> Option<(ThemeStamp, Scheme, AppearanceHints)> {
+    tokio::task::spawn_blocking(move || {
+        let next = ThemeStamp::capture(&scheme, &kdeglobals, &shell_json, &tokens_json);
+        if next == prev {
+            return None;
+        }
+        let loaded_scheme = Scheme::load_or_default(&scheme);
+        let loaded_appearance =
+            AppearanceHints::load_system_or_default(&kdeglobals, &shell_json, &tokens_json);
+        Some((next, loaded_scheme, loaded_appearance))
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn theme_stamp_detects_change_and_handles_missing_files() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        struct TempDir(PathBuf);
+        impl Drop for TempDir {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = TempDir(
+            std::env::temp_dir().join(format!("caelestia-rec-stamp-{}-{id}", std::process::id())),
+        );
+        let _ = fs::create_dir_all(&dir.0);
+        let scheme = dir.0.join("scheme.json");
+        let missing = dir.0.join("missing.json");
+
+        let before = ThemeStamp::capture(&scheme, &missing, &missing, &missing);
+        assert_eq!(before.scheme, FileStamp::default());
+
+        let _ = fs::write(&scheme, r#"{"mode":"dark"}"#);
+        let after = ThemeStamp::capture(&scheme, &missing, &missing, &missing);
+        assert_ne!(before, after);
+        assert_eq!(after.kdeglobals, FileStamp::default());
+
+        let tmp = dir.0.join("scheme.tmp");
+        let _ = fs::write(&tmp, r#"{"mode":"lite"}"#);
+        let _ = fs::rename(&tmp, &scheme);
+        let renamed = ThemeStamp::capture(&scheme, &missing, &missing, &missing);
+        assert_ne!(after, renamed);
+    }
 
     #[test]
     fn parses_hex_with_and_without_hash() {
