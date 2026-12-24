@@ -1,5 +1,6 @@
 mod app;
 mod components;
+mod routes;
 mod theme;
 mod views;
 

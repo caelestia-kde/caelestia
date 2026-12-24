@@ -1,10 +1,11 @@
 use iced::border::Radius;
-use iced::widget::{Column, Space, container, text};
-use iced::{Color, Element, Length, Padding};
+use iced::widget::{Column, container, text};
+use iced::{Element, Length, Padding};
 
-use crate::app::{Message, Tab};
+use crate::app::Message;
 use crate::components::buttons::{NavItemRow, nexus_nav_item};
-use crate::components::icons::IconKind;
+use crate::components::rows::connected_divider;
+use crate::routes::{NAV_PAGES, Tab};
 use crate::theme::UiTheme;
 
 pub const NAV_OUTER_MARGIN: f32 = 16.0;
@@ -35,77 +36,31 @@ pub fn content_pane_size(window_width: f32, window_height: f32) -> (f32, f32) {
 }
 
 pub fn sidebar<'a>(theme: &UiTheme, active: Tab, window_width: f32) -> Element<'a, Message> {
-    let entries = [
-        (
-            Tab::Home,
-            IconKind::Home,
-            "Home",
-            "Shell status and quick overview",
-        ),
-        (
-            Tab::Logs,
-            IconKind::Logs,
-            "Logs",
-            "Journal entries, filters, and raw view",
-        ),
-        (
-            Tab::Doctor,
-            IconKind::Doctor,
-            "Doctor",
-            "Health checks, fixes, and diagnostics",
-        ),
-        (
-            Tab::System,
-            IconKind::System,
-            "System",
-            "Service controls, updates, and support",
-        ),
-    ];
-
     let mut group_col = Column::new().spacing(0).width(Length::Fill);
-    let divider_color = Color {
-        a: 0.5,
-        ..theme.outline_variant()
-    };
     let divider_bg = theme.surface_container_high();
-    let count = entries.len();
+    let count = NAV_PAGES.len();
 
-    for (i, (tab, icon_kind, title, subtitle)) in entries.iter().enumerate() {
-        let is_active = active == *tab;
+    for (i, spec) in NAV_PAGES.iter().enumerate() {
+        let is_active = active == spec.tab;
         if i > 0 {
             let line_bg = if is_active {
                 theme.secondary_container()
             } else {
                 divider_bg
             };
-            group_col = group_col.push(
-                container(
-                    container(Space::new().width(Length::Fill).height(Length::Fixed(1.0))).style(
-                        move |_| container::Style {
-                            background: Some(divider_color.into()),
-                            ..Default::default()
-                        },
-                    ),
-                )
-                .width(Length::Fill)
-                .padding(Padding::from([0.0, ROW_HORIZONTAL_PADDING]))
-                .style(move |_| container::Style {
-                    background: Some(line_bg.into()),
-                    ..Default::default()
-                }),
-            );
+            group_col = group_col.push(connected_divider(theme, line_bg));
         }
         group_col = group_col.push(nexus_nav_item(
             theme,
             NavItemRow {
-                kind: *icon_kind,
-                title,
-                subtitle,
+                kind: spec.icon,
+                title: spec.title,
+                subtitle: spec.subtitle,
                 active: is_active,
                 first: i == 0,
                 last: i + 1 == count,
             },
-            Message::SelectTab(*tab),
+            Message::SelectTab(spec.tab),
         ));
     }
 

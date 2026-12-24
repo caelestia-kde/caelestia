@@ -1,9 +1,9 @@
-use iced::border::Radius;
 use iced::widget::{Column, Row, button, text};
 use iced::{Alignment, Border, Color, Element, Length, Padding};
 
 use crate::components::icons::{IconKind, icon};
-use crate::components::sidebar::{CONNECTED_RADIUS, ROW_HORIZONTAL_PADDING};
+use crate::components::rows::connected_slot_radius;
+use crate::components::sidebar::ROW_HORIZONTAL_PADDING;
 use crate::theme::UiTheme;
 
 pub struct NavItemRow {
@@ -29,6 +29,26 @@ pub fn text_button<'a, M: Clone + 'a>(
     label: &'a str,
     on_press: Option<M>,
 ) -> Element<'a, M> {
+    pill_button_inner(theme, variant, None, label, on_press)
+}
+
+pub fn icon_text_button<'a, M: Clone + 'a>(
+    theme: &UiTheme,
+    variant: ButtonVariant,
+    kind: IconKind,
+    label: &'a str,
+    on_press: Option<M>,
+) -> Element<'a, M> {
+    pill_button_inner(theme, variant, Some(kind), label, on_press)
+}
+
+fn pill_button_inner<'a, M: Clone + 'a>(
+    theme: &UiTheme,
+    variant: ButtonVariant,
+    kind: Option<IconKind>,
+    label: &'a str,
+    on_press: Option<M>,
+) -> Element<'a, M> {
     let (bg, fg) = match variant {
         ButtonVariant::Primary => (Some(theme.primary()), theme.on_primary()),
         ButtonVariant::Tonal => (
@@ -38,30 +58,39 @@ pub fn text_button<'a, M: Clone + 'a>(
         ButtonVariant::Text => (None, theme.primary()),
         ButtonVariant::Danger => (Some(theme.error_container()), theme.on_error_container()),
     };
-    let mut btn = button(
-        text(label)
-            .font(theme.sans_font())
-            .size(theme.small_size_px())
-            .color(fg),
-    )
-    .padding(Padding::from([10.0, 20.0]))
-    .style(move |_, status| {
-        let hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
-        let eff_bg = if hover {
-            Some(bg.unwrap_or(Color { a: 0.12, ..fg }))
-        } else {
-            bg
-        };
-        button::Style {
-            background: eff_bg.map(Into::into),
-            text_color: fg,
-            border: Border {
-                radius: 999.0.into(),
+    let text_el = text(label)
+        .font(theme.sans_font())
+        .size(theme.small_size_px())
+        .color(fg);
+    let content: Element<'a, M> = if let Some(icon_kind) = kind {
+        Row::new()
+            .spacing(8)
+            .align_y(Alignment::Center)
+            .push(icon(icon_kind, 15.0, fg))
+            .push(text_el)
+            .into()
+    } else {
+        text_el.into()
+    };
+    let mut btn = button(content)
+        .padding(Padding::from([10.0, 18.0]))
+        .style(move |_, status| {
+            let hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
+            let eff_bg = if hover {
+                Some(bg.unwrap_or(Color { a: 0.12, ..fg }))
+            } else {
+                bg
+            };
+            button::Style {
+                background: eff_bg.map(Into::into),
+                text_color: fg,
+                border: Border {
+                    radius: 999.0.into(),
+                    ..Default::default()
+                },
                 ..Default::default()
-            },
-            ..Default::default()
-        }
-    });
+            }
+        });
     if let Some(msg) = on_press {
         btn = btn.on_press(msg);
     }
@@ -164,12 +193,7 @@ pub fn nexus_nav_item<'a, M: Clone + 'a>(
         theme.on_surface_variant()
     };
 
-    let radius = Radius {
-        top_left: if first { CONNECTED_RADIUS } else { 0.0 },
-        top_right: if first { CONNECTED_RADIUS } else { 0.0 },
-        bottom_right: if last { CONNECTED_RADIUS } else { 0.0 },
-        bottom_left: if last { CONNECTED_RADIUS } else { 0.0 },
-    };
+    let radius = connected_slot_radius(first, last);
 
     let labels = Column::new()
         .spacing(0)

@@ -1,34 +1,23 @@
+use std::borrow::Cow;
+
 use iced::widget::{Column, Row, container, mouse_area, scrollable, text};
 use iced::{Alignment, Border, Color, Element, Length, Padding};
 use recovery_core::actions::InstallOrigin;
 
 use crate::app::{Message, RecoveryApp, SystemDialog};
 use crate::components::buttons::{ButtonVariant, text_button};
-use crate::theme::UiTheme;
+use crate::components::common::page_header;
+use crate::components::icons::IconKind;
+use crate::components::rows::{ConnectedRow, connected_section};
 
 pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
     let t = &app.theme;
     let busy = app.system_busy;
 
-    let mut header = Row::new().spacing(16).align_y(Alignment::Center).push(
-        text("System")
-            .font(t.title_font())
-            .size(t.title_size_px() * 1.15)
-            .color(t.on_surface()),
-    );
-    if let Some(status) = &app.system_status {
-        header = header.push(
-            text(status.as_str())
-                .font(t.sans_font())
-                .size(t.small_size_px())
-                .color(t.on_surface_variant()),
-        );
-    }
-
     let mut content = Column::new()
         .spacing(20)
         .width(Length::Fill)
-        .push(header.wrap().vertical_spacing(8.0));
+        .push(page_header(t, "System", app.system_status.as_deref(), None));
 
     if let Some(cmd) = &app.system_manual_cmd {
         let cmd_bg = t.surface_container_high();
@@ -52,87 +41,98 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
         );
     }
 
-    let mut shell_actions = Row::new()
-        .spacing(12)
-        .align_y(Alignment::Center)
-        .push(text_button(
-            t,
-            ButtonVariant::Tonal,
-            "Restart",
-            (!busy).then_some(Message::RestartShell),
-        ))
-        .push(text_button(
-            t,
-            ButtonVariant::Tonal,
-            "Stop",
-            (!busy).then_some(Message::StopShell),
-        ))
-        .push(text_button(
-            t,
-            ButtonVariant::Danger,
-            "Kill",
-            (!busy).then_some(Message::OpenSystemDialog(SystemDialog::Kill)),
-        ));
+    let mut shell_rows = vec![
+        ConnectedRow {
+            icon: Some(IconKind::Restart),
+            icon_color: None,
+            title: Cow::Borrowed("Restart"),
+            subtitle: Some(Cow::Borrowed("Restart caelestia-shell.service")),
+            danger: false,
+            on_press: (!busy).then_some(Message::RestartShell),
+        },
+        ConnectedRow {
+            icon: Some(IconKind::Stop),
+            icon_color: None,
+            title: Cow::Borrowed("Stop"),
+            subtitle: Some(Cow::Borrowed("Stop the shell service")),
+            danger: false,
+            on_press: (!busy).then_some(Message::StopShell),
+        },
+        ConnectedRow {
+            icon: Some(IconKind::Kill),
+            icon_color: None,
+            title: Cow::Borrowed("Kill"),
+            subtitle: Some(Cow::Borrowed("Force-kill the running shell process")),
+            danger: true,
+            on_press: (!busy).then_some(Message::OpenSystemDialog(SystemDialog::Kill)),
+        },
+    ];
     if app.ledger.safe_mode {
-        shell_actions = shell_actions.push(text_button(
-            t,
-            ButtonVariant::Tonal,
-            "Turn plugins back on",
-            (!busy).then_some(Message::TurnPluginsOn),
-        ));
+        shell_rows.push(ConnectedRow {
+            icon: Some(IconKind::Extension),
+            icon_color: None,
+            title: Cow::Borrowed("Turn plugins back on"),
+            subtitle: Some(Cow::Borrowed("Disable safe mode and re-enable plugins")),
+            danger: false,
+            on_press: (!busy).then_some(Message::TurnPluginsOn),
+        });
     }
-    content = content.push(section_card(
-        t,
-        "Shell",
-        shell_actions.wrap().vertical_spacing(10.0).into(),
-    ));
+    content = content.push(connected_section(t, "Shell", None, shell_rows));
 
-    let install_actions = Row::new()
-        .spacing(12)
-        .align_y(Alignment::Center)
-        .push(text_button(
-            t,
-            ButtonVariant::Tonal,
-            "Update",
-            (!busy).then_some(Message::LaunchUpdate),
-        ))
-        .push(text_button(
-            t,
-            ButtonVariant::Tonal,
-            "Reinstall",
-            (!busy).then_some(Message::OpenSystemDialog(SystemDialog::Reinstall)),
-        ))
-        .push(text_button(
-            t,
-            ButtonVariant::Danger,
-            "Uninstall",
-            (!busy).then_some(Message::OpenSystemDialog(SystemDialog::Uninstall)),
-        ));
-    content = content.push(section_card(
+    content = content.push(connected_section(
         t,
         "Updates & Install",
-        install_actions.wrap().vertical_spacing(10.0).into(),
+        None,
+        vec![
+            ConnectedRow {
+                icon: Some(IconKind::Upgrade),
+                icon_color: None,
+                title: Cow::Borrowed("Update"),
+                subtitle: Some(Cow::Borrowed("Rebuild and update Caelestia in a terminal")),
+                danger: false,
+                on_press: (!busy).then_some(Message::LaunchUpdate),
+            },
+            ConnectedRow {
+                icon: Some(IconKind::Install),
+                icon_color: None,
+                title: Cow::Borrowed("Reinstall"),
+                subtitle: Some(Cow::Borrowed("Run the installer again")),
+                danger: false,
+                on_press: (!busy).then_some(Message::OpenSystemDialog(SystemDialog::Reinstall)),
+            },
+            ConnectedRow {
+                icon: Some(IconKind::Delete),
+                icon_color: None,
+                title: Cow::Borrowed("Uninstall"),
+                subtitle: Some(Cow::Borrowed("Remove Caelestia from this system")),
+                danger: true,
+                on_press: (!busy).then_some(Message::OpenSystemDialog(SystemDialog::Uninstall)),
+            },
+        ],
     ));
 
-    let support_actions = Row::new()
-        .spacing(12)
-        .align_y(Alignment::Center)
-        .push(text_button(
-            t,
-            ButtonVariant::Tonal,
-            "Copy crash report",
-            (!busy).then_some(Message::CopyCrashReport),
-        ))
-        .push(text_button(
-            t,
-            ButtonVariant::Tonal,
-            "Open an issue",
-            Some(Message::OpenIssueUrl),
-        ));
-    content = content.push(section_card(
+    content = content.push(connected_section(
         t,
         "Support",
-        support_actions.wrap().vertical_spacing(10.0).into(),
+        None,
+        vec![
+            ConnectedRow {
+                icon: Some(IconKind::Copy),
+                icon_color: None,
+                title: Cow::Borrowed("Copy crash report"),
+                subtitle: Some(Cow::Borrowed("Generate and copy a diagnostic report")),
+                danger: false,
+                on_press: (!busy).then_some(Message::CopyCrashReport),
+            },
+            ConnectedRow {
+                icon: Some(IconKind::Bug),
+                icon_color: None,
+                title: Cow::Borrowed("Open an issue"),
+                subtitle: Some(Cow::Borrowed("Report a bug on GitHub")),
+                danger: false,
+                on_press: Some(Message::OpenIssueUrl),
+            },
+        ],
     ));
 
     scrollable(
@@ -142,6 +142,7 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
     )
     .width(Length::Fill)
     .height(Length::Fill)
+    .spacing(12.0)
     .into()
 }
 
@@ -326,35 +327,4 @@ fn dialog_content(
             ),
         },
     }
-}
-
-fn section_card<'a>(
-    t: &UiTheme,
-    heading: &'static str,
-    actions: Element<'a, Message>,
-) -> Element<'a, Message> {
-    let bg = t.surface_container();
-    let body = Column::new()
-        .spacing(14)
-        .width(Length::Fill)
-        .push(
-            text(heading)
-                .font(t.title_font())
-                .size(t.body_size_px())
-                .color(t.on_surface()),
-        )
-        .push(actions);
-
-    container(body)
-        .width(Length::Fill)
-        .padding(Padding::from([20.0, 22.0]))
-        .style(move |_| container::Style {
-            background: Some(bg.into()),
-            border: Border {
-                radius: 18.0.into(),
-                ..Default::default()
-            },
-            ..Default::default()
-        })
-        .into()
 }

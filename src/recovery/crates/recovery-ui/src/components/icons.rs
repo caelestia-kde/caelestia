@@ -21,6 +21,19 @@ pub enum IconKind {
     ChevronRight,
     ChevronDown,
     Pin,
+    Restart,
+    Stop,
+    Kill,
+    Extension,
+    Upgrade,
+    Install,
+    Delete,
+    Copy,
+    Bug,
+    Search,
+    Code,
+    Notes,
+    Back,
 }
 
 impl IconKind {
@@ -37,6 +50,19 @@ impl IconKind {
             Self::ChevronRight => "chevron_right",
             Self::ChevronDown => "keyboard_arrow_down",
             Self::Pin => "keep",
+            Self::Restart => "restart_alt",
+            Self::Stop => "stop_circle",
+            Self::Kill => "dangerous",
+            Self::Extension => "extension",
+            Self::Upgrade => "upgrade",
+            Self::Install => "install_desktop",
+            Self::Delete => "delete",
+            Self::Copy => "content_copy",
+            Self::Bug => "bug_report",
+            Self::Search => "search",
+            Self::Code => "code",
+            Self::Notes => "notes",
+            Self::Back => "arrow_back",
         }
     }
 }
@@ -226,6 +252,10 @@ impl<M> canvas::Program<M> for IconProgram {
                 frame.stroke(&head, stroke);
                 frame.stroke(&body, stroke);
                 frame.stroke(&needle, stroke);
+            }
+            _ => {
+                let ring = Path::circle(pt(0.50, 0.50), s * 0.34);
+                frame.stroke(&ring, stroke);
             }
         }
 

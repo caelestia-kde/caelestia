@@ -1,9 +1,41 @@
 use std::time::Duration;
 
-use iced::widget::{container, text, tooltip};
+use iced::widget::{Row, container, text, tooltip};
 use iced::{Alignment, Border, Color, Element, Length, Padding};
 
 use crate::theme::UiTheme;
+
+pub fn page_header<'a, M: 'a>(
+    t: &UiTheme,
+    title: &'a str,
+    status: Option<&'a str>,
+    trailing: Option<Element<'a, M>>,
+) -> Element<'a, M> {
+    let mut left = Row::new().spacing(14).align_y(Alignment::Center).push(
+        text(title)
+            .font(t.title_font())
+            .size(t.title_size_px() * 1.15)
+            .color(t.on_surface()),
+    );
+    if let Some(msg) = status {
+        left = left.push(
+            text(msg)
+                .font(t.sans_font())
+                .size(t.small_size_px())
+                .color(t.on_surface_variant()),
+        );
+    }
+
+    let mut row = Row::new()
+        .spacing(16)
+        .align_y(Alignment::Center)
+        .width(Length::Fill)
+        .push(left.width(Length::Fill));
+    if let Some(right) = trailing {
+        row = row.push(right);
+    }
+    row.into()
+}
 
 pub fn with_tooltip<'a, M: 'a>(
     t: &UiTheme,

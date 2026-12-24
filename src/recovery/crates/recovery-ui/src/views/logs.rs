@@ -11,30 +11,46 @@ use recovery_core::logs::{
 };
 
 use crate::app::{Message, RecoveryApp};
-use crate::components::buttons::{ButtonVariant, text_button};
-use crate::components::common::{centered_message, pill_badge, with_tooltip};
+use crate::components::buttons::{ButtonVariant, icon_text_button};
+use crate::components::common::{centered_message, page_header, pill_badge, with_tooltip};
 use crate::components::icons::{IconKind, icon};
+use crate::components::rows::{connected_divider, connected_slot_radius};
 use crate::theme::UiTheme;
+
+struct GroupStyleState {
+    collapsed: bool,
+    pinned: bool,
+    hovered: bool,
+    first: bool,
+    last: bool,
+}
 
 pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
     let t = &app.theme;
     let mode_label = if app.logs_raw { "Friendly" } else { "Raw" };
+    let mode_icon = if app.logs_raw {
+        IconKind::Notes
+    } else {
+        IconKind::Code
+    };
 
     let has_filtered = !filter_raw_entries(&app.logs, [true; 4], &app.logs_query).is_empty();
-    let mut actions = Row::new()
-        .spacing(12)
+    let actions = Row::new()
+        .spacing(10)
         .align_y(Alignment::Center)
-        .push(text_button(
+        .push(icon_text_button(
             t,
             ButtonVariant::Tonal,
+            IconKind::Restart,
             "Refresh",
             app.logs_loaded.then_some(Message::RefreshLogs),
         ))
         .push(with_tooltip(
             t,
-            text_button(
+            icon_text_button(
                 t,
                 ButtonVariant::Tonal,
+                mode_icon,
                 mode_label,
                 Some(Message::ToggleLogsMode),
             ),
@@ -42,36 +58,22 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
         ))
         .push(with_tooltip(
             t,
-            text_button(
+            icon_text_button(
                 t,
                 ButtonVariant::Tonal,
+                IconKind::Copy,
                 "Copy log",
                 has_filtered.then_some(Message::CopyLog),
             ),
             "Copy currently filtered log lines",
         ));
 
-    if let Some(status) = &app.copy_status {
-        actions = actions.push(
-            text(status.as_str())
-                .font(t.sans_font())
-                .size(t.small_size_px())
-                .color(t.on_surface_variant()),
-        );
-    }
-
-    let header = Row::new()
-        .spacing(16)
-        .align_y(Alignment::Center)
-        .push(
-            text("Logs")
-                .font(t.title_font())
-                .size(t.title_size_px() * 1.15)
-                .color(t.on_surface()),
-        )
-        .push(actions.wrap().vertical_spacing(10.0))
-        .wrap()
-        .vertical_spacing(12.0);
+    let header = page_header(
+        t,
+        "Logs",
+        app.copy_status.as_deref(),
+        Some(actions.wrap().vertical_spacing(10.0).into()),
+    );
 
     let search = styled_search(t, &app.logs_query);
     let mut controls = Row::new()
@@ -107,36 +109,46 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
 
 fn styled_search<'a>(t: &UiTheme, query: &'a str) -> Element<'a, Message> {
     let bg = t.surface_container_low();
-    let bg_focus = t.surface_container();
     let border = t.outline_variant();
     let border_focus = t.primary();
     let fg = t.on_surface();
     let muted = t.on_surface_variant();
-    text_input("Search logs...", query)
+    let input = text_input("Search logs...", query)
         .on_input(Message::SetLogsQuery)
         .font(t.sans_font())
         .size(t.body_size_px())
-        .padding(Padding::from([12.0, 20.0]))
+        .padding(Padding::from([10.0, 4.0]))
         .width(Length::Fill)
-        .style(move |_, status| {
-            let active = matches!(status, text_input::Status::Focused { .. });
-            text_input::Style {
-                background: (if active { bg_focus } else { bg }).into(),
-                border: Border {
-                    color: if active { border_focus } else { border },
-                    width: if active { 1.5 } else { 1.0 },
-                    radius: 999.0.into(),
-                },
-                icon: muted,
-                placeholder: muted,
-                value: fg,
-                selection: Color {
-                    a: 0.30,
-                    ..border_focus
-                },
-            }
-        })
-        .into()
+        .style(move |_, _| text_input::Style {
+            background: Color::TRANSPARENT.into(),
+            border: Border::default(),
+            icon: muted,
+            placeholder: muted,
+            value: fg,
+            selection: Color {
+                a: 0.30,
+                ..border_focus
+            },
+        });
+    container(
+        Row::new()
+            .spacing(10)
+            .align_y(Alignment::Center)
+            .push(icon(IconKind::Search, 18.0, muted))
+            .push(input),
+    )
+    .width(Length::Fill)
+    .padding(Padding::from([0.0, 16.0]))
+    .style(move |_| container::Style {
+        background: Some(bg.into()),
+        border: Border {
+            color: border,
+            width: 1.0,
+            radius: 999.0.into(),
+        },
+        ..Default::default()
+    })
+    .into()
 }
 
 fn styled_group_picker<'a>(t: &UiTheme, current: LogGroupBy) -> Element<'a, Message> {
@@ -181,8 +193,12 @@ fn friendly_view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
         return centered_message(t, "No matching logs", t.on_surface_variant());
     }
 
-    let mut list = Column::new().spacing(14).width(Length::Fill);
-    for group in groups {
+    let count = groups.len();
+    let mut list = Column::new().spacing(0).width(Length::Fill);
+    for (i, group) in groups.into_iter().enumerate() {
+        if i > 0 {
+            list = list.push(connected_divider(t, t.surface_container()));
+        }
         let pinned = app.pinned_log_groups.contains(&group.key);
         let collapsed = if pinned {
             false
@@ -190,7 +206,14 @@ fn friendly_view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
             app.is_group_collapsed(&group.key, group.default_collapsed)
         };
         let hovered = app.hovered_log_group.as_deref() == Some(group.key.as_str());
-        list = list.push(group_section(t, group, collapsed, pinned, hovered));
+        let state = GroupStyleState {
+            collapsed,
+            pinned,
+            hovered,
+            first: i == 0,
+            last: i + 1 == count,
+        };
+        list = list.push(group_section(t, group, state));
     }
     scrollable(list)
         .width(Length::Fill)
@@ -202,10 +225,15 @@ fn friendly_view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
 fn group_section<'a>(
     t: &UiTheme,
     group: LogGroup<'a>,
-    collapsed: bool,
-    pinned: bool,
-    hovered: bool,
+    state: GroupStyleState,
 ) -> Element<'a, Message> {
+    let GroupStyleState {
+        collapsed,
+        pinned,
+        hovered,
+        first,
+        last,
+    } = state;
     let total_lines: usize = group.items.iter().map(|i| i.count).sum();
     let accent = severity_color(t, group.severity);
     let arrow_icon = if pinned {
@@ -231,6 +259,8 @@ fn group_section<'a>(
     let enter_key = group.key.clone();
     let exit_key = group.key.clone();
     let pin_hover_bg = Color { a: 0.14, ..accent };
+    let card_radius = connected_slot_radius(first, last);
+    let header_radius = connected_slot_radius(first, last && collapsed);
 
     let pin_btn = button(icon(arrow_icon, 16.0, accent))
         .padding(Padding::from([4.0, 4.0]))
@@ -269,7 +299,7 @@ fn group_section<'a>(
                 background: None,
                 text_color: fg,
                 border: Border {
-                    radius: 18.0.into(),
+                    radius: header_radius,
                     ..Default::default()
                 },
                 ..Default::default()
@@ -303,7 +333,7 @@ fn group_section<'a>(
         .style(move |_| container::Style {
             background: Some(card_bg.into()),
             border: Border {
-                radius: 18.0.into(),
+                radius: card_radius,
                 ..Default::default()
             },
             ..Default::default()

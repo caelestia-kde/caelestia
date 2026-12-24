@@ -13,19 +13,12 @@ use recovery_core::theme::{self as core_theme, AppearanceHints, Scheme, ThemeSta
 use crate::components::background_shapes::ShapeField;
 use crate::components::motion::{AnimValue, lerp_color};
 use crate::components::sidebar::{PANE_MARGIN, content_pane_size, sidebar};
+use crate::routes::{Route, Tab};
 use crate::theme::UiTheme;
 use crate::views;
 
 pub const DEFAULT_WINDOW_WIDTH: f32 = 1040.0;
 pub const DEFAULT_WINDOW_HEIGHT: f32 = 700.0;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tab {
-    Home,
-    Logs,
-    Doctor,
-    System,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SystemDialog {
@@ -38,6 +31,9 @@ pub enum SystemDialog {
 pub enum Message {
     Noop,
     SelectTab(Tab),
+    OpenRoute(Route),
+    NavigateBack,
+    Escape,
     ToggleLogsMode,
     RefreshLogs,
     SetLogsGroupBy(LogGroupBy),
@@ -49,12 +45,9 @@ pub enum Message {
     CopyLog,
     CopyLogDone(Result<String, String>),
     RunDoctor,
-    RunDoctorCategory(String),
     RunDoctorAutoFix,
     RunDoctorFix(String),
     ToggleDoctorDryRun,
-    ToggleDoctorArea(String),
-    ToggleExpandAllAreas,
     ToggleDoctorCheck(String),
     ToggleDoctorFix(String),
     OpenDoctorFixUi(String, String),
@@ -81,7 +74,7 @@ pub enum Message {
     ShortcutRefresh,
     Frame(Instant),
     UnitStatusLoaded(Result<UnitStatus, String>),
-    DoctorLoaded(u64, bool, Result<DoctorReport, String>),
+    DoctorLoaded(u64, Result<DoctorReport, String>),
     LogsLoaded(u64, Result<Vec<LogEntry>, String>),
 }
 
@@ -89,7 +82,7 @@ pub struct RecoveryApp {
     paths: RecoveryPaths,
     pub theme: UiTheme,
     theme_stamp: ThemeStamp,
-    pub active_tab: Tab,
+    pub route: Route,
     pub unit_status: Option<UnitStatus>,
     pub unit_failed: bool,
     pub doctor: Option<DoctorReport>,
@@ -98,7 +91,6 @@ pub struct RecoveryApp {
     pub doctor_error: Option<String>,
     pub doctor_status: Option<String>,
     doctor_req_id: u64,
-    pub expanded_areas: HashSet<String>,
     pub expanded_checks: HashSet<String>,
     pub expanded_fixes: HashSet<String>,
     pub logs: Vec<LogEntry>,
@@ -157,7 +149,7 @@ impl RecoveryApp {
             paths: paths.clone(),
             theme,
             theme_stamp,
-            active_tab: Tab::Home,
+            route: Route::Home,
             unit_status: None,
             unit_failed: false,
             doctor: None,
@@ -166,7 +158,6 @@ impl RecoveryApp {
             doctor_error: None,
             doctor_status: None,
             doctor_req_id: 0,
-            expanded_areas: HashSet::new(),
             expanded_checks: HashSet::new(),
             expanded_fixes: HashSet::new(),
             logs: Vec::new(),
@@ -214,7 +205,7 @@ impl RecoveryApp {
             ),
             Task::perform(
                 async move { doctor::run_scan(&p2).await.map_err(|e| e.to_string()) },
-                |res| Message::DoctorLoaded(0, false, res),
+                |res| Message::DoctorLoaded(0, res),
             ),
             Task::perform(
                 async move { logs::fetch_journal(&p3).await.map_err(|e| e.to_string()) },
@@ -377,9 +368,7 @@ impl RecoveryApp {
                 repeat: false,
                 ..
             } => match key.as_ref() {
-                keyboard::Key::Named(keyboard::key::Named::Escape) => {
-                    Some(Message::CloseSystemDialog)
-                }
+                keyboard::Key::Named(keyboard::key::Named::Escape) => Some(Message::Escape),
                 _ if modifiers.command() && !modifiers.alt() => {
                     let ch = key.to_latin(physical_key)?.to_ascii_lowercase();
                     match ch {
@@ -396,7 +385,7 @@ impl RecoveryApp {
             _ => None,
         });
         let drifting =
-            self.active_tab == Tab::Home && self.is_running() && self.theme.anim_enabled();
+            self.route.top_level() == Tab::Home && self.is_running() && self.theme.anim_enabled();
         if drifting || self.any_anim_active() {
             let frames = window::frames().map(Message::Frame);
             Subscription::batch([win_events, keys, frames])
@@ -418,8 +407,8 @@ impl RecoveryApp {
         (self.doctor_req_id, self.paths.clone())
     }
 
-    fn select_tab(&mut self, tab: Tab) {
-        self.active_tab = tab;
+    fn set_route(&mut self, route: Route) {
+        self.route = route;
         self.last_frame = None;
         self.copy_status = None;
         self.doctor_status = None;
@@ -480,11 +469,26 @@ impl RecoveryApp {
         match msg {
             Message::Noop => {}
             Message::SelectTab(tab) => {
-                self.select_tab(tab);
+                self.set_route(Route::from(tab));
+            }
+            Message::OpenRoute(route) => {
+                self.set_route(route);
+            }
+            Message::NavigateBack => {
+                if let Some(parent) = self.route.parent() {
+                    self.set_route(parent);
+                }
+            }
+            Message::Escape => {
+                if self.system_dialog.is_some() {
+                    self.system_dialog = None;
+                } else if let Some(parent) = self.route.parent() {
+                    self.set_route(parent);
+                }
             }
             Message::ShortcutTab(tab) => {
                 if self.system_dialog.is_none() {
-                    self.select_tab(tab);
+                    self.set_route(Route::from(tab));
                 }
             }
             Message::ToggleLogsMode => {
@@ -549,18 +553,7 @@ impl RecoveryApp {
                 let (req_id, p) = self.begin_doctor_request();
                 return Task::perform(
                     async move { doctor::run_scan(&p).await.map_err(|e| e.to_string()) },
-                    move |res| Message::DoctorLoaded(req_id, false, res),
-                );
-            }
-            Message::RunDoctorCategory(cat) => {
-                let (req_id, p) = self.begin_doctor_request();
-                return Task::perform(
-                    async move {
-                        doctor::run_category_scan(&p, &cat)
-                            .await
-                            .map_err(|e| e.to_string())
-                    },
-                    move |res| Message::DoctorLoaded(req_id, true, res),
+                    move |res| Message::DoctorLoaded(req_id, res),
                 );
             }
             Message::RunDoctorAutoFix => {
@@ -572,7 +565,7 @@ impl RecoveryApp {
                             .await
                             .map_err(|e| e.to_string())
                     },
-                    move |res| Message::DoctorLoaded(req_id, false, res),
+                    move |res| Message::DoctorLoaded(req_id, res),
                 );
             }
             Message::RunDoctorFix(id) => {
@@ -584,7 +577,7 @@ impl RecoveryApp {
                             .await
                             .map_err(|e| e.to_string())
                     },
-                    move |res| Message::DoctorLoaded(req_id, false, res),
+                    move |res| Message::DoctorLoaded(req_id, res),
                 );
             }
             Message::ToggleDoctorDryRun => {
@@ -593,8 +586,7 @@ impl RecoveryApp {
             }
             Message::OpenDoctorFixUi(kind, target) => match kind.as_str() {
                 "open_log" => {
-                    self.active_tab = Tab::Logs;
-                    self.doctor_status = None;
+                    self.set_route(Route::Logs);
                 }
                 "open_folder" | "open_config" => {
                     let res =
@@ -621,27 +613,6 @@ impl RecoveryApp {
                 }
                 _ => {}
             },
-            Message::ToggleDoctorArea(area) => {
-                if !self.expanded_areas.remove(&area) {
-                    self.expanded_areas.insert(area);
-                }
-            }
-            Message::ToggleExpandAllAreas => {
-                if let Some(report) = &self.doctor {
-                    let area_names: Vec<String> = doctor::checks_by_category(report)
-                        .into_iter()
-                        .map(|(name, _)| name.to_owned())
-                        .collect();
-                    let all_open = area_names.iter().all(|a| self.expanded_areas.contains(a));
-                    if all_open {
-                        self.expanded_areas.clear();
-                    } else {
-                        for a in area_names {
-                            self.expanded_areas.insert(a);
-                        }
-                    }
-                }
-            }
             Message::ToggleDoctorCheck(id) => {
                 if !self.expanded_checks.remove(&id) {
                     self.expanded_checks.insert(id);
@@ -868,13 +839,13 @@ impl RecoveryApp {
                     return Task::none();
                 }
                 let theme_task = self.theme_reload_task();
-                let tab_task = match self.active_tab {
+                let tab_task = match self.route.top_level() {
                     Tab::Logs => self.refresh_logs_task(),
                     Tab::Doctor if !self.doctor_busy => {
                         let (req_id, p) = self.begin_doctor_request();
                         Task::perform(
                             async move { doctor::run_scan(&p).await.map_err(|e| e.to_string()) },
-                            move |res| Message::DoctorLoaded(req_id, false, res),
+                            move |res| Message::DoctorLoaded(req_id, res),
                         )
                     }
                     Tab::Home | Tab::System => {
@@ -896,7 +867,7 @@ impl RecoveryApp {
             Message::Frame(now) => {
                 if let Some(prev) = self.last_frame {
                     let dt = now.duration_since(prev).as_secs_f32().clamp(0.0, 0.1);
-                    if self.active_tab == Tab::Home
+                    if self.route.top_level() == Tab::Home
                         && self.is_running()
                         && self.theme.anim_enabled()
                     {
@@ -930,7 +901,7 @@ impl RecoveryApp {
                     self.trigger_home_badge_anim(prev_colors);
                 }
             }
-            Message::DoctorLoaded(req_id, partial, Ok(report)) => {
+            Message::DoctorLoaded(req_id, Ok(report)) => {
                 if req_id != self.doctor_req_id {
                     return Task::none();
                 }
@@ -964,14 +935,8 @@ impl RecoveryApp {
                     self.doctor_status = Some(msg);
                 } else if let Some(note) = report.notes.first() {
                     self.doctor_status = Some(note.clone());
-                } else if partial {
-                    self.doctor_status = Some("Re-checked".into());
                 }
-                if partial && let Some(existing) = &mut self.doctor {
-                    doctor::merge_partial_report(existing, report);
-                } else {
-                    self.doctor = Some(report);
-                }
+                self.doctor = Some(report);
                 if let Some(loaded) = &self.doctor {
                     let target = loaded.summary.health_ratio();
                     let hints = self.theme.anim_hints();
@@ -982,7 +947,7 @@ impl RecoveryApp {
                     self.doctor_ring_ratio.start(target, dur, curve);
                 }
             }
-            Message::DoctorLoaded(req_id, _, Err(err)) => {
+            Message::DoctorLoaded(req_id, Err(err)) => {
                 if req_id != self.doctor_req_id {
                     return Task::none();
                 }
@@ -1015,12 +980,7 @@ impl RecoveryApp {
 
     pub fn view(&self) -> Element<'_, Message> {
         let t = &self.theme;
-        let main_view: Element<'_, Message> = match self.active_tab {
-            Tab::Home => views::home::view(self),
-            Tab::Logs => views::logs::view(self),
-            Tab::Doctor => views::doctor::view(self),
-            Tab::System => views::system::view(self),
-        };
+        let main_view: Element<'_, Message> = self.route.view(self);
 
         let pane_bg = t.surface();
         let shell_bg = t.surface_container_low();
@@ -1039,7 +999,7 @@ impl RecoveryApp {
 
         let base = container(
             row![
-                sidebar(t, self.active_tab, self.window_width),
+                sidebar(t, self.route.top_level(), self.window_width),
                 container(content_pane)
                     .width(Length::Fill)
                     .height(Length::Fill)

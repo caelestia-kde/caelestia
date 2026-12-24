@@ -1,34 +1,48 @@
-use iced::widget::{Column, Row, Space, button, container, scrollable, text};
+use std::borrow::Cow;
+
+use iced::widget::{Column, Row, button, container, scrollable, text};
 use iced::{Alignment, Border, Color, Element, Length, Padding};
 use recovery_core::doctor::{
-    CATEGORY_ORDER, CheckRecord, CheckStatus, DoctorReport, FixKind, FixSpec, attention_checks,
-    checks_by_category, has_safe_fixes,
+    CheckRecord, CheckStatus, DoctorReport, FixKind, FixSpec, attention_checks, checks_by_category,
+    has_safe_fixes,
 };
 
 use crate::app::{Message, RecoveryApp};
-use crate::components::buttons::{ButtonVariant, filter_chip, text_button};
-use crate::components::common::{centered_message, pill_badge, with_tooltip};
+use crate::components::buttons::{ButtonVariant, filter_chip, icon_text_button, text_button};
+use crate::components::common::{centered_message, page_header, pill_badge, with_tooltip};
 use crate::components::icons::{IconKind, icon};
 use crate::components::ring::health_ring;
+use crate::components::rows::{
+    ConnectedRow, connected_divider, connected_row_with_trailing, connected_section,
+    connected_slot_radius,
+};
+use crate::components::sidebar::{CONNECTED_RADIUS, ROW_HORIZONTAL_PADDING};
+use crate::routes::Route;
 use crate::theme::UiTheme;
+
+fn recheck_button<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
+    let t = &app.theme;
+    icon_text_button(
+        t,
+        ButtonVariant::Tonal,
+        IconKind::Restart,
+        if app.doctor_busy {
+            "Checking..."
+        } else {
+            "Re-check"
+        },
+        (!app.doctor_busy).then_some(Message::RunDoctor),
+    )
+}
 
 pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
     let t = &app.theme;
-
-    let mut header = Row::new().spacing(14).align_y(Alignment::Center).push(
-        text("Doctor")
-            .font(t.title_font())
-            .size(t.title_size_px() * 1.15)
-            .color(t.on_surface()),
+    let header = page_header(
+        t,
+        "Doctor",
+        app.doctor_status.as_deref(),
+        Some(recheck_button(app)),
     );
-    if let Some(status) = &app.doctor_status {
-        header = header.push(
-            text(status.as_str())
-                .font(t.sans_font())
-                .size(t.small_size_px())
-                .color(t.on_surface_variant()),
-        );
-    }
 
     let body: Element<'a, Message> = if let Some(err) = &app.doctor_error {
         centered_message(t, err.as_str(), t.error())
@@ -43,7 +57,76 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
         .padding(Padding::from([26.0, 28.0]))
         .width(Length::Fill)
         .height(Length::Fill)
-        .push(header.wrap().vertical_spacing(8.0))
+        .push(header)
+        .push(body)
+        .into()
+}
+
+pub fn area_view<'a>(app: &'a RecoveryApp, area: &'a str) -> Element<'a, Message> {
+    let t = &app.theme;
+    let hover_bg = t.surface_container_high();
+    let back_btn = button(icon(IconKind::Back, 18.0, t.on_surface()))
+        .padding(Padding::from([8.0, 8.0]))
+        .on_press(Message::NavigateBack)
+        .style(move |_, status| {
+            let hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
+            button::Style {
+                background: hover.then_some(hover_bg.into()),
+                border: Border {
+                    radius: 999.0.into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }
+        });
+
+    let header = Row::new()
+        .spacing(10)
+        .align_y(Alignment::Center)
+        .width(Length::Fill)
+        .push(back_btn)
+        .push(page_header(
+            t,
+            area,
+            app.doctor_status.as_deref(),
+            Some(recheck_button(app)),
+        ));
+
+    let body: Element<'a, Message> = if let Some(err) = &app.doctor_error {
+        centered_message(t, err.as_str(), t.error())
+    } else if let Some(report) = &app.doctor {
+        let checks = checks_by_category(report)
+            .into_iter()
+            .find(|(name, _)| *name == area)
+            .map(|(_, list)| list)
+            .unwrap_or_default();
+        if checks.is_empty() {
+            centered_message(t, "No checks in this area", t.on_surface_variant())
+        } else {
+            let count = checks.len();
+            let mut list = Column::new().spacing(0).width(Length::Fill);
+            for (i, check) in checks.into_iter().enumerate() {
+                if i > 0 {
+                    list = list.push(connected_divider(t, t.surface_container()));
+                }
+                list = list.push(check_card(app, check, i == 0, i + 1 == count));
+            }
+            scrollable(list)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .spacing(12.0)
+                .into()
+        }
+    } else {
+        centered_message(t, "Running checks...", t.on_surface_variant())
+    };
+
+    Column::new()
+        .spacing(20)
+        .padding(Padding::from([26.0, 28.0]))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .push(header)
         .push(body)
         .into()
 }
@@ -207,63 +290,62 @@ fn report_view<'a>(app: &'a RecoveryApp, report: &'a DoctorReport) -> Element<'a
             .style(move |_| container::Style {
                 background: Some(ok_bg.into()),
                 border: Border {
-                    radius: 18.0.into(),
+                    radius: CONNECTED_RADIUS.into(),
                     ..Default::default()
                 },
                 ..Default::default()
             }),
         );
     } else {
-        for check in attention {
-            att_section = att_section.push(check_card(app, check));
+        let count = attention.len();
+        let mut att_group = Column::new().spacing(0).width(Length::Fill);
+        for (i, check) in attention.into_iter().enumerate() {
+            if i > 0 {
+                att_group = att_group.push(connected_divider(t, t.surface_container()));
+            }
+            att_group = att_group.push(check_card(app, check, i == 0, i + 1 == count));
         }
+        att_section = att_section.push(att_group);
     }
     content = content.push(att_section);
 
     let areas = checks_by_category(report);
     if !areas.is_empty() {
-        let all_open = areas
-            .iter()
-            .all(|(name, _)| app.expanded_areas.contains(*name));
-        let areas_header = Row::new()
-            .spacing(12)
-            .align_y(Alignment::Center)
-            .push(
-                Column::new()
-                    .spacing(2)
-                    .push(
-                        text("Checks by area")
-                            .font(t.title_font())
-                            .size(t.body_size_px())
-                            .color(t.on_surface()),
-                    )
-                    .push(
-                        text(format!("{} checks in total", report.checks.len()))
-                            .font(t.sans_font())
-                            .size(t.small_size_px())
-                            .color(t.on_surface_variant()),
-                    ),
-            )
-            .push(Space::new().width(Length::Fill))
-            .push(text_button(
-                t,
-                ButtonVariant::Text,
-                if all_open {
-                    "Collapse all"
+        let rows: Vec<ConnectedRow<'a, Message>> = areas
+            .into_iter()
+            .map(|(area, checks)| {
+                let issue_count = checks.iter().filter(|c| c.status.is_issue()).count();
+                let (status_icon, accent) = if checks.iter().any(|c| c.status == CheckStatus::Error)
+                {
+                    (IconKind::ErrorCircle, t.error())
+                } else if issue_count > 0 {
+                    (IconKind::WarnCircle, t.tertiary())
                 } else {
-                    "Expand all"
-                },
-                Some(Message::ToggleExpandAllAreas),
-            ));
-
-        let mut by_area = Column::new()
-            .spacing(10)
-            .width(Length::Fill)
-            .push(areas_header);
-        for (area, checks) in areas {
-            by_area = by_area.push(area_section(app, area, &checks));
-        }
-        content = content.push(by_area);
+                    (IconKind::CheckCircle, t.success())
+                };
+                let sub = if issue_count == 1 {
+                    format!("1 issue · {} checks", checks.len())
+                } else if issue_count > 1 {
+                    format!("{issue_count} issues · {} checks", checks.len())
+                } else {
+                    format!("{} checks", checks.len())
+                };
+                ConnectedRow {
+                    icon: Some(status_icon),
+                    icon_color: Some(accent),
+                    title: Cow::Borrowed(area),
+                    subtitle: Some(Cow::Owned(sub)),
+                    danger: false,
+                    on_press: Some(Message::OpenRoute(Route::DoctorArea(area.to_owned()))),
+                }
+            })
+            .collect();
+        content = content.push(connected_section(
+            t,
+            "Checks by area",
+            Some(format!("{} checks in total", report.checks.len())),
+            rows,
+        ));
     }
 
     scrollable(content)
@@ -273,163 +355,32 @@ fn report_view<'a>(app: &'a RecoveryApp, report: &'a DoctorReport) -> Element<'a
         .into()
 }
 
-fn area_section<'a>(
+fn check_card<'a>(
     app: &'a RecoveryApp,
-    area: &'a str,
-    checks: &[&'a CheckRecord],
+    check: &'a CheckRecord,
+    first: bool,
+    last: bool,
 ) -> Element<'a, Message> {
-    let t = &app.theme;
-    let expanded = app.expanded_areas.contains(area);
-    let issue_count = checks.iter().filter(|c| c.status.is_issue()).count();
-    let (status_icon, accent) = if checks.iter().any(|c| c.status == CheckStatus::Error) {
-        (IconKind::ErrorCircle, t.error())
-    } else if issue_count > 0 {
-        (IconKind::WarnCircle, t.tertiary())
-    } else {
-        (IconKind::CheckCircle, t.success())
-    };
-    let chevron = if expanded {
-        IconKind::ChevronDown
-    } else {
-        IconKind::ChevronRight
-    };
-    let header_bg = t.surface_container();
-    let header_hover = t.surface_container_high();
-    let fg = t.on_surface();
-    let sub = if issue_count == 1 {
-        format!("1 issue · {} checks", checks.len())
-    } else if issue_count > 1 {
-        format!("{issue_count} issues · {} checks", checks.len())
-    } else {
-        format!("{} checks", checks.len())
-    };
-
-    let header_row = Row::new()
-        .spacing(14)
-        .align_y(Alignment::Center)
-        .push(icon(status_icon, 20.0, accent))
-        .push(
-            Column::new()
-                .spacing(2)
-                .width(Length::Fill)
-                .push(
-                    text(area)
-                        .font(t.title_font())
-                        .size(t.body_size_px() * 0.98)
-                        .color(fg),
-                )
-                .push(
-                    text(sub)
-                        .font(t.sans_font())
-                        .size(t.small_size_px())
-                        .color(t.on_surface_variant()),
-                ),
-        )
-        .push(icon(chevron, 14.0, t.on_surface_variant()));
-
-    let mut header = Row::new().spacing(12).align_y(Alignment::Center).push(
-        container(
-            button(header_row)
-                .width(Length::Fill)
-                .padding(Padding::from([16.0, 20.0]))
-                .on_press(Message::ToggleDoctorArea(area.to_owned()))
-                .style(move |_, status| {
-                    let hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
-                    button::Style {
-                        background: Some((if hover { header_hover } else { header_bg }).into()),
-                        text_color: fg,
-                        border: Border {
-                            radius: 18.0.into(),
-                            ..Default::default()
-                        },
-                        ..Default::default()
-                    }
-                }),
-        )
-        .width(Length::Fill),
-    );
-    if CATEGORY_ORDER.contains(&area) && expanded {
-        header = header.push(text_button(
-            t,
-            ButtonVariant::Tonal,
-            "Re-check",
-            (!app.doctor_busy).then(|| Message::RunDoctorCategory(area.to_owned())),
-        ));
-    }
-
-    let mut section = Column::new().spacing(8).width(Length::Fill).push(header);
-    if expanded {
-        for check in checks {
-            section = section.push(check_card(app, check));
-        }
-    }
-    section.into()
-}
-
-fn check_card<'a>(app: &'a RecoveryApp, check: &'a CheckRecord) -> Element<'a, Message> {
     let t = &app.theme;
     let expanded = app.expanded_checks.contains(&check.id);
     let accent = status_color(t, check.status);
     let status_icon = status_icon_kind(check.status);
     let bg = t.surface_container();
-    let hover_bg = t.surface_container_high();
     let title_text = if check.title.is_empty() {
         check.id.as_str()
     } else {
         check.title.as_str()
     };
-
-    let fg = t.on_surface();
     let chevron = if expanded {
         IconKind::ChevronDown
     } else {
         IconKind::ChevronRight
     };
-    let top = Row::new()
-        .spacing(12)
-        .align_y(Alignment::Center)
-        .push(icon(status_icon, 18.0, accent))
-        .push(
-            text(title_text)
-                .font(t.sans_font())
-                .size(t.body_size_px() * 0.96)
-                .color(fg),
-        )
-        .wrap()
-        .vertical_spacing(6.0);
-
-    let title_btn = button(
-        Row::new()
-            .spacing(12)
-            .align_y(Alignment::Center)
-            .push(container(top).width(Length::Fill))
-            .push(icon(chevron, 14.0, t.on_surface_variant())),
-    )
-    .width(Length::Fill)
-    .padding(Padding::from([4.0, 6.0]))
-    .on_press(Message::ToggleDoctorCheck(check.id.clone()))
-    .style(move |_, status| {
-        let hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
-        button::Style {
-            background: hover.then_some(hover_bg.into()),
-            text_color: fg,
-            border: Border {
-                radius: 12.0.into(),
-                ..Default::default()
-            },
-            ..Default::default()
-        }
-    });
-
-    let mut row = Row::new()
-        .spacing(12)
-        .align_y(Alignment::Center)
-        .push(container(title_btn).width(Length::Fill));
 
     let visible = visible_fix(check);
-    if !expanded && let Some(fix) = visible {
+    let badge = if !expanded && let Some(fix) = visible {
         let (kind_label, kind_color) = fix_kind_style(t, fix.kind);
-        row = row.push(pill_badge(
+        Some(pill_badge(
             t,
             kind_label.to_owned(),
             Color {
@@ -437,17 +388,36 @@ fn check_card<'a>(app: &'a RecoveryApp, check: &'a CheckRecord) -> Element<'a, M
                 ..kind_color
             },
             kind_color,
-        ));
-    }
+        ))
+    } else {
+        None
+    };
+
+    let header_row = connected_row_with_trailing(
+        t,
+        ConnectedRow {
+            icon: Some(status_icon),
+            icon_color: Some(accent),
+            title: Cow::Borrowed(title_text),
+            subtitle: None,
+            danger: false,
+            on_press: Some(Message::ToggleDoctorCheck(check.id.clone())),
+        },
+        first,
+        last && !expanded,
+        chevron,
+        badge,
+    );
 
     let mut body = Column::new()
-        .spacing(12)
+        .spacing(0)
         .width(Length::Fill)
-        .push(row.wrap().vertical_spacing(8.0));
+        .push(header_row);
 
     if expanded {
+        let mut details = Column::new().spacing(12).width(Length::Fill);
         if !check.detail.is_empty() {
-            body = body.push(
+            details = details.push(
                 text(check.detail.as_str())
                     .font(t.sans_font())
                     .size(t.small_size_px())
@@ -455,7 +425,7 @@ fn check_card<'a>(app: &'a RecoveryApp, check: &'a CheckRecord) -> Element<'a, M
             );
         }
         if !check.blocked_by.is_empty() {
-            body = body.push(
+            details = details.push(
                 text(format!("Blocked by: {}", check.blocked_by.join(", ")))
                     .font(t.sans_font())
                     .size(t.small_size_px())
@@ -473,7 +443,7 @@ fn check_card<'a>(app: &'a RecoveryApp, check: &'a CheckRecord) -> Element<'a, M
                 );
             }
             let ev_bg = t.surface_container_low();
-            body = body.push(
+            details = details.push(
                 container(ev_col)
                     .width(Length::Fill)
                     .padding(Padding::from([10.0, 14.0]))
@@ -488,7 +458,7 @@ fn check_card<'a>(app: &'a RecoveryApp, check: &'a CheckRecord) -> Element<'a, M
             );
         }
         if !check.docs.is_empty() {
-            body = body.push(
+            details = details.push(
                 text(format!("Docs: {}", check.docs))
                     .font(t.sans_font())
                     .size(t.small_size_px())
@@ -496,17 +466,23 @@ fn check_card<'a>(app: &'a RecoveryApp, check: &'a CheckRecord) -> Element<'a, M
             );
         }
         if let Some(fix) = visible {
-            body = body.push(fix_card(app, check, fix));
+            details = details.push(fix_card(app, check, fix));
         }
+        body = body.push(container(details).width(Length::Fill).padding(Padding {
+            top: 4.0,
+            right: ROW_HORIZONTAL_PADDING,
+            bottom: 16.0,
+            left: ROW_HORIZONTAL_PADDING,
+        }));
     }
 
+    let card_radius = connected_slot_radius(first, last);
     container(body)
         .width(Length::Fill)
-        .padding(Padding::from([14.0, 18.0]))
         .style(move |_| container::Style {
             background: Some(bg.into()),
             border: Border {
-                radius: 18.0.into(),
+                radius: card_radius,
                 ..Default::default()
             },
             ..Default::default()
