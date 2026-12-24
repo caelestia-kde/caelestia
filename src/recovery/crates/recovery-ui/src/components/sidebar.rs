@@ -8,7 +8,7 @@ use crate::theme::UiTheme;
 pub const SIDEBAR_WIDTH: f32 = 180.0;
 pub const SIDEBAR_BREAKPOINT: f32 = 620.0;
 
-pub fn sidebar<'a>(theme: &UiTheme, active: Tab) -> Element<'a, Message> {
+pub fn sidebar<'a>(theme: &UiTheme, active: Tab, width: f32) -> Element<'a, Message> {
     let items = Column::new()
         .spacing(6)
         .padding([52, 12])
@@ -39,9 +39,13 @@ pub fn sidebar<'a>(theme: &UiTheme, active: Tab) -> Element<'a, Message> {
 
     let bg = theme.surface_container_low();
     let border = theme.outline_variant();
-    container(items)
+    let inner = container(items)
         .width(Length::Fixed(SIDEBAR_WIDTH))
+        .height(Length::Fill);
+    container(inner)
+        .width(Length::Fixed(width.max(0.0)))
         .height(Length::Fill)
+        .clip(true)
         .style(move |_| container::Style {
             background: Some(bg.into()),
             border: Border {

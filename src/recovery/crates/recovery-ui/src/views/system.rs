@@ -216,15 +216,24 @@ pub fn confirm_overlay<'a>(app: &'a RecoveryApp, dialog: SystemDialog) -> Elemen
     )
     .on_press(Message::Noop);
 
+    let scrim_t = app.modal_scrim.value().clamp(0.0, 1.0);
+    let slide_t = app.modal_progress.value();
+    let scrim_alpha = 0.55 * scrim_t;
+    let top_pad = (24.0 + (1.0 - slide_t) * 20.0).max(0.0);
     let scrim_bg = Color {
-        a: 0.55,
+        a: scrim_alpha,
         ..t.scrim()
     };
     mouse_area(
         container(card)
             .width(Length::Fill)
             .height(Length::Fill)
-            .padding(24)
+            .padding(Padding {
+                top: top_pad,
+                right: 24.0,
+                bottom: 24.0,
+                left: 24.0,
+            })
             .align_x(Alignment::Center)
             .align_y(Alignment::Center)
             .style(move |_| container::Style {

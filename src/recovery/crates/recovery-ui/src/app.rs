@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use iced::widget::{container, row, stack};
-use iced::{Element, Length, Subscription, Task, Theme, window};
+use iced::{Color, Element, Length, Subscription, Task, Theme, window};
 use recovery_core::actions::{self, InstallOrigin, RebuildLaunch, ShellPage};
 use recovery_core::context::RecoveryPaths;
 use recovery_core::doctor::{self, CheckStatus, DoctorReport};
@@ -11,6 +11,7 @@ use recovery_core::logs::{self, LogEntry, LogGroupBy, LogSeverity, LogSummary};
 
 use crate::components::background_shapes::ShapeField;
 use crate::components::buttons::{ButtonVariant, text_button};
+use crate::components::motion::{AnimValue, lerp_color};
 use crate::components::sidebar::{SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, sidebar};
 use crate::theme::UiTheme;
 use crate::views;
@@ -111,6 +112,13 @@ pub struct RecoveryApp {
     pub system_status: Option<String>,
     pub system_manual_cmd: Option<String>,
     pub system_dialog: Option<SystemDialog>,
+    pub sidebar_anim: AnimValue,
+    pub home_badge_scale: AnimValue,
+    pub home_badge_color_t: AnimValue,
+    pub home_prev_colors: (Color, Color, Color),
+    pub doctor_ring_ratio: AnimValue,
+    pub modal_scrim: AnimValue,
+    pub modal_progress: AnimValue,
     pub bg_shapes: ShapeField,
     last_frame: Option<Instant>,
     window_width: f32,
@@ -130,6 +138,11 @@ impl RecoveryApp {
             seed,
             DEFAULT_WINDOW_WIDTH - SIDEBAR_WIDTH,
             DEFAULT_WINDOW_HEIGHT,
+        );
+        let initial_colors = (
+            theme.surface_container_highest(),
+            theme.outline_variant(),
+            theme.on_surface_variant(),
         );
         let app = Self {
             paths: paths.clone(),
@@ -164,6 +177,13 @@ impl RecoveryApp {
             system_status: None,
             system_manual_cmd: None,
             system_dialog: None,
+            sidebar_anim: AnimValue::snapped(1.0),
+            home_badge_scale: AnimValue::snapped(1.0),
+            home_badge_color_t: AnimValue::snapped(1.0),
+            home_prev_colors: initial_colors,
+            doctor_ring_ratio: AnimValue::snapped(0.0),
+            modal_scrim: AnimValue::snapped(0.0),
+            modal_progress: AnimValue::snapped(0.0),
             bg_shapes,
             last_frame: None,
             window_width: DEFAULT_WINDOW_WIDTH,
@@ -256,10 +276,72 @@ impl RecoveryApp {
         self.theme.to_iced_theme()
     }
 
+    fn any_anim_active(&self) -> bool {
+        self.sidebar_anim.is_active()
+            || self.home_badge_scale.is_active()
+            || self.home_badge_color_t.is_active()
+            || self.doctor_ring_ratio.is_active()
+            || self.modal_scrim.is_active()
+            || self.modal_progress.is_active()
+    }
+
+    fn prepare_anim(&mut self) {
+        if !self.any_anim_active() {
+            self.last_frame = None;
+        }
+    }
+
+    fn displayed_home_colors(&self) -> (Color, Color, Color) {
+        let t = &self.theme;
+        let (target_fill, target_ring, target_fg) = match (&self.unit_status, self.unit_failed) {
+            (Some(s), _) if s.is_running() => {
+                (t.success_container(), t.success(), t.on_success_container())
+            }
+            (Some(_), _) => (t.error_container(), t.error(), t.on_error_container()),
+            _ => (
+                t.surface_container_highest(),
+                t.outline_variant(),
+                t.on_surface_variant(),
+            ),
+        };
+        let k = self.home_badge_color_t.value();
+        let (pf, pr, pfg) = self.home_prev_colors;
+        (
+            lerp_color(pf, target_fill, k),
+            lerp_color(pr, target_ring, k),
+            lerp_color(pfg, target_fg, k),
+        )
+    }
+
+    fn trigger_sidebar_anim(&mut self) {
+        let target = if self.sidebar_open() { 1.0 } else { 0.0 };
+        let hints = self.theme.anim_hints();
+        let dur = hints.effective_duration_s(hints.durations.expressive_fast_spatial);
+        let curve = hints.curves.expressive_fast_spatial;
+        self.prepare_anim();
+        self.sidebar_anim.start(target, dur, curve);
+    }
+
+    fn trigger_home_badge_anim(&mut self, prev_colors: (Color, Color, Color)) {
+        let hints = self.theme.anim_hints();
+        let scale_dur = hints.effective_duration_s(hints.durations.expressive_default_spatial);
+        let scale_curve = hints.curves.expressive_default_spatial;
+        let color_dur = hints.effective_duration_s(hints.durations.expressive_slow_effects);
+        let color_curve = hints.curves.expressive_slow_effects;
+        self.prepare_anim();
+        self.home_prev_colors = prev_colors;
+        self.home_badge_scale = AnimValue::snapped(0.84);
+        self.home_badge_scale.start(1.0, scale_dur, scale_curve);
+        self.home_badge_color_t = AnimValue::snapped(0.0);
+        self.home_badge_color_t.start(1.0, color_dur, color_curve);
+    }
+
     pub fn subscription(&self) -> Subscription<Message> {
         let resize = window::resize_events()
             .map(|(_, size)| Message::WindowResized(size.width, size.height));
-        if self.active_tab == Tab::Home && self.is_running() && self.theme.anim_enabled() {
+        let drifting =
+            self.active_tab == Tab::Home && self.is_running() && self.theme.anim_enabled();
+        if drifting || self.any_anim_active() {
             let frames = window::frames().map(Message::Frame);
             Subscription::batch([resize, frames])
         } else {
@@ -303,12 +385,14 @@ impl RecoveryApp {
                 self.system_manual_cmd = None;
                 if self.window_width < SIDEBAR_BREAKPOINT {
                     self.sidebar_override = Some(false);
+                    self.trigger_sidebar_anim();
                 }
                 self.sync_bg_bounds();
             }
             Message::ToggleSidebar => {
                 let next = !self.sidebar_open();
                 self.sidebar_override = Some(next);
+                self.trigger_sidebar_anim();
                 self.sync_bg_bounds();
             }
             Message::ToggleLogsMode => {
@@ -564,6 +648,16 @@ impl RecoveryApp {
             }
             Message::OpenSystemDialog(dialog) => {
                 self.terminal_available = actions::terminal_available();
+                let hints = self.theme.anim_hints();
+                let scrim_dur = hints.effective_duration_s(hints.durations.expressive_fast_effects);
+                let scrim_curve = hints.curves.expressive_fast_effects;
+                let slide_dur = hints.effective_duration_s(hints.durations.expressive_fast_spatial);
+                let slide_curve = hints.curves.expressive_fast_spatial;
+                self.prepare_anim();
+                self.modal_scrim = AnimValue::snapped(0.0);
+                self.modal_scrim.start(1.0, scrim_dur, scrim_curve);
+                self.modal_progress = AnimValue::snapped(0.0);
+                self.modal_progress.start(1.0, slide_dur, slide_curve);
                 self.system_dialog = Some(dialog);
             }
             Message::CloseSystemDialog => {
@@ -643,23 +737,47 @@ impl RecoveryApp {
                 self.window_height = h;
                 if crossed {
                     self.sidebar_override = None;
+                    self.trigger_sidebar_anim();
                 }
                 self.sync_bg_bounds();
             }
             Message::Frame(now) => {
                 if let Some(prev) = self.last_frame {
                     let dt = now.duration_since(prev).as_secs_f32().clamp(0.0, 0.1);
-                    self.bg_shapes.step(dt * self.theme.anim_speed());
+                    if self.active_tab == Tab::Home
+                        && self.is_running()
+                        && self.theme.anim_enabled()
+                    {
+                        self.bg_shapes.step(dt * self.theme.anim_speed());
+                    }
+                    self.sidebar_anim.tick(dt);
+                    self.home_badge_scale.tick(dt);
+                    self.home_badge_color_t.tick(dt);
+                    self.doctor_ring_ratio.tick(dt);
+                    self.modal_scrim.tick(dt);
+                    self.modal_progress.tick(dt);
                 }
                 self.last_frame = Some(now);
             }
             Message::UnitStatusLoaded(Ok(status)) => {
+                let prev_colors = self.displayed_home_colors();
+                let was_running = self.is_running();
+                let first_load = self.unit_status.is_none() && !self.unit_failed;
+                let now_running = status.is_running();
                 self.unit_status = Some(status);
                 self.unit_failed = false;
+                if first_load || was_running != now_running {
+                    self.trigger_home_badge_anim(prev_colors);
+                }
             }
             Message::UnitStatusLoaded(Err(_)) => {
+                let prev_colors = self.displayed_home_colors();
+                let first_load = self.unit_status.is_none() && !self.unit_failed;
                 self.unit_status = None;
                 self.unit_failed = true;
+                if first_load {
+                    self.trigger_home_badge_anim(prev_colors);
+                }
             }
             Message::DoctorLoaded(req_id, partial, Ok(report)) => {
                 if req_id != self.doctor_req_id {
@@ -703,6 +821,15 @@ impl RecoveryApp {
                 } else {
                     self.doctor = Some(report);
                 }
+                if let Some(loaded) = &self.doctor {
+                    let target = loaded.summary.health_ratio();
+                    let hints = self.theme.anim_hints();
+                    let dur =
+                        hints.effective_duration_s(hints.durations.expressive_default_effects);
+                    let curve = hints.curves.expressive_default_effects;
+                    self.prepare_anim();
+                    self.doctor_ring_ratio.start(target, dur, curve);
+                }
             }
             Message::DoctorLoaded(req_id, _, Err(err)) => {
                 if req_id != self.doctor_req_id {
@@ -744,8 +871,9 @@ impl RecoveryApp {
             Tab::System => views::system::view(self),
         };
 
-        let base: Element<'_, Message> = if self.sidebar_open() {
-            row![sidebar(t, self.active_tab), main_view]
+        let sidebar_w = (SIDEBAR_WIDTH * self.sidebar_anim.value()).max(0.0);
+        let base: Element<'_, Message> = if sidebar_w > 0.5 {
+            row![sidebar(t, self.active_tab, sidebar_w), main_view]
                 .width(Length::Fill)
                 .height(Length::Fill)
                 .into()

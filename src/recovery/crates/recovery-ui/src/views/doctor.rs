@@ -91,7 +91,7 @@ pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
 
 fn report_view<'a>(app: &'a RecoveryApp, report: &'a DoctorReport) -> Element<'a, Message> {
     let t = &app.theme;
-    let ratio = report.summary.health_ratio();
+    let ratio = app.doctor_ring_ratio.value().clamp(0.0, 1.0);
     let pct = (ratio * 100.0).round() as u32;
     let issues = report.summary.issues();
     let ring_accent = if report.summary.error > 0 {

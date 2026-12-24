@@ -56,6 +56,11 @@ impl UiTheme {
     }
 
     #[must_use]
+    pub fn anim_hints(&self) -> &recovery_core::theme::AnimHints {
+        &self.appearance.anim
+    }
+
+    #[must_use]
     pub fn sans_font(&self) -> Font {
         static BODY: OnceLock<&'static str> = OnceLock::new();
         match self.appearance.fonts.body.as_deref() {

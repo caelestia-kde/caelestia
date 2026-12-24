@@ -209,10 +209,131 @@ pub struct FontHints {
     pub follow_system_scale: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BezierCurve(pub [f32; 4]);
+
+impl BezierCurve {
+    pub const fn new(cx1: f32, cy1: f32, cx2: f32, cy2: f32) -> Self {
+        Self([cx1, cy1, cx2, cy2])
+    }
+
+    #[must_use]
+    pub fn from_qt_array(raw: &[f32]) -> Option<Self> {
+        let [cx1, cy1, cx2, cy2, ..] = raw else {
+            return None;
+        };
+        if !cx1.is_finite() || !cy1.is_finite() || !cx2.is_finite() || !cy2.is_finite() {
+            return None;
+        }
+        Some(Self([
+            cx1.clamp(0.0, 1.0),
+            cy1.clamp(-0.5, 2.0),
+            cx2.clamp(0.0, 1.0),
+            cy2.clamp(-0.5, 2.0),
+        ]))
+    }
+
+    #[must_use]
+    pub fn sample(&self, t: f32) -> f32 {
+        if !t.is_finite() || t <= 0.0 {
+            return 0.0;
+        }
+        if t >= 1.0 {
+            return 1.0;
+        }
+        let [cx1, cy1, cx2, cy2] = self.0;
+        let bezier = |u: f32, p1: f32, p2: f32| {
+            let inv = 1.0 - u;
+            3.0 * inv * inv * u * p1 + 3.0 * inv * u * u * p2 + u * u * u
+        };
+        let bezier_dx = |u: f32, p1: f32, p2: f32| {
+            let inv = 1.0 - u;
+            3.0 * inv * inv * p1 + 6.0 * inv * u * (p2 - p1) + 3.0 * u * u * (1.0 - p2)
+        };
+
+        let mut u = t;
+        for _ in 0..8 {
+            let err = bezier(u, cx1, cx2) - t;
+            if err.abs() < 1e-5 {
+                return bezier(u, cy1, cy2).clamp(-0.5, 2.0);
+            }
+            let dx = bezier_dx(u, cx1, cx2);
+            if dx.abs() < 1e-5 {
+                break;
+            }
+            u = (u - err / dx).clamp(0.0, 1.0);
+        }
+
+        let (mut lo, mut hi) = (0.0_f32, 1.0_f32);
+        u = t;
+        for _ in 0..12 {
+            let x = bezier(u, cx1, cx2);
+            if (x - t).abs() < 1e-5 {
+                break;
+            }
+            if x < t {
+                lo = u;
+            } else {
+                hi = u;
+            }
+            u = 0.5 * (lo + hi);
+        }
+        bezier(u, cy1, cy2).clamp(-0.5, 2.0)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MotionCurves {
+    pub expressive_default_spatial: BezierCurve,
+    pub expressive_fast_spatial: BezierCurve,
+    pub expressive_slow_spatial: BezierCurve,
+    pub expressive_default_effects: BezierCurve,
+    pub expressive_fast_effects: BezierCurve,
+    pub expressive_slow_effects: BezierCurve,
+}
+
+impl Default for MotionCurves {
+    fn default() -> Self {
+        Self {
+            expressive_default_spatial: BezierCurve::new(0.05, 0.90, 0.10, 1.05),
+            expressive_fast_spatial: BezierCurve::new(0.10, 0.95, 0.15, 1.08),
+            expressive_slow_spatial: BezierCurve::new(0.05, 0.85, 0.10, 1.02),
+            expressive_default_effects: BezierCurve::new(0.16, 1.00, 0.30, 1.00),
+            expressive_fast_effects: BezierCurve::new(0.20, 0.90, 0.30, 1.00),
+            expressive_slow_effects: BezierCurve::new(0.15, 1.00, 0.25, 1.00),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MotionDurations {
+    pub expressive_default_spatial: u32,
+    pub expressive_fast_spatial: u32,
+    pub expressive_slow_spatial: u32,
+    pub expressive_default_effects: u32,
+    pub expressive_fast_effects: u32,
+    pub expressive_slow_effects: u32,
+}
+
+impl Default for MotionDurations {
+    fn default() -> Self {
+        Self {
+            expressive_default_spatial: 520,
+            expressive_fast_spatial: 360,
+            expressive_slow_spatial: 680,
+            expressive_default_effects: 220,
+            expressive_fast_effects: 160,
+            expressive_slow_effects: 320,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct AnimHints {
     pub enabled: bool,
     pub scale: f32,
+    pub curves: MotionCurves,
+    pub durations: MotionDurations,
 }
 
 impl Default for AnimHints {
@@ -220,7 +341,19 @@ impl Default for AnimHints {
         Self {
             enabled: true,
             scale: 1.0,
+            curves: MotionCurves::default(),
+            durations: MotionDurations::default(),
         }
+    }
+}
+
+impl AnimHints {
+    #[must_use]
+    pub fn effective_duration_s(&self, base_ms: u32) -> f32 {
+        if !self.enabled || base_ms == 0 {
+            return 0.0;
+        }
+        (base_ms as f32 / 1000.0) * self.scale.clamp(0.1, 3.0)
     }
 }
 
@@ -296,20 +429,92 @@ struct RawFontFamily {
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct RawTokens {
-    font: RawFontSection,
+    #[serde(deserialize_with = "deserialize_opt")]
+    font: Option<RawFontSection>,
+    #[serde(deserialize_with = "deserialize_opt")]
+    appearance: Option<RawTokensAppearance>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RawTokensAppearance {
+    #[serde(deserialize_with = "deserialize_opt")]
+    curves: Option<RawTokenCurves>,
+    #[serde(rename = "animDurations", deserialize_with = "deserialize_opt")]
+    anim_durations: Option<RawTokenDurations>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RawTokenCurves {
+    #[serde(
+        rename = "expressiveDefaultSpatial",
+        deserialize_with = "deserialize_opt"
+    )]
+    expressive_default_spatial: Option<Vec<f32>>,
+    #[serde(rename = "expressiveFastSpatial", deserialize_with = "deserialize_opt")]
+    expressive_fast_spatial: Option<Vec<f32>>,
+    #[serde(rename = "expressiveSlowSpatial", deserialize_with = "deserialize_opt")]
+    expressive_slow_spatial: Option<Vec<f32>>,
+    #[serde(
+        rename = "expressiveDefaultEffects",
+        deserialize_with = "deserialize_opt"
+    )]
+    expressive_default_effects: Option<Vec<f32>>,
+    #[serde(rename = "expressiveFastEffects", deserialize_with = "deserialize_opt")]
+    expressive_fast_effects: Option<Vec<f32>>,
+    #[serde(rename = "expressiveSlowEffects", deserialize_with = "deserialize_opt")]
+    expressive_slow_effects: Option<Vec<f32>>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RawTokenDurations {
+    #[serde(
+        rename = "expressiveDefaultSpatial",
+        deserialize_with = "deserialize_opt"
+    )]
+    expressive_default_spatial: Option<f32>,
+    #[serde(rename = "expressiveFastSpatial", deserialize_with = "deserialize_opt")]
+    expressive_fast_spatial: Option<f32>,
+    #[serde(rename = "expressiveSlowSpatial", deserialize_with = "deserialize_opt")]
+    expressive_slow_spatial: Option<f32>,
+    #[serde(
+        rename = "expressiveDefaultEffects",
+        deserialize_with = "deserialize_opt"
+    )]
+    expressive_default_effects: Option<f32>,
+    #[serde(rename = "expressiveFastEffects", deserialize_with = "deserialize_opt")]
+    expressive_fast_effects: Option<f32>,
+    #[serde(rename = "expressiveSlowEffects", deserialize_with = "deserialize_opt")]
+    expressive_slow_effects: Option<f32>,
 }
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct RawFontSection {
-    family: RawFontFamilies,
+    #[serde(deserialize_with = "deserialize_opt")]
+    family: Option<RawFontFamilies>,
 }
 
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct RawFontFamilies {
+    #[serde(deserialize_with = "deserialize_opt")]
     sans: Option<String>,
+    #[serde(deserialize_with = "deserialize_opt")]
     mono: Option<String>,
+}
+
+fn clamp_duration_ms(raw: Option<f32>, fallback: u32) -> u32 {
+    raw.filter(|v| v.is_finite() && *v >= 0.0)
+        .map_or(fallback, |v| v.clamp(0.0, 2000.0).round() as u32)
+}
+
+fn apply_curve(slot: &mut BezierCurve, raw: Option<Vec<f32>>) {
+    if let Some(curve) = raw.as_deref().and_then(BezierCurve::from_qt_array) {
+        *slot = curve;
+    }
 }
 
 impl FontHints {
@@ -326,8 +531,17 @@ impl FontHints {
         let Ok(parsed) = serde_json::from_str::<RawTokens>(&raw) else {
             return hints;
         };
-        hints.body = parsed.font.family.sans.and_then(|s| sanitize_font_name(&s));
-        hints.mono = parsed.font.family.mono.and_then(|s| sanitize_font_name(&s));
+        hints.body = parsed
+            .font
+            .as_ref()
+            .and_then(|f| f.family.as_ref())
+            .and_then(|fam| fam.sans.as_deref())
+            .and_then(sanitize_font_name);
+        hints.mono = parsed
+            .font
+            .and_then(|f| f.family)
+            .and_then(|fam| fam.mono)
+            .and_then(|s| sanitize_font_name(&s));
         hints
     }
 
@@ -380,12 +594,71 @@ impl AppearanceHints {
             }
         }
 
-        let tokens = FontHints::load_or_default(tokens_path);
-        if tokens.body.is_some() {
-            fonts.body = tokens.body;
-        }
-        if tokens.mono.is_some() {
-            fonts.mono = tokens.mono;
+        if let Ok(raw) = read_bounded(tokens_path, MAX_STATE_BYTES)
+            && let Ok(parsed) = serde_json::from_str::<RawTokens>(&raw)
+        {
+            if let Some(fam) = parsed.font.and_then(|f| f.family) {
+                if let Some(body) = fam.sans.and_then(|s| sanitize_font_name(&s)) {
+                    fonts.body = Some(body);
+                }
+                if let Some(mono) = fam.mono.and_then(|s| sanitize_font_name(&s)) {
+                    fonts.mono = Some(mono);
+                }
+            }
+            if let Some(app_tok) = parsed.appearance {
+                if let Some(c) = app_tok.curves {
+                    apply_curve(
+                        &mut anim.curves.expressive_default_spatial,
+                        c.expressive_default_spatial,
+                    );
+                    apply_curve(
+                        &mut anim.curves.expressive_fast_spatial,
+                        c.expressive_fast_spatial,
+                    );
+                    apply_curve(
+                        &mut anim.curves.expressive_slow_spatial,
+                        c.expressive_slow_spatial,
+                    );
+                    apply_curve(
+                        &mut anim.curves.expressive_default_effects,
+                        c.expressive_default_effects,
+                    );
+                    apply_curve(
+                        &mut anim.curves.expressive_fast_effects,
+                        c.expressive_fast_effects,
+                    );
+                    apply_curve(
+                        &mut anim.curves.expressive_slow_effects,
+                        c.expressive_slow_effects,
+                    );
+                }
+                if let Some(d) = app_tok.anim_durations {
+                    anim.durations.expressive_default_spatial = clamp_duration_ms(
+                        d.expressive_default_spatial,
+                        anim.durations.expressive_default_spatial,
+                    );
+                    anim.durations.expressive_fast_spatial = clamp_duration_ms(
+                        d.expressive_fast_spatial,
+                        anim.durations.expressive_fast_spatial,
+                    );
+                    anim.durations.expressive_slow_spatial = clamp_duration_ms(
+                        d.expressive_slow_spatial,
+                        anim.durations.expressive_slow_spatial,
+                    );
+                    anim.durations.expressive_default_effects = clamp_duration_ms(
+                        d.expressive_default_effects,
+                        anim.durations.expressive_default_effects,
+                    );
+                    anim.durations.expressive_fast_effects = clamp_duration_ms(
+                        d.expressive_fast_effects,
+                        anim.durations.expressive_fast_effects,
+                    );
+                    anim.durations.expressive_slow_effects = clamp_duration_ms(
+                        d.expressive_slow_effects,
+                        anim.durations.expressive_slow_effects,
+                    );
+                }
+            }
         }
 
         // Only deserialize appearance.{font,anim} from shell.json so no other keys or secrets are retained.
@@ -601,5 +874,57 @@ mod tests {
         assert_eq!(fallback.fonts.body, None);
         assert!(fallback.fonts.follow_system_scale);
         assert!(fallback.anim.enabled);
+    }
+
+    #[test]
+    fn parses_motion_tokens_failsafely_and_samples_bezier_with_overshoot() {
+        let curve = BezierCurve::from_qt_array(&[0.10, 0.95, 0.15, 1.08, 1.0, 1.0]);
+        assert!(curve.is_some());
+        if let Some(c) = curve {
+            assert_eq!(c.sample(0.0), 0.0);
+            assert_eq!(c.sample(1.0), 1.0);
+            assert_eq!(c.sample(f32::NAN), 0.0);
+            assert!(c.sample(0.6) > 0.9);
+        }
+        assert!(BezierCurve::from_qt_array(&[0.1, 0.2, 0.3]).is_none());
+        assert!(BezierCurve::from_qt_array(&[f32::NAN, 0.2, 0.3, 1.0]).is_none());
+
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        struct TempDir(std::path::PathBuf);
+        impl Drop for TempDir {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = TempDir(
+            std::env::temp_dir().join(format!("caelestia-rec-motion-{}-{id}", std::process::id())),
+        );
+        let _ = std::fs::create_dir_all(&dir.0);
+        let tokens = dir.0.join("shell-tokens.json");
+        let _ = std::fs::write(
+            &tokens,
+            r#"{"appearance":{"curves":{"expressiveFastSpatial":"bad","expressiveDefaultEffects":[0.2,0.9,0.3,1.0,1.0,1.0]},"animDurations":{"expressiveFastSpatial":400,"expressiveSlowSpatial":99999}}}"#,
+        );
+        let app = AppearanceHints::load_system_or_default(
+            Path::new("/nonexistent/kde"),
+            Path::new("/nonexistent/shell.json"),
+            &tokens,
+        );
+        assert_eq!(
+            app.anim.curves.expressive_fast_spatial,
+            MotionCurves::default().expressive_fast_spatial
+        );
+        assert_eq!(
+            app.anim.curves.expressive_default_effects,
+            BezierCurve::new(0.2, 0.9, 0.3, 1.0)
+        );
+        assert_eq!(app.anim.durations.expressive_fast_spatial, 400);
+        assert_eq!(app.anim.durations.expressive_slow_spatial, 2000);
+        assert!((app.anim.effective_duration_s(400) - 0.4).abs() < 0.001);
+        let mut disabled = app.anim;
+        disabled.enabled = false;
+        assert_eq!(disabled.effective_duration_s(400), 0.0);
     }
 }
