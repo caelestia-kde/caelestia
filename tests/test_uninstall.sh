@@ -901,35 +901,85 @@ test_the_uninstaller_help_documents_yes() {
 }
 
 test_the_uninstaller_removes_the_login_screen_fonts() {
-    local script installer_fonts
-    script="$(cat "$UNINSTALL_SCRIPT")"
+    local library installer_fonts
+    library="$(cat "$REPO_ROOT/scripts/lib/uninstall-system.sh")"
     installer_fonts="$(cat "$REPO_ROOT/scripts/lib/fonts.sh")"
     assert_contains "$installer_fonts" '/usr/share/fonts/caelestia' \
         "the login screen fonts live under /usr/share/fonts/caelestia"
-    assert_contains "$script" 'remove_system_tree /usr/share/fonts/caelestia' \
+    assert_contains "$library" 'remove_system_tree /usr/share/fonts/caelestia' \
         "the system-wide login screen fonts the installer mirrors must be removed unless a package owns them"
 }
 
 test_the_uninstaller_leaves_system_files_owned_by_a_package() {
-    local script
-    script="$(cat "$UNINSTALL_SCRIPT")"
-    assert_contains "$script" 'package_owns_path()' \
+    local library
+    library="$REPO_ROOT/scripts/lib/uninstall-system.sh"
+    assert_file_contains "$library" 'package_owns_path()' \
         "package-managed system files must be recognized before the script removes them"
-    assert_contains "$script" 'Kept package-managed file:' \
+    assert_file_contains "$library" 'Kept package-managed file:' \
         "the uninstaller must leave files a package manager still owns"
-    assert_contains "$script" 'Kept package-managed directory:' \
+    assert_file_contains "$library" 'Kept package-managed directory:' \
         "and directories a package manager still owns"
 }
 
 test_the_uninstaller_does_not_run_file_tools_directly_as_root() {
-    local script
+    local script library
     script="$(cat "$UNINSTALL_SCRIPT")"
+    library="$(cat "$REPO_ROOT/scripts/lib/uninstall-system.sh")"
     assert_not_contains "$script" 'caelestia_sudo rm ' "rm must go through the cleanup helper"
     assert_not_contains "$script" 'caelestia_sudo rmdir ' "rmdir must go through the cleanup helper"
     assert_not_contains "$script" 'caelestia_sudo grep ' "grep must go through the cleanup helper"
     assert_not_contains "$script" 'caelestia_sudo sed ' "sed must go through the cleanup helper"
-    assert_contains "$script" 'caelestia_run_root_helper --contains' \
+    assert_contains "$library" 'caelestia_run_root_helper contains' \
         "the uninstaller should use the mediated helper for content checks"
+}
+
+test_remove_system_file_keeps_a_path_the_package_manager_owns() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'printf "/usr/share/fonts/ttf-rubik-vf/owned.ttf is owned by caelestia-shell 1.0\n"'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { printf 'ok:%s\n' "$*"; }
+        skip() { printf 'skip:%s\n' "$*"; }
+        warn() { printf 'warn:%s\n' "$*"; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf 'helper-ran\n' >> "$log"; }
+        remove_system_file /usr/share/fonts/ttf-rubik-vf/owned.ttf
+    )
+    status=$?
+
+    assert_status 0 "$status" "a package-owned file should be reported as kept, not an error"
+    assert_not_contains "$(cat "$log" 2>/dev/null)" "helper-ran" \
+        "the root helper must not be invoked for a file a package still owns"
+}
+
+test_remove_system_file_delegates_an_unowned_path_to_the_root_helper() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'exit 1'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { :; }
+        warn() { :; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf '%s %s\n' "$1" "$2" >> "$log"; }
+        remove_system_file /usr/share/fonts/ttf-rubik-vf/unowned.ttf
+    )
+    status=$?
+
+    assert_status 0 "$status" "an unowned file should be removed through the helper"
+    assert_contains "$(cat "$log" 2>/dev/null)" \
+        "remove /usr/share/fonts/ttf-rubik-vf/unowned.ttf" \
+        "the root helper is handed the unowned path"
 }
 
 test_mediated_root_helpers_keep_shell_script_trust() {

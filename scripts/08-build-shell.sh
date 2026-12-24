@@ -710,6 +710,12 @@ for helper in quickshare_setup.sh ollama_setup.sh face_auth_setup.sh; do
     fi
 done
 
+if installed_remove_helper="$(install_privileged_helper "$BUNDLE_DIR/scripts/lib/privileged-remove-path.sh")"; then
+    ok "Privileged uninstall helper installed to $installed_remove_helper"
+else
+    warn "Could not install privileged-remove-path.sh as a root-owned helper; the uninstaller will run its bundle copy."
+fi
+
 XE_HELPER_SRC="$(install_bin_dir)/caelestia-xe-helper"
 if [[ -x "$XE_HELPER_SRC" ]]; then
     installed_xe_helper=""

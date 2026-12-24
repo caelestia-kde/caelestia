@@ -15,12 +15,9 @@ shell_process_argv_matches_config() {
     shift 2
     local -a argv
     if [[ "$pid" != 0 ]]; then
-        argv=()
         local -a raw
         mapfile -d '' -t raw < "$proc/$pid/cmdline" 2>/dev/null || return 1
-        if ((${#raw[@]} == 0)); then
-            return 1
-        fi
+        ((${#raw[@]} > 0)) || return 1
         argv=("${raw[@]}")
         [[ "${argv[-1]}" != "" ]] || unset 'argv[${#argv[@]}-1]'
     else
@@ -46,8 +43,8 @@ shell_process_argv_matches_config() {
 
 shell_process_matches_config() {
     local pid="$1" config="$2"
-    shell_process_argv_matches_config "$config" "$pid" || return 1
     [[ "$pid" != "$$" ]] || return 1
+    shell_process_argv_matches_config "$config" "$pid"
 }
 
 shell_process_pids() {
@@ -62,20 +59,20 @@ shell_process_pids() {
 }
 
 shell_process_running() {
-    local config="$1" pids
+    local config="$1"
     [[ -n "$config" ]] || return 1
-    pids="$(shell_process_pids "$config")" || return 1
-    [[ -n "$pids" ]]
+    [[ -n "$(shell_process_pids "$config")" ]]
 }
 
-shell_process_stop() {
+# Stops every matching process for one config. Kept separate so `stop_all` can iterate the
+# candidates without each caller owning the loop.
+shell_process_stop_one() {
     local config="$1" signal="${2:-TERM}" pids pid
     [[ -n "$config" ]] || return 0
     pids="$(shell_process_pids "$config")" || return 1
     while IFS= read -r pid; do
-        if [[ -n "$pid" ]]; then
-            kill "-$signal" "$pid" 2>/dev/null || true
-        fi
+        [[ -n "$pid" ]] || continue
+        kill "-$signal" "$pid" 2>/dev/null || true
     done <<< "$pids"
 }
 
@@ -88,4 +85,22 @@ shell_process_config_candidates() {
     done
 }
 
+# These two are the canonical entry points: they own the candidate enumeration so no caller
+# repeats the `while read ... < <(shell_process_config_candidates)` loop.
+shell_process_running_any() {
+    local config
+    while IFS= read -r config; do
+        [[ -n "$config" ]] || continue
+        shell_process_running "$config" && return 0
+    done < <(shell_process_config_candidates)
+    return 1
+}
+
+shell_process_stop_all() {
+    local signal="${1:-TERM}" config
+    while IFS= read -r config; do
+        [[ -n "$config" ]] || continue
+        shell_process_stop_one "$config" "$signal" || true
+    done < <(shell_process_config_candidates)
+}
 fi

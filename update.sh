@@ -8,6 +8,10 @@ _update_args=()
 for _arg in "$@"; do
     case "$_arg" in
         -y|--yes) ASSUME_YES=1 ;;
+        -h|--help)
+            printf 'Usage: update.sh [--yes] [branch]\n\n  -y, --yes    Take the default for every prompt instead of asking\n'
+            exit 0
+            ;;
         *)
             if [[ "$_arg" == --* ]]; then
                 printf 'Unknown option: %s\n' "$_arg" >&2
@@ -123,11 +127,7 @@ wait_for_shell_start() {
 }
 
 shell_running() {
-    local shell_config
-    while IFS= read -r shell_config; do
-        [[ -n "$shell_config" ]] && shell_process_running "$shell_config" && return 0
-    done < <(shell_process_config_candidates)
-    return 1
+    shell_process_running_any
 }
 
 caelestia_env_args() {
@@ -369,9 +369,7 @@ if "$CAELESTIA_BIN" shell -k 2>/dev/null; then
 elif [[ -n "$SHELL_IPC" ]] && "$SHELL_IPC" quit 2>/dev/null; then
     :
 else
-    while IFS= read -r shell_config; do
-        [[ -n "$shell_config" ]] && shell_process_stop "$shell_config" 2>/dev/null || true
-    done < <(shell_process_config_candidates)
+    shell_process_stop_all 2>/dev/null || true
 fi
 
 SCHEME_FILE="$STATE_DIR/scheme.json"

@@ -156,15 +156,20 @@ test_a_rebuilt_shell_is_left_for_the_next_login() {
 }
 
 test_the_update_uses_exact_config_paths_when_stopping_the_shell() {
-    local script body
+    local script body library
     script="$(cat "$REPO_ROOT/update.sh")"
+    library="$(cat "$REPO_ROOT/scripts/lib/shell-process.sh")"
     body="$(extract_function "$REPO_ROOT/update.sh" shell_running)"
     assert_not_contains "$script" 'pkill -f "quickshell.*caelestia/shell.qml"' \
         "the fallback stop must not use a broad pkill regex"
     assert_not_contains "$script" 'pgrep -f -- "caelestia/shell.qml"' \
         "the restart wait must not treat a wrapper's command line as a shell"
-    assert_contains "$body" 'shell_process_running "$shell_config"' \
-        "the update should ask the exact matcher for its config path"
+    assert_contains "$script" 'shell_process_stop_all' \
+        "the update should stop the shell through the exact process helper"
+    assert_contains "$body" 'shell_process_running_any' \
+        "the update should ask the exact matcher for the running shell"
+    assert_contains "$library" 'shell_process_running_any()' \
+        "the candidate loop belongs in the library, not in every caller"
 }
 
 test_each_update_step_failure_stops_before_the_next_step() {

@@ -435,17 +435,65 @@ test_install_prebuilt_archive_keeps_the_old_install_when_staging_fails() {
     listing="$tmp/listing.txt"
     tar -tzf "$archive" > "$listing"
 
-    PREBUILT_ARCHIVE_FAIL_STAGE=before-config \
-        install_prebuilt_archive "$archive" "$listing" "$tmp/home" "$tmp/archive-helper"
+    # A mover that fails after the archive is staged must not leave a half-installed home.
+    local fail_mover="$tmp/fail-mover.sh"
+    cat > "$fail_mover" <<'EOF'
+#!/usr/bin/env bash
+printf 'mover=%s %s\n' "$1" "$2" >> "$MOVED_LOG"
+exit 1
+EOF
+    chmod +x "$fail_mover"
+
+    MOVED_LOG="$tmp/mover.log" \
+        install_prebuilt_archive "$archive" "$listing" "$tmp/home" "$tmp/archive-helper" "$fail_mover"
     status=$?
 
     assert_status 1 "$status" "a failed prebuilt install should be reported"
+    assert_contains "$(cat "$tmp/mover.log" 2>/dev/null)" "mover=$tmp/archive-helper $tmp/home" \
+        "the mover should receive the staging directory and the home it replaces"
     assert_eq "old-cli" "$(cat "$tmp/home/.local/bin/caelestia")" \
-        "the CLI from the previous install must survive a failed replacement"
-    assert_eq "old-data" "$(cat "$tmp/home/.local/lib/caelestia/version")" \
-        "the data tree from the previous install must survive a failed replacement"
-    assert_eq "old-config" "$(cat "$tmp/home/.config/quickshell/caelestia/shell.qml")" \
-        "the configuration tree from the previous install must survive a failed replacement"
+        "a failed mover must not remove the previous install"
+    rm -rf "$tmp"
+}
+
+test_prebuilt_move_aside_restores_every_tree_on_rollback() {
+    local tmp home
+    tmp="$(new_tmpdir)"
+    home="$tmp/home"
+    mkdir -p "$home/.local/bin" "$home/.local/lib/caelestia" \
+        "$home/.config/quickshell/caelestia"
+    printf 'old-cli\n' > "$home/.local/bin/caelestia"
+    printf 'old-data\n' > "$home/.local/lib/caelestia/version"
+    printf 'old-config\n' > "$home/.config/quickshell/caelestia/shell.qml"
+
+    (
+        set +e
+        stage="$tmp/stage"
+        mkdir -p "$stage/bin" "$stage/lib/caelestia" "$stage/quickshell/caelestia"
+        printf 'new-cli\n' > "$stage/bin/caelestia"
+        printf 'new-data\n' > "$stage/lib/caelestia/version"
+        printf 'new-config\n' > "$stage/quickshell/caelestia/theme.qml"
+
+        had_bin=0 had_lib=0 had_config=0
+        old_bin="$home/.local/.caelestia-bin.$$"
+        old_lib="$home/.local/.caelestia-lib.$$"
+        old_config="$home/.config/.caelestia-quickshell.$$"
+        _prebuilt_move_aside "$home/.local/bin" "$old_bin" had_bin
+        _prebuilt_move_aside "$home/.local/lib" "$old_lib" had_lib
+        _prebuilt_move_aside "$home/.config/quickshell" "$old_config" had_config
+        # Simulate the config move failing after bin/lib were already swapped in.
+        rm -rf "$home/.local/bin"
+        mkdir -p "$home/.local/bin"
+        printf 'new-cli\n' > "$home/.local/bin/caelestia"
+        _prebuilt_restore "$home" "$had_bin" "$old_bin" "$had_lib" "$old_lib" "$had_config" "$old_config"
+    )
+
+    assert_eq "old-cli" "$(cat "$home/.local/bin/caelestia")" \
+        "rolling back must restore the previous CLI tree"
+    assert_eq "old-data" "$(cat "$home/.local/lib/caelestia/version")" \
+        "rolling back must restore the previous data tree"
+    assert_eq "old-config" "$(cat "$home/.config/quickshell/caelestia/shell.qml")" \
+        "rolling back must restore the previous config tree"
     rm -rf "$tmp"
 }
 
@@ -649,20 +697,24 @@ test_overwriting_an_existing_root_owned_file_honours_prefix_allowlists() {
 
     layout=prefix
     allow=(usr/share/locale/)
-    root_path_allowed_existing usr/share/locale/fr/LC_MESSAGES/kcmcorners.mo
+    root_path_allowed usr/share/locale/fr/LC_MESSAGES/kcmcorners.mo existing
     assert_status 0 "$?" "a prefix allowlist entry must permit replacing its own files on reinstall"
 
     allow=(usr/bin/)
-    root_path_allowed_existing usr/bin/tool
+    root_path_allowed usr/bin/tool existing
     assert_status 1 "$?" "binaries stay refused on a prefix allowlist even when root-owned"
 
     allow=(usr/share/app/file.conf)
-    root_path_allowed_existing usr/share/app/file.conf
+    root_path_allowed usr/share/app/file.conf existing
     assert_status 0 "$?" "an exact allowlist entry stays accepted"
 
     allow=(usr/share/app/file.conf)
-    root_path_allowed_existing usr/share/app/other.conf
+    root_path_allowed usr/share/app/other.conf existing
     assert_status 1 "$?" "an exact allowlist entry does not cover a sibling file"
+
+    allow=(etc/pam.d/)
+    root_path_allowed etc/pam.d/login existing
+    assert_status 1 "$?" "a sensitive path stays refused even inside a prefix allowlist"
 }
 
 test_privileged_copy_tree_refuses_a_stage_that_reaches_outside_the_install_prefixes() {
@@ -823,16 +875,80 @@ exit 0"
         CAELESTIA_SUDO_MEDIATED=1
         CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
         CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
-        caelestia_run_root_helper /etc/example 0
+        caelestia_run_root_helper remove /etc/example 0
     )
     status=$?
 
     assert_status 0 "$status" "a mediated helper call should succeed"
     assert_contains "$(cat "$log")" \
-        "argv=$tmp/scripts/lib/privileged-remove-path.sh /etc/example 0" \
-        "the helper script must be handed to the trusted chain"
+        "argv=$tmp/scripts/lib/privileged-remove-path.sh --mode remove --class etc -- /etc/example" \
+        "the helper script must be handed to the trusted chain with its explicit mode and class"
     assert_contains "$(cat "$log")" "fd9=entry-token" \
         "the mediated entry token must reach the trusted chain"
+
+    # A Path the allowlist cannot classify must be refused before root is invoked.
+    : > "$log"
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper remove /var/tmp/example 0
+    )
+    status=$?
+    assert_status 1 "$status" "an unclassifiable path must be refused"
+    assert_not_contains "$(cat "$log")" "argv=" "root must not be invoked for a refused path"
+}
+
+test_caelestia_run_root_helper_maps_modes_to_the_helper_argv() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/mediated.log"
+    mkdir -p "$tmp/scripts/lib" "$tmp/bin"
+    : > "$tmp/scripts/lib/privileged-remove-path.sh"
+    stub_bin "$tmp/bin" step "printf '%s\n' \"\$*\" >> '$log'"
+    stub_bin "$tmp/bin" sudo 'exit 0'
+
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper remove /usr/share/fonts/caelestia 1
+    )
+    status=$?
+    assert_status 0 "$status" "the recursive remove should succeed"
+    assert_contains "$(cat "$log")" \
+        "--mode remove --class usr --recursive -- /usr/share/fonts/caelestia" \
+        "a recursive remove keeps its mode and names the class derived from the path"
+
+    : > "$log"
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper contains need /etc/ssh/sshd_config
+    )
+    status=$?
+    assert_status 0 "$status" "a content check should succeed"
+    assert_contains "$(cat "$log")" \
+        "--mode contains --class etc --needle need -- /etc/ssh/sshd_config" \
+        "the content check carries the needle and its class"
+
+    : > "$log"
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper edit-ccache /etc/makepkg.conf
+    )
+    status=$?
+    assert_status 0 "$status" "the ccache edit should succeed"
+    assert_contains "$(cat "$log")" \
+        "--mode edit-ccache --class etc -- /etc/makepkg.conf" \
+        "the ccache edit names its mode and file"
 }
 
 test_shell_process_matches_only_an_exact_quickshell_config_argument() {
@@ -879,6 +995,32 @@ test_privileged_write_file_writes_content_without_a_source_path() {
     assert_status 0 "$status" "a generated file should be written"
     assert_eq "$(printf 'a\nb')" "$(cat "$tmp/dest/file.conf")" "with the supplied content"
     assert_eq "644" "$(stat -c %a "$tmp/dest/file.conf")" "and the requested mode"
+}
+
+test_privileged_remove_helper_refuses_what_is_outside_its_allowlist() {
+    local helper tmp
+    helper="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileged-remove-path.sh"
+    tmp="$(new_tmpdir)"
+
+    bash "$helper" --mode remove --class etc -- /var/tmp/owned 2>/dev/null
+    assert_status 1 "$?" "an etc-class path outside /etc must be refused"
+
+    bash "$helper" --mode remove --class usr -- /etc/passwd 2>/dev/null
+    assert_status 1 "$?" "a usr-class path outside /usr must be refused"
+
+    bash "$helper" --mode remove --class etc -- /etc/../etc/passwd 2>/dev/null
+    assert_status 1 "$?" "a traversal path must be refused"
+
+    bash "$helper" --mode bogus --class etc -- /etc/keyd/quickshell.conf 2>/dev/null
+    assert_status 1 "$?" "an unknown mode must be refused"
+
+    bash "$helper" --mode remove --class bogus -- /etc/keyd/quickshell.conf 2>/dev/null
+    assert_status 1 "$?" "an unknown class must be refused"
+
+    bash "$helper" --mode remove --class etc -- 2>/dev/null
+    assert_status 1 "$?" "a missing path must be refused"
+
+    rm -rf "$tmp"
 }
 
 run_tests

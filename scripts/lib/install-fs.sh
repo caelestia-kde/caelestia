@@ -307,38 +307,12 @@ root_contained_destination_is_safe() {
     return 1
 }
 
-root_path_exact_allowed() {
-    local rel="$1" pattern
-    [[ "$layout" == "contained" ]] && return 1
-    for pattern in "${allow[@]}"; do
-        [[ "$pattern" == */ ]] && continue
-        path_has_no_traversal "${pattern%/}" || return 1
-        [[ "$rel" == "$pattern" ]] && return 0
-    done
-    return 1
-}
-
-root_path_allowed_existing() {
-    local rel="$1" pattern
-    if [[ "$layout" == "contained" ]]; then
-        root_contained_destination_is_safe "$dest"
-        return
-    fi
-    for pattern in "${allow[@]}"; do
-        [[ "$pattern" == */ ]] || continue
-        path_has_no_traversal "${pattern%/}" || return 1
-        case "/$rel/" in
-            */bin/*|*/sbin/*) return 1 ;;
-        esac
-        [[ "$rel" == "$pattern"* ]] && return 0
-    done
-    root_path_exact_allowed "$rel"
-}
-
 root_path_allowed() {
-    local rel="$1" pattern matched=0
+    local rel="$1" pattern matched=0 existing=0
+    if [[ "$2" == "existing" ]]; then
+        existing=1
+    fi
     path_has_no_traversal "$rel" || return 1
-    root_path_sensitive "$rel" && return 1
     if [[ "$layout" == "contained" ]]; then
         root_contained_destination_is_safe "$dest" || return 1
         return 0
@@ -346,6 +320,15 @@ root_path_allowed() {
     if (( ${#allow[@]} == 0 )); then
         root_path_installable "$rel"
         return
+    fi
+    # Nothing the root-side policy calls sensitive is ever writable as root, even when a
+    # caller's allowlist names it. On an existing target, a prefix allowlist also never
+    # replaces binaries: those stay exact-match only.
+    root_path_sensitive "$rel" && return 1
+    if [[ "$existing" -eq 1 ]]; then
+        case "/$rel/" in
+            */bin/*|*/sbin/*) return 1 ;;
+        esac
     fi
     for pattern in "${allow[@]}"; do
         path_has_no_traversal "${pattern%/}" || return 1
@@ -425,16 +408,9 @@ while IFS= read -r -d "" entry; do
 
     if [[ -e "$target" || -L "$target" ]]; then
         owner="$(stat -c %u -- "$target" 2>/dev/null || echo x)"
-        if [[ "$owner" == "0" ]]; then
-            case "/$rel/" in */bin/*|*/sbin/*)
-                status=1
-                continue
-                ;;
-            esac
-            if ! root_path_allowed_existing "$rel"; then
-                status=1
-                continue
-            fi
+        if [[ "$owner" == "0" ]] && ! root_path_allowed "$rel" existing; then
+            status=1
+            continue
         fi
     fi
 
@@ -548,13 +524,59 @@ privileged_helper_script() {
     printf '%s\n' "$script"
 }
 
+# Classifies a system path for the root helper's allowlist.
+root_path_class() {
+    case "$1" in
+        /etc/*) printf 'etc\n' ;;
+        /usr/*) printf 'usr\n' ;;
+        /var/lib/plasmalogin/*) printf 'plasmalogin\n' ;;
+        *) return 1 ;;
+    esac
+}
+
+# Runs the root-side cleanup helper. Callers name the mode and, for the file modes, the
+# path; the authorization class is derived from that path here so a caller and the helper
+# can never disagree about what is being authorized.
+# When the installation placed a trusted copy of the helper under root ownership, that copy
+# is used; otherwise the bundle's copy is the only one available. A mediated sudo keeps the
+# authorizer's trusted script chain.
 caelestia_run_root_helper() {
-    local script
-    script="$(privileged_helper_script privileged-remove-path.sh)" || return 1
-    if caelestia_sudo_is_mediated; then
-        caelestia_run_trusted_script "$script" "$@"
+    local mode="${1:-remove}" needle="" recursive=0 path class script trusted
+    shift || true
+    case "$mode" in
+        remove)
+            path="${1:-}"
+            recursive="${2:-0}"
+            ;;
+        contains)
+            needle="${1:-}"
+            path="${2:-}"
+            ;;
+        edit-ccache)
+            path="${1:-}"
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+    class="$(root_path_class "$path")" || return 1
+    trusted="$(privileged_helper_dir)/privileged-remove-path.sh"
+    if [[ -f "$trusted" ]] && caelestia_trusted_executable "$trusted"; then
+        script="$trusted"
     else
-        caelestia_sudo bash "$script" "$@"
+        script="$(privileged_helper_script privileged-remove-path.sh)" || return 1
+    fi
+    local -a args=(--mode "$mode" --class "$class")
+    case "$mode" in
+        contains) args+=(--needle "$needle") ;;
+        remove) [[ "$recursive" == "1" ]] && args+=(--recursive) ;;
+        *) ;;
+    esac
+    args+=(-- "$path")
+    if caelestia_sudo_is_mediated; then
+        caelestia_run_trusted_script "$script" "${args[@]}"
+    else
+        caelestia_sudo bash "$script" "${args[@]}"
     fi
 }
 
@@ -562,7 +584,6 @@ install_prebuilt_archive() {
     local archive="$1" listing="$2" home="$3" stage="${4:-}"
     shift 4
     local -a mover=("$@")
-
     [[ -f "$archive" ]] || return 1
     [[ -f "$listing" ]] || return 1
     [[ -n "$home" && -d "$home" ]] || return 1
@@ -589,6 +610,25 @@ install_prebuilt_archive() {
     return 0
 }
 
+# The three trees the archive replaces: install bin, data lib and the shell config. Moving
+# each old tree aside and rolling all of them back on any failure is the same transaction
+# every time, so one helper drives the whole set instead of a rollback block per tree.
+_prebuilt_move_aside() {
+    local tree="$1" backup="$2" had_var="$3"
+    [[ -e "$tree" || -L "$tree" ]] || return 0
+    mv -- "$tree" "$backup" || return 1
+    printf -v "$had_var" 1
+}
+
+_prebuilt_restore() {
+    local home="$1" had_bin="$2" old_bin="$3" had_lib="$4" old_lib="$5" had_config="$6" old_config="$7"
+    rm -rf -- "$home/.config/quickshell/caelestia" "$home/.local/bin" "$home/.local/lib"
+    [[ "$had_bin" -eq 1 ]] && mv -- "$old_bin" "$home/.local/bin"
+    [[ "$had_lib" -eq 1 ]] && mv -- "$old_lib" "$home/.local/lib"
+    [[ "$had_config" -eq 1 ]] && mv -- "$old_config" "$home/.config/quickshell"
+    return 0
+}
+
 install_prebuilt_archive_local() {
     local stage="$1" home="$2"
     local root="$home/.config/quickshell/caelestia"
@@ -609,43 +649,18 @@ install_prebuilt_archive_local() {
         return 1
     }
 
-    if [[ -e "$home/.local/bin" ]]; then
-        had_bin=1
-        mv -- "$home/.local/bin" "$old_bin" || { rm -rf -- "$home_stage"; return 1; }
-    fi
-    if [[ -e "$home/.local/lib" ]]; then
-        had_lib=1
-        mv -- "$home/.local/lib" "$old_lib" || {
-            [[ "$had_bin" -eq 1 ]] && mv -- "$old_bin" "$home/.local/bin"
-            rm -rf -- "$home_stage"
-            return 1
-        }
-    fi
-    if [[ -e "$home/.config/quickshell" ]]; then
-        had_config=1
-        mv -- "$home/.config/quickshell" "$old_config" || {
-            [[ "$had_lib" -eq 1 ]] && mv -- "$old_lib" "$home/.local/lib"
-            [[ "$had_bin" -eq 1 ]] && mv -- "$old_bin" "$home/.local/bin"
-            rm -rf -- "$home_stage"
-            return 1
-        }
-    fi
-    if [[ "${PREBUILT_ARCHIVE_FAIL_STAGE:-}" == "before-config" ]]; then
-        rm -rf -- "$root" "$home/.local/bin"
-        [[ "$had_config" -eq 1 ]] && mv -- "$old_config" "$home/.config/quickshell"
-        [[ "$had_lib" -eq 1 ]] && mv -- "$old_lib" "$home/.local/lib"
-        [[ "$had_bin" -eq 1 ]] && mv -- "$old_bin" "$home/.local/bin"
+    if ! _prebuilt_move_aside "$home/.local/bin" "$old_bin" had_bin ||
+        ! _prebuilt_move_aside "$home/.local/lib" "$old_lib" had_lib ||
+        ! _prebuilt_move_aside "$home/.config/quickshell" "$old_config" had_config; then
+        _prebuilt_restore "$home" "$had_bin" "$old_bin" "$had_lib" "$old_lib" "$had_config" "$old_config"
         rm -rf -- "$home_stage"
         return 1
     fi
     if ! mv -- "$home_stage/bin" "$home/.local/bin" ||
-       ! mv -- "$home_stage/lib" "$home/.local/lib" ||
-       ! mkdir -p -- "$home/.config/quickshell" ||
-       ! mv -- "$home_stage/quickshell/caelestia" "$root"; then
-        rm -rf -- "$root" "$home/.local/bin" "$home/.local/lib"
-        [[ "$had_config" -eq 1 ]] && mv -- "$old_config" "$home/.config/quickshell"
-        [[ "$had_lib" -eq 1 ]] && mv -- "$old_lib" "$home/.local/lib"
-        [[ "$had_bin" -eq 1 ]] && mv -- "$old_bin" "$home/.local/bin"
+        ! mv -- "$home_stage/lib" "$home/.local/lib" ||
+        ! mkdir -p -- "$home/.config/quickshell" ||
+        ! mv -- "$home_stage/quickshell/caelestia" "$root"; then
+        _prebuilt_restore "$home" "$had_bin" "$old_bin" "$had_lib" "$old_lib" "$had_config" "$old_config"
         rm -rf -- "$home_stage"
         return 1
     fi

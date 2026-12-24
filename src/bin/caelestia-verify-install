@@ -2,18 +2,11 @@
 set -uo pipefail
 
 _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-for _process_lib in "${CAELESTIA_LIB_DIR:-}/scripts/shell-process.sh" \
-    "${CAELESTIA_LIB_DIR:-}/shell-process.sh" \
-    "$_self_dir/../../scripts/lib/shell-process.sh" \
-    "$HOME/.local/lib/caelestia/scripts/shell-process.sh" \
-    "$HOME/.local/lib/caelestia/shell-process.sh" \
-    "/usr/lib/caelestia/scripts/shell-process.sh" \
-    "/usr/lib/caelestia/shell-process.sh"; do
-    if [[ -f "$_process_lib" ]]; then
-        source "$_process_lib"
-        break
-    fi
-done
+# shellcheck source=scripts/lib/shell-process.sh
+source "$_self_dir/../../scripts/lib/shell-process.sh" 2>/dev/null ||
+    source "${CAELESTIA_LIB_DIR:-}/shell-process.sh" 2>/dev/null ||
+    source "/usr/lib/caelestia/scripts/shell-process.sh" 2>/dev/null ||
+    source "$HOME/.local/lib/caelestia/shell-process.sh" 2>/dev/null || true
 
 CONFIG="$HOME/.config/quickshell/caelestia"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia"
