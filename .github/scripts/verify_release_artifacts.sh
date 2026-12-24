@@ -36,7 +36,19 @@ if [[ "${#installers[@]}" -eq 0 ]]; then
   exit 1
 fi
 
-artifacts=("${shell_archives[@]}" "${installers[@]}")
+recovery_bins=()
+for candidate in caelestia-recovery-*; do
+  if [[ "$candidate" == *.sha256 ]]; then
+    continue
+  fi
+  recovery_bins+=("$candidate")
+done
+if [[ "${#recovery_bins[@]}" -eq 0 ]]; then
+  echo "::error::no prebuilt recovery binary was downloaded"
+  exit 1
+fi
+
+artifacts=("${shell_archives[@]}" "${installers[@]}" "${recovery_bins[@]}")
 for artifact in "${artifacts[@]}"; do
   if [[ ! -f "${artifact}.sha256" ]]; then
     echo "::error::release artifact is missing its checksum: $artifact"

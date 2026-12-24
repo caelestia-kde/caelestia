@@ -12,7 +12,7 @@ tag_exists="${TAG_EXISTS:-false}"
 release_exists="${RELEASE_EXISTS:-false}"
 
 shopt -s nullglob
-assets=("$dist"/*.tar.gz "$dist"/*.tar.gz.sha256 "$dist"/caelestia-install-*)
+assets=("$dist"/*.tar.gz "$dist"/*.tar.gz.sha256 "$dist"/caelestia-install-* "$dist"/caelestia-recovery-*)
 if [[ "${#assets[@]}" -eq 0 ]]; then
   echo "::error::no release assets were found in $dist"
   exit 1

@@ -248,4 +248,28 @@ if [[ -f "$BUNDLE_DIR/assets/org.quickshell.desktop" ]]; then
     echo "  [OK]  Window preview interface requested."
 fi
 
+if [[ -f "$BUNDLE_DIR/assets/caelestia-recovery.desktop" ]]; then
+    mkdir -p "$HOME/.local/share/applications"
+    recovery_desktop="$HOME/.local/share/applications/caelestia-recovery.desktop"
+    if [[ -L "$recovery_desktop" ]]; then
+        warn "Refusing to overwrite symlinked desktop entry: $recovery_desktop"
+    else
+        ESCAPED_RECOVERY_EXEC="$(printf '%s' "$BIN_DIR/caelestia recovery" | sed -e 's/[\\&|]/\\&/g')"
+        tmp_desktop="$(mktemp "$HOME/.local/share/applications/.caelestia-recovery.desktop.XXXXXX" 2>/dev/null || true)"
+        if [[ -n "$tmp_desktop" ]] \
+            && sed "s|^Exec=.*|Exec=$ESCAPED_RECOVERY_EXEC|" "$BUNDLE_DIR/assets/caelestia-recovery.desktop" > "$tmp_desktop" \
+            && chmod 644 "$tmp_desktop" \
+            && mv -f "$tmp_desktop" "$recovery_desktop"; then
+            update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+            if command -v kbuildsycoca6 >/dev/null 2>&1; then
+                kbuildsycoca6 >/dev/null 2>&1 || true
+            fi
+            ok "Caelestia Recovery launcher entry installed."
+        else
+            [[ -n "$tmp_desktop" ]] && rm -f "$tmp_desktop"
+            warn "Failed to install Caelestia Recovery launcher entry."
+        fi
+    fi
+fi
+
 ok "Autostart entries configured."

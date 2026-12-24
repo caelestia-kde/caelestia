@@ -521,6 +521,138 @@ else
     prune_deployed_shell build/install_manifest.txt "$(dirname -- "$(install_shell_config)")"
 fi
 
+install_recovery_binary() {
+    local src="$1" dest_dir dest
+    dest_dir="$(install_bin_dir)"
+    dest="$dest_dir/caelestia-recovery"
+    mkdir -p "$dest_dir"
+    if [[ -L "$dest" ]]; then
+        warn "Refusing to overwrite symlinked recovery binary: $dest"
+        return 1
+    fi
+    if ! install -m 755 "$src" "${dest}.tmp" || ! mv -f "${dest}.tmp" "$dest"; then
+        rm -f "${dest}.tmp"
+        warn "Failed to install caelestia-recovery to $dest"
+        return 1
+    fi
+    return 0
+}
+
+try_download_prebuilt_recovery() {
+    local arch tag url tmp_bin
+    arch="$(uname -m)"
+    case "$arch" in
+        x86_64|aarch64) ;;
+        *) return 1 ;;
+    esac
+    tag="$(shell_release_tag)"
+    [[ -n "$tag" ]] || return 1
+
+    url="https://github.com/caelestia-kde/caelestia/releases/download/${tag}/caelestia-recovery-${arch}"
+    tmp_bin="$(mktemp)" || return 1
+    info "Downloading prebuilt recovery app (${tag}, ${arch})..."
+    if ! fetch_asset "$url" "$tmp_bin" --progress-bar; then
+        rm -f "$tmp_bin"
+        warn "No prebuilt recovery binary published for ${tag} (${arch}) - falling back to building from source."
+        return 1
+    fi
+
+    if ! fetch_verified_asset "$url" "$tmp_bin" "" install downloaded; then
+        rm -f "$tmp_bin"
+        warn "Refusing to use unverified recovery binary from $url - falling back to building from source."
+        return 1
+    fi
+
+    if ! install_recovery_binary "$tmp_bin"; then
+        rm -f "$tmp_bin"
+        return 1
+    fi
+    rm -f "$tmp_bin"
+    ok "Installed prebuilt caelestia-recovery from the release."
+    return 0
+}
+
+install_recovery_build_deps() {
+    local -a pkgs=()
+    case "$BASE_DISTRO" in
+        arch)
+            pkgs=(rust wayland libxkbcommon pkgconf)
+            ;;
+        fedora)
+            pkgs=(rust cargo wayland-devel libxkbcommon-devel pkgconf-pkg-config)
+            ;;
+        debian)
+            pkgs=(rustc cargo libwayland-dev libxkbcommon-dev pkg-config)
+            ;;
+        *)
+            warn "Unknown distro '$BASE_DISTRO'; cannot install Rust build tools automatically."
+            return 1
+            ;;
+    esac
+    info "Installing build tools for caelestia-recovery (${pkgs[*]})..."
+    local pkg
+    for pkg in "${pkgs[@]}"; do
+        install_if_missing "$pkg" || return 1
+    done
+    return 0
+}
+
+build_recovery_from_source() {
+    local manifest="$BUNDLE_DIR/src/recovery/Cargo.toml"
+    local built="$BUNDLE_DIR/src/recovery/target/release/caelestia-recovery"
+    local -a cargo_args=(build --release --manifest-path "$manifest")
+
+    if [[ ! -f "$manifest" ]]; then
+        warn "Recovery source not found at $manifest; skipping caelestia-recovery."
+        return 1
+    fi
+
+    if ! command -v cargo >/dev/null 2>&1; then
+        if [[ "${CAELESTIA_OFFLINE:-OFF}" == "ON" ]]; then
+            warn "cargo is missing and CAELESTIA_OFFLINE=ON; skipping caelestia-recovery build."
+            return 1
+        fi
+        install_recovery_build_deps || {
+            warn "Could not install Rust build tools; skipping caelestia-recovery."
+            return 1
+        }
+    fi
+
+    if [[ -f "$BUNDLE_DIR/src/recovery/Cargo.lock" ]]; then
+        cargo_args+=(--locked)
+    fi
+    if [[ "${CAELESTIA_OFFLINE:-OFF}" == "ON" ]]; then
+        cargo_args+=(--offline)
+    fi
+
+    info "Building standalone caelestia-recovery from source..."
+    if ! caelestia_build cargo "${cargo_args[@]}"; then
+        warn "Building caelestia-recovery failed; continuing without the standalone recovery app."
+        return 1
+    fi
+
+    install_recovery_binary "$built" || return 1
+    ok "Built and installed caelestia-recovery to $(install_bin_dir)/caelestia-recovery"
+    return 0
+}
+
+install_recovery_app() {
+    if [[ "${CAELESTIA_SKIP_RECOVERY:-0}" == "1" ]]; then
+        skip "Skipping caelestia-recovery (CAELESTIA_SKIP_RECOVERY=1)."
+        return 0
+    fi
+    if [[ -z "${CAELESTIA_FORCE_BUILD_RECOVERY:-}" ]] \
+        && checkout_may_use_prebuilt \
+        && command -v curl >/dev/null 2>&1; then
+        if try_download_prebuilt_recovery; then
+            return 0
+        fi
+    fi
+    build_recovery_from_source || true
+}
+
+install_recovery_app
+
 WS_STAMP="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/workspace-tracker.installed"
 
 ws_built_effect() {
