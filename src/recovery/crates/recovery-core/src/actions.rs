@@ -9,7 +9,10 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::process::Command;
 
 use crate::RecoveryError;
-use crate::context::{MAX_COMMAND_BYTES, RecoveryPaths, resolve_allowed_path, validate_unit_name};
+use crate::context::{
+    MAX_COMMAND_BYTES, RecoveryPaths, is_regular_non_symlink, resolve_allowed_path,
+    validate_unit_name,
+};
 use crate::ledger::UnitStatus;
 
 const SYSTEMCTL_TIMEOUT: Duration = Duration::from_secs(2);
@@ -283,10 +286,6 @@ fn is_real_dir(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|m| !m.file_type().is_symlink() && m.file_type().is_dir())
 }
 
-fn is_regular_non_symlink(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|m| !m.file_type().is_symlink() && m.file_type().is_file())
-}
-
 async fn matches_project_remote(dir: &Path) -> bool {
     if !command_exists("git") {
         return false;
@@ -365,9 +364,9 @@ pub async fn clear_record(paths: &RecoveryPaths) -> Result<String, RecoveryError
 }
 
 async fn run_health_subcommand(paths: &RecoveryPaths, sub: &[&str]) -> Result<(), RecoveryError> {
-    if !paths.health_script.is_file() {
+    if !is_regular_non_symlink(&paths.health_script) {
         return Err(RecoveryError::Message(format!(
-            "health helper missing: {}",
+            "health helper missing or unsafe: {}",
             paths.health_script.display()
         )));
     }
@@ -380,9 +379,9 @@ async fn run_health_subcommand(paths: &RecoveryPaths, sub: &[&str]) -> Result<()
 }
 
 pub async fn generate_crash_report(paths: &RecoveryPaths) -> Result<String, RecoveryError> {
-    if !paths.crash_report_script.is_file() {
+    if !is_regular_non_symlink(&paths.crash_report_script) {
         return Err(RecoveryError::Message(format!(
-            "crash report helper missing: {}",
+            "crash report helper missing or unsafe: {}",
             paths.crash_report_script.display()
         )));
     }

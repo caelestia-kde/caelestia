@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use crate::RecoveryError;
 use crate::actions::run_bounded_command;
-use crate::context::{MAX_COMMAND_BYTES, RecoveryPaths, validate_check_id};
+use crate::context::{MAX_COMMAND_BYTES, RecoveryPaths, is_regular_non_symlink, validate_check_id};
 
 const DOCTOR_TIMEOUT: Duration = Duration::from_secs(25);
 
@@ -282,9 +282,9 @@ pub async fn run_auto_fix(
 }
 
 async fn run_doctor(paths: &RecoveryPaths, flags: &[&str]) -> Result<DoctorReport, RecoveryError> {
-    if !paths.doctor_script.is_file() {
+    if !is_regular_non_symlink(&paths.doctor_script) {
         return Err(RecoveryError::Message(format!(
-            "doctor script missing: {}",
+            "doctor script missing or unsafe: {}",
             paths.doctor_script.display()
         )));
     }

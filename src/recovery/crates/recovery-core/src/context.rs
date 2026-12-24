@@ -252,6 +252,10 @@ pub fn try_acquire_instance_lock(
     }
 }
 
+pub fn is_regular_non_symlink(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|m| !m.file_type().is_symlink() && m.file_type().is_file())
+}
+
 pub fn read_bounded(path: &Path, max_bytes: u64) -> Result<String, RecoveryError> {
     let file = File::open(path)?;
     let mut limited = file.take(max_bytes.saturating_add(1));

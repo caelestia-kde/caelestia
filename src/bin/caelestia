@@ -455,10 +455,10 @@ cmd_recovery() {
     done
 
     local bin="$BIN_DIR/caelestia-recovery"
-    if [[ ! -x "$bin" ]]; then
+    if [[ ! -f "$bin" || ! -x "$bin" ]]; then
         bin="$(command -v caelestia-recovery 2>/dev/null || true)"
     fi
-    if [[ -z "$bin" || ! -x "$bin" ]]; then
+    if [[ -z "$bin" || ! -f "$bin" || ! -x "$bin" ]]; then
         printf '[ERR] caelestia-recovery is not installed.\n' >&2
         printf '      Run caelestia update (or scripts/08-build-shell.sh) to install it.\n' >&2
         return 127

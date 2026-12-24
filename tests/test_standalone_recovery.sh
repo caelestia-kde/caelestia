@@ -56,6 +56,41 @@ test_cli_forwards_auto_flag_to_recovery_binary() {
     assert_eq "args:--auto" "$out"
 }
 
+test_cli_ignores_directory_recovery_binary() {
+    local tmp bin out status
+    tmp="$(new_tmpdir)"
+    bin="$tmp/bin"
+    mkdir -p "$bin/caelestia-recovery"
+
+    out="$(CAELESTIA_BIN_DIR="$bin" PATH="/usr/bin:/bin" bash "$CLI" recovery 2>&1)"
+    status=$?
+    assert_status 127 "$status" "directory must not be executed as recovery binary"
+    assert_contains "$out" "not installed"
+}
+
+test_install_recovery_binary_refuses_symlink_target() {
+    local tmp bin src victim helper_src status
+    tmp="$(new_tmpdir)"
+    bin="$tmp/bin"
+    src="$tmp/src-recovery"
+    victim="$tmp/victim"
+    mkdir -p "$bin"
+    printf '#!/bin/sh\necho new\n' > "$src"
+    : > "$victim"
+    ln -s "$victim" "$bin/caelestia-recovery"
+
+    helper_src="$(extract_function "$BUILD_SHELL" install_recovery_binary)"
+    bash -c "
+        install_bin_dir() { printf '%s\n' '$bin'; }
+        warn() { printf '%s\n' \"\$*\"; }
+        $helper_src
+        install_recovery_binary '$src'
+    " >/dev/null 2>&1
+    status=$?
+    assert_status 1 "$status" "install_recovery_binary must refuse symlink target"
+    assert_eq "" "$(cat "$victim")" "symlink target must remain untouched"
+}
+
 test_shell_health_failed_launches_recovery_with_private_runtime_dir() {
     local tmp home rt state cfg bin log out mode
     tmp="$(new_tmpdir)"

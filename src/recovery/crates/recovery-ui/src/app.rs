@@ -602,6 +602,11 @@ impl RecoveryApp {
                 }
             }
             Message::CopyDoctorCommand(cmd) => {
+                if !actions::clipboard_available() {
+                    self.doctor_status =
+                        Some("Clipboard tool not found — install wl-clipboard or xclip".into());
+                    return Task::none();
+                }
                 return Task::perform(
                     async move {
                         actions::copy_to_clipboard(cmd)
