@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use iced::widget::{container, row, stack, text};
@@ -6,7 +7,7 @@ use recovery_core::actions;
 use recovery_core::context::RecoveryPaths;
 use recovery_core::doctor::{self, CheckStatus, DoctorReport};
 use recovery_core::ledger::{self, LedgerSnapshot, UnitStatus};
-use recovery_core::logs::{self, LogEntry, LogSummary};
+use recovery_core::logs::{self, LogEntry, LogGroupBy, LogSeverity, LogSummary};
 
 use crate::components::background_shapes::ShapeField;
 use crate::components::buttons::{ButtonVariant, text_button};
@@ -26,19 +27,38 @@ pub enum Tab {
 pub enum Message {
     SelectTab(Tab),
     ToggleSidebar,
+    ToggleLogsMode,
+    RefreshLogs,
+    SetLogsGroupBy(LogGroupBy),
+    SetLogsQuery(String),
+    ToggleLogLevel(LogSeverity),
+    ToggleLogGroup(String, bool),
+    CopyLog,
+    CopyLogDone(Result<String, String>),
     WindowResized(f32, f32),
     Frame(Instant),
     UnitStatusLoaded(Result<UnitStatus, String>),
     DoctorLoaded(Result<DoctorReport, String>),
-    LogsLoaded(Result<Vec<LogEntry>, String>),
+    LogsLoaded(u64, Result<Vec<LogEntry>, String>),
 }
 
 pub struct RecoveryApp {
+    paths: RecoveryPaths,
     pub theme: UiTheme,
     pub active_tab: Tab,
     pub unit_status: Option<UnitStatus>,
     pub unit_failed: bool,
     pub doctor: Option<DoctorReport>,
+    pub logs: Vec<LogEntry>,
+    pub logs_loaded: bool,
+    pub logs_error: Option<String>,
+    logs_req_id: u64,
+    pub logs_raw: bool,
+    pub logs_group_by: LogGroupBy,
+    pub logs_query: String,
+    pub logs_levels: [bool; 4],
+    collapsed_overrides: HashMap<String, bool>,
+    pub copy_status: Option<String>,
     pub log_summary: LogSummary,
     pub ledger: LedgerSnapshot,
     pub bg_shapes: ShapeField,
@@ -58,11 +78,22 @@ impl RecoveryApp {
             ^ u64::from(std::process::id());
         let bg_shapes = ShapeField::seeded(seed, 860.0 - SIDEBAR_WIDTH, 580.0);
         let app = Self {
+            paths: paths.clone(),
             theme,
             active_tab: Tab::Home,
             unit_status: None,
             unit_failed: false,
             doctor: None,
+            logs: Vec::new(),
+            logs_loaded: false,
+            logs_error: None,
+            logs_req_id: 0,
+            logs_raw: false,
+            logs_group_by: LogGroupBy::Severity,
+            logs_query: String::new(),
+            logs_levels: [true; 4],
+            collapsed_overrides: HashMap::new(),
+            copy_status: None,
             log_summary: LogSummary::default(),
             ledger,
             bg_shapes,
@@ -89,7 +120,7 @@ impl RecoveryApp {
             ),
             Task::perform(
                 async move { logs::fetch_journal(&p3).await.map_err(|e| e.to_string()) },
-                Message::LogsLoaded,
+                |res| Message::LogsLoaded(0, res),
             ),
         ]);
         (app, task)
@@ -100,6 +131,14 @@ impl RecoveryApp {
         self.unit_status
             .as_ref()
             .is_some_and(UnitStatus::is_running)
+    }
+
+    #[must_use]
+    pub fn is_group_collapsed(&self, key: &str, default_collapsed: bool) -> bool {
+        self.collapsed_overrides
+            .get(key)
+            .copied()
+            .unwrap_or(default_collapsed)
     }
 
     #[must_use]
@@ -169,6 +208,7 @@ impl RecoveryApp {
             Message::SelectTab(tab) => {
                 self.active_tab = tab;
                 self.last_frame = None;
+                self.copy_status = None;
                 if self.window_width < SIDEBAR_BREAKPOINT {
                     self.sidebar_override = Some(false);
                 }
@@ -178,6 +218,55 @@ impl RecoveryApp {
                 let next = !self.sidebar_open();
                 self.sidebar_override = Some(next);
                 self.sync_bg_bounds();
+            }
+            Message::ToggleLogsMode => {
+                self.logs_raw = !self.logs_raw;
+                self.copy_status = None;
+            }
+            Message::RefreshLogs => {
+                self.logs_req_id = self.logs_req_id.wrapping_add(1);
+                let req_id = self.logs_req_id;
+                self.logs_loaded = false;
+                self.logs_error = None;
+                self.copy_status = None;
+                let p = self.paths.clone();
+                return Task::perform(
+                    async move { logs::fetch_journal(&p).await.map_err(|e| e.to_string()) },
+                    move |res| Message::LogsLoaded(req_id, res),
+                );
+            }
+            Message::SetLogsGroupBy(group_by) => {
+                self.logs_group_by = group_by;
+                self.collapsed_overrides.clear();
+            }
+            Message::SetLogsQuery(query) => {
+                self.logs_query = query;
+            }
+            Message::ToggleLogLevel(sev) => {
+                let idx = sev.index();
+                self.logs_levels[idx] = !self.logs_levels[idx];
+            }
+            Message::ToggleLogGroup(key, was_collapsed) => {
+                self.collapsed_overrides.insert(key, !was_collapsed);
+            }
+            Message::CopyLog => {
+                let filtered =
+                    logs::filter_raw_entries(&self.logs, self.logs_levels, &self.logs_query);
+                let text = logs::format_plain_refs(&filtered);
+                return Task::perform(
+                    async move {
+                        actions::copy_to_clipboard(text)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::CopyLogDone,
+                );
+            }
+            Message::CopyLogDone(res) => {
+                self.copy_status = Some(match res {
+                    Ok(msg) => msg,
+                    Err(err) => err,
+                });
             }
             Message::WindowResized(w, h) => {
                 let crossed =
@@ -208,10 +297,22 @@ impl RecoveryApp {
                 self.doctor = Some(report);
             }
             Message::DoctorLoaded(Err(_)) => {}
-            Message::LogsLoaded(Ok(entries)) => {
+            Message::LogsLoaded(req_id, Ok(entries)) => {
+                if req_id != self.logs_req_id {
+                    return Task::none();
+                }
                 self.log_summary = logs::summarize_logs(&entries);
+                self.logs = entries;
+                self.logs_loaded = true;
+                self.logs_error = None;
             }
-            Message::LogsLoaded(Err(_)) => {}
+            Message::LogsLoaded(req_id, Err(err)) => {
+                if req_id != self.logs_req_id {
+                    return Task::none();
+                }
+                self.logs_loaded = true;
+                self.logs_error = Some(err);
+            }
         }
         Task::none()
     }
@@ -220,7 +321,7 @@ impl RecoveryApp {
         let t = &self.theme;
         let main_view: Element<'_, Message> = match self.active_tab {
             Tab::Home => views::home::view(self),
-            Tab::Logs => tab_heading(t, "Logs"),
+            Tab::Logs => views::logs::view(self),
             Tab::Doctor => tab_heading(t, "Doctor"),
             Tab::System => tab_heading(t, "System"),
         };

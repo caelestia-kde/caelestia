@@ -73,6 +73,15 @@ impl UiTheme {
         }
     }
 
+    #[must_use]
+    pub fn mono_font(&self) -> Font {
+        static MONO: OnceLock<&'static str> = OnceLock::new();
+        match self.appearance.fonts.mono.as_deref() {
+            Some(name) => Font::with_name(cache_font_family(&MONO, name)),
+            None => Font::MONOSPACE,
+        }
+    }
+
     fn base_body_pt(&self) -> f32 {
         if self.appearance.fonts.follow_system_scale
             && let Some(pt) = self.appearance.fonts.body_size_pt
@@ -131,6 +140,22 @@ impl UiTheme {
         self.color_or_default(
             &self.scheme.colours.surface_container_low,
             &M3Palette::default().surface_container_low,
+        )
+    }
+
+    #[must_use]
+    pub fn surface_container(&self) -> Color {
+        self.color_or_default(
+            &self.scheme.colours.surface_container,
+            &M3Palette::default().surface_container,
+        )
+    }
+
+    #[must_use]
+    pub fn surface_container_high(&self) -> Color {
+        self.color_or_default(
+            &self.scheme.colours.surface_container_high,
+            &M3Palette::default().surface_container_high,
         )
     }
 
@@ -256,6 +281,21 @@ impl UiTheme {
             &self.scheme.colours.on_error_container,
             &M3Palette::default().on_error_container,
         )
+    }
+
+    #[must_use]
+    pub fn ansi_color(&self, code: u8) -> Color {
+        match code {
+            30 | 90 => self.on_surface_variant(),
+            31 | 91 => self.error(),
+            32 | 92 => self.success(),
+            33 | 93 => self.tertiary(),
+            34 | 94 => self.primary(),
+            35 | 95 => self.tertiary_container(),
+            36 | 96 => self.primary_container(),
+            37 | 97 => self.on_surface(),
+            _ => self.on_surface(),
+        }
     }
 
     #[must_use]

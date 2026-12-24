@@ -28,7 +28,7 @@ pub fn text_button<'a, M: Clone + 'a>(
             .size(theme.small_size_px())
             .color(fg),
     )
-    .padding(Padding::from([8.0, 14.0]))
+    .padding(Padding::from([10.0, 20.0]))
     .style(move |_, status| {
         let hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
         let eff_bg = if hover {
@@ -50,6 +50,57 @@ pub fn text_button<'a, M: Clone + 'a>(
         btn = btn.on_press(msg);
     }
     btn.into()
+}
+
+pub fn filter_chip<'a, M: Clone + 'a>(
+    theme: &UiTheme,
+    label: String,
+    active: bool,
+    accent: Color,
+    on_press: M,
+) -> Element<'a, M> {
+    let bg = if active {
+        Color { a: 0.20, ..accent }
+    } else {
+        theme.surface_container_low()
+    };
+    let fg = if active {
+        accent
+    } else {
+        theme.on_surface_variant()
+    };
+    let border_color = if active {
+        accent
+    } else {
+        theme.outline_variant()
+    };
+    button(
+        text(label)
+            .font(theme.sans_font())
+            .size(theme.small_size_px())
+            .color(fg),
+    )
+    .padding(Padding::from([10.0, 18.0]))
+    .on_press(on_press)
+    .style(move |_, status| {
+        let hover = matches!(status, button::Status::Hovered | button::Status::Pressed);
+        let eff_bg = if hover {
+            Color { a: 0.28, ..accent }
+        } else {
+            bg
+        };
+        button::Style {
+            background: Some(eff_bg.into()),
+            text_color: fg,
+            border: Border {
+                color: border_color,
+                width: 1.0,
+                radius: 999.0.into(),
+            },
+            ..Default::default()
+        }
+    })
+    .into()
 }
 
 pub fn nav_item<'a, M: Clone + 'a>(
