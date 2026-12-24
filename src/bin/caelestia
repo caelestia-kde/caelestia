@@ -91,6 +91,7 @@ Commands
   shell [OPTS] [MESSAGE...]    start the shell, or message the running one
   safe-mode <on|off>           restart with plugins disabled, or restore them
   doctor [OPTS] [CHECK...]     diagnose the shell and fix the problems it owns
+  recovery [--auto]            open the standalone recovery window
   crash <show|copy|clear>      show, copy, or clear the shell's crash record
   install                      set up this user's half of the shell
   update [REF]                 update the shell and re-apply the configuration
@@ -434,6 +435,41 @@ cmd_doctor() {
     exec python3 "$helper" "$@"
 }
 
+cmd_recovery() {
+    local -a args=()
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --auto)
+                args+=(--auto)
+                shift
+                ;;
+            -h|--help)
+                printf 'Usage: caelestia recovery [--auto]\n'
+                return 0
+                ;;
+            *)
+                printf '[ERR] unknown option for recovery: %s\n' "$1" >&2
+                return 2
+                ;;
+        esac
+    done
+
+    local bin="$BIN_DIR/caelestia-recovery"
+    if [[ ! -x "$bin" ]]; then
+        bin="$(command -v caelestia-recovery 2>/dev/null || true)"
+    fi
+    if [[ -z "$bin" || ! -x "$bin" ]]; then
+        printf '[ERR] caelestia-recovery is not installed.\n' >&2
+        printf '      Run caelestia update (or scripts/08-build-shell.sh) to install it.\n' >&2
+        return 127
+    fi
+    if [[ -L "$bin" ]]; then
+        printf '[ERR] refusing to execute symlinked recovery binary: %s\n' "$bin" >&2
+        return 1
+    fi
+    exec "$bin" "${args[@]}"
+}
+
 cmd_crash() {
     local dir helper report
     dir="$(dirname -- "$CAELESTIA_SHELL_CONFIG")"
@@ -478,6 +514,9 @@ main() {
             ;;
         doctor)
             cmd_doctor "$@"
+            ;;
+        recovery)
+            cmd_recovery "$@"
             ;;
         crash)
             cmd_crash "$@"
