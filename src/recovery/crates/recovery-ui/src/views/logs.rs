@@ -11,6 +11,7 @@ use recovery_core::logs::{
 
 use crate::app::{Message, RecoveryApp};
 use crate::components::buttons::{ButtonVariant, filter_chip, text_button};
+use crate::components::common::{centered_message, pill_badge};
 use crate::theme::UiTheme;
 
 pub fn view<'a>(app: &'a RecoveryApp) -> Element<'a, Message> {
@@ -399,25 +400,6 @@ fn caused_by_chain<'a>(
         .into()
 }
 
-fn pill_badge<'a>(t: &UiTheme, label: String, bg: Color, fg: Color) -> Element<'a, Message> {
-    container(
-        text(label)
-            .font(t.sans_font())
-            .size(t.small_size_px())
-            .color(fg),
-    )
-    .padding(Padding::from([4.0, 12.0]))
-    .style(move |_| container::Style {
-        background: Some(bg.into()),
-        border: Border {
-            radius: 999.0.into(),
-            ..Default::default()
-        },
-        ..Default::default()
-    })
-    .into()
-}
-
 fn raw_view<'a>(
     t: &UiTheme,
     entries: &'a [LogEntry],
@@ -505,18 +487,4 @@ fn severity_color(t: &UiTheme, severity: LogSeverity) -> Color {
         LogSeverity::Info => t.primary(),
         LogSeverity::Debug => t.on_surface_variant(),
     }
-}
-
-fn centered_message<'a>(t: &UiTheme, label: &'a str, color: Color) -> Element<'a, Message> {
-    container(
-        text(label)
-            .font(t.sans_font())
-            .size(t.body_size_px())
-            .color(color),
-    )
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .align_x(Alignment::Center)
-    .align_y(Alignment::Center)
-    .into()
 }

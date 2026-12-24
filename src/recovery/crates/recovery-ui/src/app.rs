@@ -1,9 +1,9 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use iced::widget::{container, row, stack, text};
 use iced::{Alignment, Element, Length, Subscription, Task, Theme, window};
-use recovery_core::actions;
+use recovery_core::actions::{self, ShellPage};
 use recovery_core::context::RecoveryPaths;
 use recovery_core::doctor::{self, CheckStatus, DoctorReport};
 use recovery_core::ledger::{self, LedgerSnapshot, UnitStatus};
@@ -14,6 +14,9 @@ use crate::components::buttons::{ButtonVariant, text_button};
 use crate::components::sidebar::{SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, sidebar};
 use crate::theme::UiTheme;
 use crate::views;
+
+pub const DEFAULT_WINDOW_WIDTH: f32 = 1040.0;
+pub const DEFAULT_WINDOW_HEIGHT: f32 = 700.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -35,10 +38,21 @@ pub enum Message {
     ToggleLogGroup(String, bool),
     CopyLog,
     CopyLogDone(Result<String, String>),
+    RunDoctor,
+    RunDoctorCategory(String),
+    RunDoctorAutoFix,
+    RunDoctorFix(String),
+    ToggleDoctorDryRun,
+    ToggleDoctorArea(String),
+    ToggleDoctorCheck(String),
+    ToggleDoctorFix(String),
+    OpenDoctorFixUi(String, String),
+    CopyDoctorCommand(String),
+    CopyDoctorDone(Result<String, String>),
     WindowResized(f32, f32),
     Frame(Instant),
     UnitStatusLoaded(Result<UnitStatus, String>),
-    DoctorLoaded(Result<DoctorReport, String>),
+    DoctorLoaded(u64, bool, Result<DoctorReport, String>),
     LogsLoaded(u64, Result<Vec<LogEntry>, String>),
 }
 
@@ -49,6 +63,14 @@ pub struct RecoveryApp {
     pub unit_status: Option<UnitStatus>,
     pub unit_failed: bool,
     pub doctor: Option<DoctorReport>,
+    pub doctor_busy: bool,
+    pub doctor_dry_run: bool,
+    pub doctor_error: Option<String>,
+    pub doctor_status: Option<String>,
+    doctor_req_id: u64,
+    pub expanded_areas: HashSet<String>,
+    pub expanded_checks: HashSet<String>,
+    pub expanded_fixes: HashSet<String>,
     pub logs: Vec<LogEntry>,
     pub logs_loaded: bool,
     pub logs_error: Option<String>,
@@ -76,7 +98,11 @@ impl RecoveryApp {
             .map(|d| d.as_nanos() as u64)
             .unwrap_or(0)
             ^ u64::from(std::process::id());
-        let bg_shapes = ShapeField::seeded(seed, 860.0 - SIDEBAR_WIDTH, 580.0);
+        let bg_shapes = ShapeField::seeded(
+            seed,
+            DEFAULT_WINDOW_WIDTH - SIDEBAR_WIDTH,
+            DEFAULT_WINDOW_HEIGHT,
+        );
         let app = Self {
             paths: paths.clone(),
             theme,
@@ -84,6 +110,14 @@ impl RecoveryApp {
             unit_status: None,
             unit_failed: false,
             doctor: None,
+            doctor_busy: true,
+            doctor_dry_run: false,
+            doctor_error: None,
+            doctor_status: None,
+            doctor_req_id: 0,
+            expanded_areas: HashSet::new(),
+            expanded_checks: HashSet::new(),
+            expanded_fixes: HashSet::new(),
             logs: Vec::new(),
             logs_loaded: false,
             logs_error: None,
@@ -98,8 +132,8 @@ impl RecoveryApp {
             ledger,
             bg_shapes,
             last_frame: None,
-            window_width: 860.0,
-            window_height: 580.0,
+            window_width: DEFAULT_WINDOW_WIDTH,
+            window_height: DEFAULT_WINDOW_HEIGHT,
             sidebar_override: None,
         };
         let p1 = paths.clone();
@@ -116,7 +150,7 @@ impl RecoveryApp {
             ),
             Task::perform(
                 async move { doctor::run_scan(&p2).await.map_err(|e| e.to_string()) },
-                Message::DoctorLoaded,
+                |res| Message::DoctorLoaded(0, false, res),
             ),
             Task::perform(
                 async move { logs::fetch_journal(&p3).await.map_err(|e| e.to_string()) },
@@ -203,12 +237,21 @@ impl RecoveryApp {
         self.bg_shapes.set_bounds(main_w, self.window_height);
     }
 
+    fn begin_doctor_request(&mut self) -> (u64, RecoveryPaths) {
+        self.doctor_req_id = self.doctor_req_id.wrapping_add(1);
+        self.doctor_busy = true;
+        self.doctor_error = None;
+        self.doctor_status = None;
+        (self.doctor_req_id, self.paths.clone())
+    }
+
     pub fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::SelectTab(tab) => {
                 self.active_tab = tab;
                 self.last_frame = None;
                 self.copy_status = None;
+                self.doctor_status = None;
                 if self.window_width < SIDEBAR_BREAKPOINT {
                     self.sidebar_override = Some(false);
                 }
@@ -268,6 +311,113 @@ impl RecoveryApp {
                     Err(err) => err,
                 });
             }
+            Message::RunDoctor => {
+                let (req_id, p) = self.begin_doctor_request();
+                return Task::perform(
+                    async move { doctor::run_scan(&p).await.map_err(|e| e.to_string()) },
+                    move |res| Message::DoctorLoaded(req_id, false, res),
+                );
+            }
+            Message::RunDoctorCategory(cat) => {
+                let (req_id, p) = self.begin_doctor_request();
+                return Task::perform(
+                    async move {
+                        doctor::run_category_scan(&p, &cat)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    move |res| Message::DoctorLoaded(req_id, true, res),
+                );
+            }
+            Message::RunDoctorAutoFix => {
+                let dry_run = self.doctor_dry_run;
+                let (req_id, p) = self.begin_doctor_request();
+                return Task::perform(
+                    async move {
+                        doctor::run_auto_fix(&p, dry_run)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    move |res| Message::DoctorLoaded(req_id, false, res),
+                );
+            }
+            Message::RunDoctorFix(id) => {
+                let dry_run = self.doctor_dry_run;
+                let (req_id, p) = self.begin_doctor_request();
+                return Task::perform(
+                    async move {
+                        doctor::run_fix(&p, &id, dry_run)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    move |res| Message::DoctorLoaded(req_id, false, res),
+                );
+            }
+            Message::ToggleDoctorDryRun => {
+                self.doctor_dry_run = !self.doctor_dry_run;
+                self.doctor_status = None;
+            }
+            Message::OpenDoctorFixUi(kind, target) => match kind.as_str() {
+                "open_log" => {
+                    self.active_tab = Tab::Logs;
+                    self.doctor_status = None;
+                }
+                "open_folder" | "open_config" => {
+                    let res =
+                        actions::open_allowed_path(&self.paths, std::path::Path::new(&target));
+                    if let Err(err) = res {
+                        self.doctor_status = Some(err.to_string());
+                    }
+                }
+                "open_page" => {
+                    let page = if target == "updates" {
+                        ShellPage::Updates
+                    } else {
+                        ShellPage::Settings
+                    };
+                    let p = self.paths.clone();
+                    return Task::perform(
+                        async move {
+                            actions::open_shell_page(&p, page)
+                                .await
+                                .map_err(|e| e.to_string())
+                        },
+                        Message::CopyDoctorDone,
+                    );
+                }
+                _ => {}
+            },
+            Message::ToggleDoctorArea(area) => {
+                if !self.expanded_areas.remove(&area) {
+                    self.expanded_areas.insert(area);
+                }
+            }
+            Message::ToggleDoctorCheck(id) => {
+                if !self.expanded_checks.remove(&id) {
+                    self.expanded_checks.insert(id);
+                }
+            }
+            Message::ToggleDoctorFix(id) => {
+                if !self.expanded_fixes.remove(&id) {
+                    self.expanded_fixes.insert(id);
+                }
+            }
+            Message::CopyDoctorCommand(cmd) => {
+                return Task::perform(
+                    async move {
+                        actions::copy_to_clipboard(cmd)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::CopyDoctorDone,
+                );
+            }
+            Message::CopyDoctorDone(res) => {
+                self.doctor_status = Some(match res {
+                    Ok(msg) => msg,
+                    Err(err) => err,
+                });
+            }
             Message::WindowResized(w, h) => {
                 let crossed =
                     (self.window_width >= SIDEBAR_BREAKPOINT) != (w >= SIDEBAR_BREAKPOINT);
@@ -293,10 +443,60 @@ impl RecoveryApp {
                 self.unit_status = None;
                 self.unit_failed = true;
             }
-            Message::DoctorLoaded(Ok(report)) => {
-                self.doctor = Some(report);
+            Message::DoctorLoaded(req_id, partial, Ok(report)) => {
+                if req_id != self.doctor_req_id {
+                    return Task::none();
+                }
+                self.doctor_busy = false;
+                self.doctor_error = None;
+                let fixed = report
+                    .actions
+                    .iter()
+                    .filter(|a| a.changed && !a.dry_run)
+                    .count();
+                let previews: Vec<&str> = report
+                    .actions
+                    .iter()
+                    .filter(|a| a.dry_run && !a.message.is_empty())
+                    .map(|a| a.message.as_str())
+                    .collect();
+                if !previews.is_empty() {
+                    self.doctor_status = Some(format!("Dry run: {}", previews.join(" · ")));
+                } else if fixed > 0 {
+                    self.doctor_status = Some(if fixed == 1 {
+                        "Applied 1 fix".into()
+                    } else {
+                        format!("Applied {fixed} fixes")
+                    });
+                } else if let Some(msg) = report
+                    .actions
+                    .iter()
+                    .find(|a| !a.changed && !a.message.is_empty())
+                    .map(|a| a.message.clone())
+                {
+                    self.doctor_status = Some(msg);
+                } else if let Some(note) = report.notes.first() {
+                    self.doctor_status = Some(note.clone());
+                } else if partial {
+                    self.doctor_status = Some("Re-checked".into());
+                }
+                if partial && let Some(existing) = &mut self.doctor {
+                    doctor::merge_partial_report(existing, report);
+                } else {
+                    self.doctor = Some(report);
+                }
             }
-            Message::DoctorLoaded(Err(_)) => {}
+            Message::DoctorLoaded(req_id, _, Err(err)) => {
+                if req_id != self.doctor_req_id {
+                    return Task::none();
+                }
+                self.doctor_busy = false;
+                if self.doctor.is_some() {
+                    self.doctor_status = Some(err);
+                } else {
+                    self.doctor_error = Some(err);
+                }
+            }
             Message::LogsLoaded(req_id, Ok(entries)) => {
                 if req_id != self.logs_req_id {
                     return Task::none();
@@ -322,7 +522,7 @@ impl RecoveryApp {
         let main_view: Element<'_, Message> = match self.active_tab {
             Tab::Home => views::home::view(self),
             Tab::Logs => views::logs::view(self),
-            Tab::Doctor => tab_heading(t, "Doctor"),
+            Tab::Doctor => views::doctor::view(self),
             Tab::System => tab_heading(t, "System"),
         };
 

@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 use iced::{Pixels, Settings, Size, window};
 use recovery_core::context::{RecoveryPaths, try_acquire_instance_lock};
 
-use crate::app::RecoveryApp;
+use crate::app::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, RecoveryApp};
 use crate::theme::UiTheme;
 
 fn main() -> Result<()> {
@@ -60,7 +60,7 @@ fn main() -> Result<()> {
         ..Default::default()
     })
     .window(window::Settings {
-        size: Size::new(860.0, 580.0),
+        size: Size::new(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT),
         min_size: Some(Size::new(360.0, 300.0)),
         ..Default::default()
     })

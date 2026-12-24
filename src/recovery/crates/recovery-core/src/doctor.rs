@@ -8,6 +8,18 @@ use crate::context::{MAX_COMMAND_BYTES, RecoveryPaths, validate_check_id};
 
 const DOCTOR_TIMEOUT: Duration = Duration::from_secs(25);
 
+pub const CATEGORY_ORDER: [&str; 9] = [
+    "Startup",
+    "Install",
+    "Environment",
+    "Config",
+    "Plugins",
+    "KDE",
+    "Dependencies",
+    "Services",
+    "Resources",
+];
+
 #[derive(Debug, Clone, Deserialize, Default)]
 #[serde(default)]
 pub struct DoctorReport {
@@ -69,6 +81,30 @@ impl CheckStatus {
     pub fn is_issue(self) -> bool {
         matches!(self, Self::Error | Self::Warning)
     }
+
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Ok => "OK",
+            Self::Info => "Info",
+            Self::Warning => "Warning",
+            Self::Error => "Error",
+            Self::Skipped => "Skipped",
+            Self::Unknown => "Unknown",
+        }
+    }
+
+    #[must_use]
+    pub const fn rank(self) -> u8 {
+        match self {
+            Self::Error => 0,
+            Self::Warning => 1,
+            Self::Skipped => 2,
+            Self::Info => 3,
+            Self::Ok => 4,
+            Self::Unknown => 5,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
@@ -125,20 +161,124 @@ pub fn is_safe_fix(spec: &FixSpec) -> bool {
     spec.kind == FixKind::Auto
 }
 
+#[must_use]
+pub fn has_safe_fixes(report: &DoctorReport) -> bool {
+    report.checks.iter().any(|c| {
+        c.status.is_issue() && c.blocked_by.is_empty() && c.fix.as_ref().is_some_and(is_safe_fix)
+    })
+}
+
+#[must_use]
+pub fn attention_checks(report: &DoctorReport) -> Vec<&CheckRecord> {
+    let mut items: Vec<&CheckRecord> = report
+        .checks
+        .iter()
+        .filter(|c| c.status.is_issue())
+        .collect();
+    items.sort_by_key(|c| (c.status.rank(), !c.blocked_by.is_empty()));
+    items
+}
+
+#[must_use]
+pub fn checks_by_category(report: &DoctorReport) -> Vec<(&str, Vec<&CheckRecord>)> {
+    let mut groups: Vec<(&str, Vec<&CheckRecord>)> = Vec::new();
+    for cat in CATEGORY_ORDER {
+        let items: Vec<&CheckRecord> = report.checks.iter().filter(|c| c.category == cat).collect();
+        if !items.is_empty() {
+            groups.push((cat, items));
+        }
+    }
+    for check in &report.checks {
+        if CATEGORY_ORDER.contains(&check.category.as_str()) {
+            continue;
+        }
+        let cat = check.category.as_str();
+        if let Some((_, list)) = groups.iter_mut().find(|(name, _)| *name == cat) {
+            list.push(check);
+        } else {
+            groups.push((cat, vec![check]));
+        }
+    }
+    for (_, list) in &mut groups {
+        list.sort_by_key(|c| c.status.rank());
+    }
+    groups
+}
+
+pub fn merge_partial_report(existing: &mut DoctorReport, partial: DoctorReport) {
+    for incoming in partial.checks {
+        if let Some(slot) = existing.checks.iter_mut().find(|c| c.id == incoming.id) {
+            *slot = incoming;
+        } else {
+            existing.checks.push(incoming);
+        }
+    }
+    let mut summary = DoctorSummary::default();
+    for check in &existing.checks {
+        if check.fixed {
+            summary.fixed += 1;
+        }
+        match check.status {
+            CheckStatus::Ok => summary.ok += 1,
+            CheckStatus::Info => summary.info += 1,
+            CheckStatus::Warning => summary.warning += 1,
+            CheckStatus::Error => summary.error += 1,
+            CheckStatus::Skipped => summary.skipped += 1,
+            CheckStatus::Unknown => {}
+        }
+    }
+    existing.summary = summary;
+    existing.actions = partial.actions;
+    existing.notes = partial.notes;
+}
+
 pub async fn run_scan(paths: &RecoveryPaths) -> Result<DoctorReport, RecoveryError> {
     let args = ["--json"];
     run_doctor(paths, &args).await
 }
 
-pub async fn run_fix(paths: &RecoveryPaths, check_id: &str) -> Result<DoctorReport, RecoveryError> {
-    let valid_id = validate_check_id(check_id)?;
-    let args = ["--json", "--fix", valid_id];
+pub async fn run_category_scan(
+    paths: &RecoveryPaths,
+    category: &str,
+) -> Result<DoctorReport, RecoveryError> {
+    if !CATEGORY_ORDER.contains(&category) {
+        return Err(RecoveryError::InvalidIdentifier(category.to_owned()));
+    }
+    let args = ["--json", "--category", category];
     run_doctor(paths, &args).await
 }
 
-pub async fn run_auto_fix(paths: &RecoveryPaths) -> Result<DoctorReport, RecoveryError> {
-    let args = ["--json", "--auto-fix"];
+pub async fn run_check_scan(
+    paths: &RecoveryPaths,
+    check_id: &str,
+) -> Result<DoctorReport, RecoveryError> {
+    let valid_id = validate_check_id(check_id)?;
+    let args = ["--json", valid_id];
     run_doctor(paths, &args).await
+}
+
+pub async fn run_fix(
+    paths: &RecoveryPaths,
+    check_id: &str,
+    dry_run: bool,
+) -> Result<DoctorReport, RecoveryError> {
+    let valid_id = validate_check_id(check_id)?;
+    if dry_run {
+        run_doctor(paths, &["--json", "--dry-run", "--fix", valid_id]).await
+    } else {
+        run_doctor(paths, &["--json", "--fix", valid_id]).await
+    }
+}
+
+pub async fn run_auto_fix(
+    paths: &RecoveryPaths,
+    dry_run: bool,
+) -> Result<DoctorReport, RecoveryError> {
+    if dry_run {
+        run_doctor(paths, &["--json", "--dry-run", "--auto-fix"]).await
+    } else {
+        run_doctor(paths, &["--json", "--auto-fix"]).await
+    }
 }
 
 async fn run_doctor(paths: &RecoveryPaths, flags: &[&str]) -> Result<DoctorReport, RecoveryError> {
@@ -214,6 +354,11 @@ mod tests {
                     "id": "future.check",
                     "category": "Other",
                     "status": "totally_new_status"
+                },
+                {
+                    "id": "future.err",
+                    "category": "Other",
+                    "status": "error"
                 }
             ],
             "actions": [
@@ -237,5 +382,37 @@ mod tests {
             report.checks[0].fix.as_ref().map(|f| f.kind),
             Some(FixKind::Manual)
         );
+
+        let attention = attention_checks(&report);
+        assert_eq!(attention.len(), 3);
+        assert_eq!(attention[0].id, "install.qml-libraries");
+        assert_eq!(attention[1].id, "future.err");
+        assert_eq!(attention[2].id, "resources.disk");
+        assert!(!has_safe_fixes(&report));
+
+        let areas = checks_by_category(&report);
+        assert_eq!(areas[0].0, "Install");
+        assert_eq!(areas[1].0, "Environment");
+        assert_eq!(areas[2].0, "Plugins");
+        assert_eq!(areas[3].0, "Resources");
+        assert_eq!(areas[4].0, "Other");
+        assert_eq!(areas[4].1[0].id, "future.err");
+        assert_eq!(areas[4].1[1].id, "future.check");
+
+        let mut merged = report.clone();
+        let partial = DoctorReport {
+            schema: 1,
+            checks: vec![CheckRecord {
+                id: "resources.disk".into(),
+                category: "Resources".into(),
+                status: CheckStatus::Ok,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        merge_partial_report(&mut merged, partial);
+        assert_eq!(merged.summary.warning, 0);
+        assert_eq!(merged.summary.error, 2);
+        assert_eq!(merged.summary.ok, 1);
     }
 }
