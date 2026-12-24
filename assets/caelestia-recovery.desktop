@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Caelestia Recovery
+Comment=Check Caelestia shell health, read logs, and recover from startup errors
+Icon=caelestia
+Exec=caelestia recovery
+Terminal=false
+NoDisplay=false
+StartupWMClass=caelestia-recovery
+Categories=System;Utility;
+Keywords=caelestia;shell;health;doctor;recovery;crash;logs;

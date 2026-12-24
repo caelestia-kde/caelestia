@@ -247,6 +247,7 @@ shell_health_healthy() {
     dir="$(shell_health_dir)"
     shell_health_write shell-healthy "$(date +%s)|$(shell_health_build)" || true
     rm -f "$dir/shell-streak" "$dir/rollback-attempted" "$dir/rollback-point" 2>/dev/null || true
+    shell_health_clear_notified
 }
 
 # Folders the Quickshell crash handler wrote, newest first, as <epoch>|<path>. The handler
@@ -286,7 +287,10 @@ shell_health_safe_mode() { # <on|off>
     dir="$(shell_health_dir)"
     case "${1:-}" in
         on) shell_health_touch safe-mode || return 2 ;;
-        off) rm -f "$dir/safe-mode" "$dir/shell-streak" "$dir/rollback-attempted" 2>/dev/null || true ;;
+        off)
+            rm -f "$dir/safe-mode" "$dir/shell-streak" "$dir/rollback-attempted" 2>/dev/null || true
+            shell_health_clear_notified
+            ;;
         *)
             printf 'Usage: caelestia safe-mode <on|off>\n' >&2
             return 2
@@ -295,11 +299,55 @@ shell_health_safe_mode() { # <on|off>
     return 0
 }
 
+shell_health_runtime_dir_path() {
+    if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ] && [ ! -L "$XDG_RUNTIME_DIR" ]; then
+        printf '%s/caelestia\n' "$XDG_RUNTIME_DIR"
+    else
+        printf '%s/run\n' "$(shell_health_dir)"
+    fi
+}
+
+shell_health_clear_notified() {
+    local base marker owner uid
+    uid="$(id -u)"
+    base="$(shell_health_runtime_dir_path)"
+    [ -d "$base" ] && [ ! -L "$base" ] || return 0
+    owner="$(stat -c '%u' -- "$base" 2>/dev/null || true)"
+    [ "$owner" = "$uid" ] || return 0
+    marker="$base/shell-failed-notified"
+    if [ -e "$marker" ] && [ ! -L "$marker" ]; then
+        rm -f "$marker" 2>/dev/null || true
+    fi
+}
+
+shell_health_private_runtime_dir() {
+    local base owner uid
+    uid="$(id -u)"
+    base="$(shell_health_runtime_dir_path)"
+    if [ -L "$base" ]; then
+        return 1
+    fi
+    if ! [ -d "$base" ]; then
+        install -d -m 700 -- "$base" 2>/dev/null || return 1
+    fi
+    [ ! -L "$base" ] && [ -d "$base" ] || return 1
+    owner="$(stat -c '%u' -- "$base" 2>/dev/null || true)"
+    [ "$owner" = "$uid" ] || return 1
+    chmod 700 -- "$base" 2>/dev/null || true
+    printf '%s\n' "$base"
+}
+
+shell_health_mark_notified() {
+    local marker="$1"
+    : > "$marker" 2>/dev/null || return 0
+    chmod 600 -- "$marker" 2>/dev/null || true
+}
+
 # The unit gave up: every escalation was already tried. Say so once, in the journal and
 # as a notification when anything is left to draw one (the shell is the notification
 # server, so that usually means kdialog or nothing at all).
 shell_health_failed() {
-    local count detail marker message
+    local count detail runtime_dir marker message recovery_bin
     count="$(shell_health_streak_count)"
     detail="$(shell_health_read shell-crash)"
     message="Caelestia did not start after ${count} attempts. Run 'caelestia shell -l' to see why."
@@ -309,17 +357,53 @@ shell_health_failed() {
         printf 'Last failure: %s\n' "$detail" >&2
     fi
 
-    marker="${XDG_RUNTIME_DIR:-}/caelestia-shell-failed-notified"
-    if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ -e "$marker" ]; then
+    if [ "$count" -lt "$SAFE_MODE_AFTER" ]; then
+        shell_health_clear_notified
         return 0
     fi
+
+    runtime_dir="$(shell_health_private_runtime_dir 2>/dev/null || true)"
+    if [ -z "$runtime_dir" ]; then
+        return 0
+    fi
+    marker="$runtime_dir/shell-failed-notified"
+    if [ -L "$marker" ] || [ -e "$marker" ]; then
+        return 0
+    fi
+
+    if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+        recovery_bin="${CAELESTIA_RECOVERY_BIN:-}"
+        if [ -z "$recovery_bin" ]; then
+            recovery_bin="$(command -v caelestia-recovery 2>/dev/null || true)"
+        fi
+        if [ -z "$recovery_bin" ]; then
+            for candidate in "$HOME/.local/bin/caelestia-recovery" "/usr/bin/caelestia-recovery"; do
+                if [ -f "$candidate" ] && [ -x "$candidate" ]; then
+                    recovery_bin="$candidate"
+                    break
+                fi
+            done
+        fi
+        if [ -n "$recovery_bin" ] && [ -f "$recovery_bin" ] && [ -x "$recovery_bin" ] && [ ! -L "$recovery_bin" ]; then
+            if command -v systemd-run >/dev/null 2>&1 &&
+                systemd-run --user --collect --no-block "$recovery_bin" --auto </dev/null >/dev/null 2>&1; then
+                shell_health_mark_notified "$marker"
+                return 0
+            elif command -v setsid >/dev/null 2>&1 &&
+                setsid -f "$recovery_bin" --auto </dev/null >/dev/null 2>&1; then
+                shell_health_mark_notified "$marker"
+                return 0
+            fi
+        fi
+    fi
+
     command -v timeout >/dev/null 2>&1 || return 0
     if command -v notify-send >/dev/null 2>&1 &&
         timeout 2s notify-send -a Caelestia -u critical -i dialog-error 'Caelestia did not start' "$message" 2>/dev/null; then
-        : > "$marker" 2>/dev/null || true
+        shell_health_mark_notified "$marker"
     elif command -v kdialog >/dev/null 2>&1 &&
         timeout 4s kdialog --title 'Caelestia did not start' --passivepopup "$message" 8 2>/dev/null; then
-        : > "$marker" 2>/dev/null || true
+        shell_health_mark_notified "$marker"
     fi
     return 0
 }
@@ -407,6 +491,7 @@ shell_health_clear() {
     local dir
     dir="$(shell_health_dir)"
     rm -f "$dir/shell-start" "$dir/shell-crash" "$dir/shell-streak" "$dir/shell-recovery" 2>/dev/null || true
+    shell_health_clear_notified
 }
 
 main() {
