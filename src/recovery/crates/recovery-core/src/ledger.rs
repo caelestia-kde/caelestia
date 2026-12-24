@@ -6,7 +6,7 @@ use chrono::{DateTime, Local};
 
 use crate::context::{MAX_STATE_BYTES, RecoveryPaths, read_bounded};
 
-const SAFE_MODE_AFTER: u32 = 3;
+pub const SAFE_MODE_AFTER: u32 = 3;
 const CRASH_LOOP_COUNT: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

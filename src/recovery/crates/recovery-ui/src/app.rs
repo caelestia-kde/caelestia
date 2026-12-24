@@ -5,20 +5,22 @@ use iced::widget::{container, row, stack};
 use iced::{Border, Color, Element, Length, Padding, Subscription, Task, Theme, keyboard, window};
 use recovery_core::actions::{self, InstallOrigin, RebuildLaunch, ShellPage};
 use recovery_core::context::RecoveryPaths;
-use recovery_core::doctor::{self, CheckStatus, DoctorReport};
+use recovery_core::doctor::{self, DoctorReport};
 use recovery_core::ledger::{self, LedgerSnapshot, UnitStatus};
 use recovery_core::logs::{self, LogEntry, LogGroupBy, LogSummary};
 use recovery_core::theme::{self as core_theme, AppearanceHints, Scheme, ThemeStamp};
 
 use crate::components::background_shapes::ShapeField;
-use crate::components::motion::{AnimValue, lerp_color};
+use crate::components::motion::AnimValue;
+use crate::components::motion::lerp_color;
+use crate::components::shape::CYCLE_SHAPE_COUNT;
 use crate::components::sidebar::{PANE_MARGIN, content_pane_size, sidebar};
 use crate::routes::{Route, Tab};
 use crate::theme::UiTheme;
 use crate::views;
 
-pub const DEFAULT_WINDOW_WIDTH: f32 = 1040.0;
-pub const DEFAULT_WINDOW_HEIGHT: f32 = 700.0;
+pub const DEFAULT_WINDOW_WIDTH: f32 = 1080.0;
+pub const DEFAULT_WINDOW_HEIGHT: f32 = 720.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SystemDialog {
@@ -119,6 +121,7 @@ pub struct RecoveryApp {
     pub modal_scrim: AnimValue,
     pub modal_progress: AnimValue,
     pub bg_shapes: ShapeField,
+    pub home_shape_phase: f32,
     last_frame: Option<Instant>,
     window_width: f32,
     window_height: f32,
@@ -186,6 +189,7 @@ impl RecoveryApp {
             modal_scrim: AnimValue::snapped(0.0),
             modal_progress: AnimValue::snapped(0.0),
             bg_shapes,
+            home_shape_phase: 0.0,
             last_frame: None,
             window_width: DEFAULT_WINDOW_WIDTH,
             window_height: DEFAULT_WINDOW_HEIGHT,
@@ -232,32 +236,6 @@ impl RecoveryApp {
             .get(key)
             .copied()
             .unwrap_or(default_collapsed)
-    }
-
-    #[must_use]
-    pub fn home_highlight(&self) -> Option<(&str, &'static str, Tab)> {
-        if self.log_summary.has_library_issue {
-            return Some((
-                "A compiled shell library is missing or out of date",
-                "Open System →",
-                Tab::System,
-            ));
-        }
-        if self.log_summary.has_qt_mismatch {
-            return Some(("Qt version mismatch detected", "Open System →", Tab::System));
-        }
-        if self.ledger.safe_mode {
-            return Some(("Running in plugin safe mode", "Open System →", Tab::System));
-        }
-        if let Some(report) = &self.doctor
-            && report.checks.iter().any(|c| c.status == CheckStatus::Error)
-        {
-            return Some(("Checks reported errors", "Open Doctor →", Tab::Doctor));
-        }
-        if self.log_summary.errors > 0 || self.ledger.crash.is_some() {
-            return Some(("Errors found in shell logs", "Open Logs →", Tab::Logs));
-        }
-        None
     }
 
     #[must_use]
@@ -871,7 +849,10 @@ impl RecoveryApp {
                         && self.is_running()
                         && self.theme.anim_enabled()
                     {
-                        self.bg_shapes.step(dt * self.theme.anim_speed());
+                        let speed = self.theme.anim_speed();
+                        self.bg_shapes.step(dt * speed);
+                        self.home_shape_phase = (self.home_shape_phase + dt * speed * 0.22)
+                            .rem_euclid(CYCLE_SHAPE_COUNT as f32);
                     }
                     self.home_badge_scale.tick(dt);
                     self.home_badge_color_t.tick(dt);

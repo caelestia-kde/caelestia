@@ -4,6 +4,10 @@ use iced::widget::canvas::{self, Canvas, Frame, Geometry, Path, Stroke, path};
 use iced::widget::{container, stack, text};
 use iced::{Alignment, Color, Element, Font, Length, Point, Rectangle, Renderer, Theme};
 
+pub fn health_ring_diameter(size_px: f32) -> f32 {
+    (size_px * 6.2).clamp(112.0, 148.0)
+}
+
 pub fn health_ring<'a, M: 'a>(
     ratio: f32,
     label: String,
@@ -13,7 +17,7 @@ pub fn health_ring<'a, M: 'a>(
     font: Font,
     size_px: f32,
 ) -> Element<'a, M> {
-    let diameter = (size_px * 6.2).clamp(112.0, 148.0);
+    let diameter = health_ring_diameter(size_px);
     let ring = Canvas::new(RingProgram {
         ratio: ratio.clamp(0.0, 1.0),
         accent,

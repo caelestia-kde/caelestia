@@ -101,7 +101,7 @@ fn main() -> Result<()> {
     })
     .window(window::Settings {
         size: Size::new(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT),
-        min_size: Some(Size::new(800.0, 500.0)),
+        min_size: Some(Size::new(960.0, 560.0)),
         icon: window_icon,
         platform_specific: window::settings::PlatformSpecific {
             application_id: APP_ID.to_owned(),
