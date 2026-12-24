@@ -34,6 +34,7 @@ src/kde/shells/caelestia.desktop/
 └── contents/
     └── lockscreen/
         ├── LockScreen.qml                 # Main shell entry wrapper (exposes `locked` to kscreenlocker)
+        ├── LockScreenMonitors.qml         # Shared KScreen output resolution for multi-monitor display choice
         ├── LockScreenUi.qml               # Root UI layout, scaling, wallpaper blur, & palette
         ├── components/
         │   ├── ClockWidget.qml            # Stacked hour/minute clock & formatted date
@@ -50,7 +51,8 @@ src/kde/shells/caelestia.desktop/
         │   └── ShellCall.qml              # One caelestia-shell-ipc call, stdout only
         └── scripts/
             ├── sysinfo.py                 # system info fetch script
-            └── face-auth-status.sh        # face provider, PAM and kscreenlocker readiness probe
+            ├── face-auth-status.sh        # face provider, PAM and kscreenlocker readiness probe
+            └── kscreen-layout.sh          # display-aware kscreen-doctor -j wrapper for lockscreen greeter
 ```
 
 ## Blur and radii
