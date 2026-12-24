@@ -367,6 +367,11 @@ for desktop_file in quickshell.desktop org.quickshell.desktop; do
     fi
 done
 
+if [[ -f "$HOME/.local/share/applications/caelestia-recovery.desktop" ]]; then
+    rm -f "$HOME/.local/share/applications/caelestia-recovery.desktop"
+    ok "Removed ~/.local/share/applications/caelestia-recovery.desktop"
+fi
+
 for qml_mod in Caelestia M3Shapes; do
     if [[ -d "$HOME/.local/lib/qt6/qml/$qml_mod" ]]; then
         rm -rf "$HOME/.local/lib/qt6/qml/$qml_mod"
@@ -554,7 +559,7 @@ for source_file in "$BUNDLE_DIR"/src/bin/*; do
     fi
 done
 
-for name in kcolorpicker qs-kwin-bridge.py caelestia-shortcuts caelestia-keyd-run ydotoold-wrapper caelestia-autostart.sh caelestia-cliphist; do
+for name in kcolorpicker qs-kwin-bridge.py caelestia-shortcuts caelestia-keyd-run ydotoold-wrapper caelestia-autostart.sh caelestia-cliphist caelestia-recovery; do
     bin_target="$HOME/.local/bin/$name"
     if [[ -f "$bin_target" ]]; then
         rm -f "$bin_target"
