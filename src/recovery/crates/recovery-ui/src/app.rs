@@ -1,0 +1,262 @@
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use iced::widget::{container, row, stack, text};
+use iced::{Alignment, Element, Length, Subscription, Task, Theme, window};
+use recovery_core::actions;
+use recovery_core::context::RecoveryPaths;
+use recovery_core::doctor::{self, CheckStatus, DoctorReport};
+use recovery_core::ledger::{self, LedgerSnapshot, UnitStatus};
+use recovery_core::logs::{self, LogEntry, LogSummary};
+
+use crate::components::background_shapes::ShapeField;
+use crate::components::buttons::{ButtonVariant, text_button};
+use crate::components::sidebar::{SIDEBAR_BREAKPOINT, SIDEBAR_WIDTH, sidebar};
+use crate::theme::UiTheme;
+use crate::views;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tab {
+    Home,
+    Logs,
+    Doctor,
+    System,
+}
+
+#[derive(Debug, Clone)]
+pub enum Message {
+    SelectTab(Tab),
+    ToggleSidebar,
+    WindowResized(f32, f32),
+    Frame(Instant),
+    UnitStatusLoaded(Result<UnitStatus, String>),
+    DoctorLoaded(Result<DoctorReport, String>),
+    LogsLoaded(Result<Vec<LogEntry>, String>),
+}
+
+pub struct RecoveryApp {
+    pub theme: UiTheme,
+    pub active_tab: Tab,
+    pub unit_status: Option<UnitStatus>,
+    pub unit_failed: bool,
+    pub doctor: Option<DoctorReport>,
+    pub log_summary: LogSummary,
+    pub ledger: LedgerSnapshot,
+    pub bg_shapes: ShapeField,
+    last_frame: Option<Instant>,
+    window_width: f32,
+    window_height: f32,
+    sidebar_override: Option<bool>,
+}
+
+impl RecoveryApp {
+    pub fn boot(paths: RecoveryPaths, theme: UiTheme) -> (Self, Task<Message>) {
+        let ledger = ledger::read_ledger(&paths);
+        let seed = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0)
+            ^ u64::from(std::process::id());
+        let bg_shapes = ShapeField::seeded(seed, 860.0 - SIDEBAR_WIDTH, 580.0);
+        let app = Self {
+            theme,
+            active_tab: Tab::Home,
+            unit_status: None,
+            unit_failed: false,
+            doctor: None,
+            log_summary: LogSummary::default(),
+            ledger,
+            bg_shapes,
+            last_frame: None,
+            window_width: 860.0,
+            window_height: 580.0,
+            sidebar_override: None,
+        };
+        let p1 = paths.clone();
+        let p2 = paths.clone();
+        let p3 = paths;
+        let task = Task::batch([
+            Task::perform(
+                async move {
+                    actions::fetch_unit_status(&p1)
+                        .await
+                        .map_err(|e| e.to_string())
+                },
+                Message::UnitStatusLoaded,
+            ),
+            Task::perform(
+                async move { doctor::run_scan(&p2).await.map_err(|e| e.to_string()) },
+                Message::DoctorLoaded,
+            ),
+            Task::perform(
+                async move { logs::fetch_journal(&p3).await.map_err(|e| e.to_string()) },
+                Message::LogsLoaded,
+            ),
+        ]);
+        (app, task)
+    }
+
+    #[must_use]
+    pub fn is_running(&self) -> bool {
+        self.unit_status
+            .as_ref()
+            .is_some_and(UnitStatus::is_running)
+    }
+
+    #[must_use]
+    pub fn sidebar_open(&self) -> bool {
+        self.sidebar_override
+            .unwrap_or(self.window_width >= SIDEBAR_BREAKPOINT)
+    }
+
+    #[must_use]
+    pub fn home_highlight(&self) -> Option<(&str, &'static str, Tab)> {
+        if self.log_summary.has_library_issue {
+            return Some((
+                "A compiled shell library is missing or out of date",
+                "Open System →",
+                Tab::System,
+            ));
+        }
+        if self.log_summary.has_qt_mismatch {
+            return Some(("Qt version mismatch detected", "Open System →", Tab::System));
+        }
+        if self.ledger.safe_mode {
+            return Some(("Running in plugin safe mode", "Open System →", Tab::System));
+        }
+        if let Some(report) = &self.doctor
+            && report.checks.iter().any(|c| c.status == CheckStatus::Error)
+        {
+            return Some(("Checks reported errors", "Open Doctor →", Tab::Doctor));
+        }
+        if self.log_summary.errors > 0 || self.ledger.crash.is_some() {
+            return Some(("Errors found in shell logs", "Open Logs →", Tab::Logs));
+        }
+        None
+    }
+
+    #[must_use]
+    pub fn title(&self) -> String {
+        "Caelestia Recovery".into()
+    }
+
+    #[must_use]
+    pub fn iced_theme(&self) -> Theme {
+        self.theme.to_iced_theme()
+    }
+
+    pub fn subscription(&self) -> Subscription<Message> {
+        let resize = window::resize_events()
+            .map(|(_, size)| Message::WindowResized(size.width, size.height));
+        if self.active_tab == Tab::Home && self.is_running() && self.theme.anim_enabled() {
+            let frames = window::frames().map(Message::Frame);
+            Subscription::batch([resize, frames])
+        } else {
+            resize
+        }
+    }
+
+    fn sync_bg_bounds(&mut self) {
+        let main_w = if self.sidebar_open() {
+            (self.window_width - SIDEBAR_WIDTH).max(1.0)
+        } else {
+            self.window_width
+        };
+        self.bg_shapes.set_bounds(main_w, self.window_height);
+    }
+
+    pub fn update(&mut self, msg: Message) -> Task<Message> {
+        match msg {
+            Message::SelectTab(tab) => {
+                self.active_tab = tab;
+                self.last_frame = None;
+                if self.window_width < SIDEBAR_BREAKPOINT {
+                    self.sidebar_override = Some(false);
+                }
+                self.sync_bg_bounds();
+            }
+            Message::ToggleSidebar => {
+                let next = !self.sidebar_open();
+                self.sidebar_override = Some(next);
+                self.sync_bg_bounds();
+            }
+            Message::WindowResized(w, h) => {
+                let crossed =
+                    (self.window_width >= SIDEBAR_BREAKPOINT) != (w >= SIDEBAR_BREAKPOINT);
+                self.window_width = w;
+                self.window_height = h;
+                if crossed {
+                    self.sidebar_override = None;
+                }
+                self.sync_bg_bounds();
+            }
+            Message::Frame(now) => {
+                if let Some(prev) = self.last_frame {
+                    let dt = now.duration_since(prev).as_secs_f32().clamp(0.0, 0.1);
+                    self.bg_shapes.step(dt * self.theme.anim_speed());
+                }
+                self.last_frame = Some(now);
+            }
+            Message::UnitStatusLoaded(Ok(status)) => {
+                self.unit_status = Some(status);
+                self.unit_failed = false;
+            }
+            Message::UnitStatusLoaded(Err(_)) => {
+                self.unit_status = None;
+                self.unit_failed = true;
+            }
+            Message::DoctorLoaded(Ok(report)) => {
+                self.doctor = Some(report);
+            }
+            Message::DoctorLoaded(Err(_)) => {}
+            Message::LogsLoaded(Ok(entries)) => {
+                self.log_summary = logs::summarize_logs(&entries);
+            }
+            Message::LogsLoaded(Err(_)) => {}
+        }
+        Task::none()
+    }
+
+    pub fn view(&self) -> Element<'_, Message> {
+        let t = &self.theme;
+        let main_view: Element<'_, Message> = match self.active_tab {
+            Tab::Home => views::home::view(self),
+            Tab::Logs => tab_heading(t, "Logs"),
+            Tab::Doctor => tab_heading(t, "Doctor"),
+            Tab::System => tab_heading(t, "System"),
+        };
+
+        let base: Element<'_, Message> = if self.sidebar_open() {
+            row![sidebar(t, self.active_tab), main_view]
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .into()
+        } else {
+            main_view
+        };
+
+        let toggle_label = if self.sidebar_open() { "×" } else { "☰" };
+        let toggle = container(text_button(
+            t,
+            ButtonVariant::Tonal,
+            toggle_label,
+            Some(Message::ToggleSidebar),
+        ))
+        .padding(10);
+
+        stack![base, toggle].into()
+    }
+}
+
+fn tab_heading<'a>(t: &UiTheme, label: &'static str) -> Element<'a, Message> {
+    container(
+        text(label)
+            .font(t.title_font())
+            .size(t.title_size_px())
+            .color(t.on_surface_variant()),
+    )
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .align_x(Alignment::Center)
+    .align_y(Alignment::Center)
+    .into()
+}

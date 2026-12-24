@@ -25,6 +25,8 @@ pub struct RecoveryPaths {
     pub doctor_script: PathBuf,
     pub crash_report_script: PathBuf,
     pub caelestia_config_dir: PathBuf,
+    pub shell_json: PathBuf,
+    pub kdeglobals: PathBuf,
     pub scheme_json: PathBuf,
     pub tokens_json: PathBuf,
     pub install_dir: PathBuf,
@@ -82,6 +84,8 @@ impl RecoveryPaths {
         };
 
         let caelestia_config_dir = config_home.join("caelestia");
+        let shell_json = caelestia_config_dir.join("shell.json");
+        let kdeglobals = config_home.join("kdeglobals");
         let scheme_json = state_home.join("caelestia/scheme.json");
         let tokens_json = caelestia_config_dir.join("shell-tokens.json");
 
@@ -97,6 +101,8 @@ impl RecoveryPaths {
             doctor_script,
             crash_report_script,
             caelestia_config_dir,
+            shell_json,
+            kdeglobals,
             scheme_json,
             tokens_json,
             install_dir,
