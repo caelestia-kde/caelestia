@@ -539,7 +539,7 @@ install_recovery_binary() {
 }
 
 try_download_prebuilt_recovery() {
-    local arch tag url tmp_bin
+    local arch tag url dest expected_digest tmp_bin
     arch="$(uname -m)"
     case "$arch" in
         x86_64|aarch64) ;;
@@ -551,6 +551,18 @@ try_download_prebuilt_recovery() {
     else
         url="https://github.com/caelestia-kde/recovery/releases/latest/download/caelestia-recovery-${arch}"
     fi
+
+    dest="$(install_bin_dir)/caelestia-recovery"
+    expected_digest=""
+    if [[ -f "$dest" && ! -L "$dest" ]]; then
+        expected_digest="$(release_digest_for_url "$url" 2>/dev/null || true)"
+        if [[ "$expected_digest" == sha256:* ]] \
+            && asset_matches_digest "$dest" "$expected_digest"; then
+            skip "caelestia-recovery is already up to date (${tag:-latest}, ${arch})."
+            return 0
+        fi
+    fi
+
     tmp_bin="$(mktemp)" || return 1
     info "Downloading prebuilt recovery app (${tag:-latest}, ${arch})..."
     if ! fetch_asset "$url" "$tmp_bin" --progress-bar; then
@@ -559,7 +571,7 @@ try_download_prebuilt_recovery() {
         return 1
     fi
 
-    if ! fetch_verified_asset "$url" "$tmp_bin" "" install downloaded; then
+    if ! fetch_verified_asset "$url" "$tmp_bin" "$expected_digest" install downloaded; then
         rm -f "$tmp_bin"
         warn "Refusing to use unverified recovery binary from $url - falling back to building from source."
         return 1
@@ -644,6 +656,7 @@ install_recovery_app() {
         return 0
     fi
     if [[ -z "${CAELESTIA_FORCE_BUILD_RECOVERY:-}" ]] \
+        && [[ "${CAELESTIA_OFFLINE:-OFF}" != "ON" ]] \
         && command -v curl >/dev/null 2>&1; then
         if try_download_prebuilt_recovery; then
             return 0

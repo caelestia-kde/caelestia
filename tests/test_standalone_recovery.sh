@@ -363,6 +363,86 @@ test_shell_health_failed_waits_for_safe_mode_threshold() {
     assert_file_missing "$rt/caelestia/shell-failed-notified"
 }
 
+test_try_download_prebuilt_recovery_skips_matching_digest() {
+    local tmp bin helper_src log out
+    tmp="$(new_tmpdir)"
+    bin="$tmp/bin"
+    log="$tmp/calls.log"
+    mkdir -p "$bin"
+    printf 'existing' > "$bin/caelestia-recovery"
+
+    helper_src="$(extract_function "$BUILD_SHELL" try_download_prebuilt_recovery)"
+    out="$(bash -c "
+        uname() { printf 'x86_64\n'; }
+        install_bin_dir() { printf '%s\n' '$bin'; }
+        release_digest_for_url() { printf 'sha256:match\n'; }
+        asset_matches_digest() { [[ \"\$2\" == 'sha256:match' ]]; }
+        fetch_asset() { echo fetch >> '$log'; return 1; }
+        fetch_verified_asset() { echo verify >> '$log'; return 1; }
+        install_recovery_binary() { echo install >> '$log'; return 0; }
+        skip() { echo \"SKIP:\$*\"; }
+        info() { :; }
+        warn() { :; }
+        ok() { :; }
+        $helper_src
+        try_download_prebuilt_recovery
+    ")"
+    assert_contains "$out" 'SKIP:' "matching digest should skip re-download"
+    assert_file_missing "$log" "fetch_asset must not run when digest matches"
+
+    out="$(bash -c "
+        uname() { printf 'x86_64\n'; }
+        install_bin_dir() { printf '%s\n' '$bin'; }
+        release_digest_for_url() { printf 'sha256:new\n'; }
+        asset_matches_digest() { return 1; }
+        fetch_asset() { echo fetch >> '$log'; return 0; }
+        fetch_verified_asset() { echo \"verify:\$3\" >> '$log'; return 0; }
+        install_recovery_binary() { echo install >> '$log'; return 0; }
+        skip() { echo \"SKIP:\$*\"; }
+        info() { :; }
+        warn() { :; }
+        ok() { :; }
+        $helper_src
+        try_download_prebuilt_recovery
+    ")"
+    assert_contains "$(cat "$log")" 'fetch' "mismatched digest should download"
+    assert_contains "$(cat "$log")" 'verify:sha256:new' "expected_digest should be reused"
+
+    rm -f "$log"
+    printf 'target' > "$tmp/target"
+    ln -sf "$tmp/target" "$bin/caelestia-recovery"
+    bash -c "
+        uname() { printf 'x86_64\n'; }
+        install_bin_dir() { printf '%s\n' '$bin'; }
+        release_digest_for_url() { echo api >> '$log'; printf 'sha256:match\n'; }
+        asset_matches_digest() { return 0; }
+        fetch_asset() { echo fetch >> '$log'; return 1; }
+        fetch_verified_asset() { :; }
+        install_recovery_binary() { :; }
+        skip() { :; }; info() { :; }; warn() { :; }; ok() { :; }
+        $helper_src
+        try_download_prebuilt_recovery
+    " >/dev/null 2>&1 || true
+    assert_not_contains "$(cat "$log")" 'api' "symlinked dest must not run pre-check API call"
+    assert_contains "$(cat "$log")" 'fetch' "symlinked dest must not skip download"
+
+    rm -f "$log" "$bin/caelestia-recovery"
+    bash -c "
+        uname() { printf 'x86_64\n'; }
+        install_bin_dir() { printf '%s\n' '$bin'; }
+        release_digest_for_url() { echo api >> '$log'; printf 'sha256:match\n'; }
+        asset_matches_digest() { return 0; }
+        fetch_asset() { echo fetch >> '$log'; return 1; }
+        fetch_verified_asset() { :; }
+        install_recovery_binary() { :; }
+        skip() { :; }; info() { :; }; warn() { :; }; ok() { :; }
+        $helper_src
+        try_download_prebuilt_recovery
+    " >/dev/null 2>&1 || true
+    assert_not_contains "$(cat "$log")" 'api' "missing dest must not run pre-check API call"
+    assert_contains "$(cat "$log")" 'fetch' "missing dest must download directly"
+}
+
 test_build_shell_and_release_workflows_ship_download_first_recovery() {
     assert_file_contains "$BUILD_SHELL" 'try_download_prebuilt_recovery'
     assert_file_contains "$BUILD_SHELL" 'fetch_verified_asset "$url" "$tmp_bin"'
