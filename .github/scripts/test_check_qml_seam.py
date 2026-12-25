@@ -27,6 +27,33 @@ class QmlSeamTests(unittest.TestCase):
         self.assertIn("[compositor-singleton]", failures[0])
         self.assertIn("undeclared", failures[0])
 
+    def test_commented_compositor_use_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_qml(root, "shell/foo.qml", "Item {\n    // Kwin.a\n    /* qdbus6 */\n}\n")
+            baseline = root / "baseline.txt"
+            baseline.write_text("", encoding="utf-8")
+
+            failures = check_qml_seam.check(root / "shell", baseline)
+
+        self.assertEqual([], failures)
+
+    def test_line_comment_does_not_swallow_the_code_after_it(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_qml(
+                root,
+                "shell/foo.qml",
+                "Item {\n    // opens /* here\n    property var a: Kwin.a\n    // */\n}\n",
+            )
+            baseline = root / "baseline.txt"
+            baseline.write_text("", encoding="utf-8")
+
+            failures = check_qml_seam.check(root / "shell", baseline)
+
+        self.assertEqual(1, len(failures))
+        self.assertIn("shell/foo.qml:3", failures[0])
+
     def test_retired_budget_may_not_grow(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

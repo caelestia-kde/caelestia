@@ -25,8 +25,7 @@ RULES: dict[str, re.Pattern[str]] = {
     "compositor-env": re.compile(r"\b(?:HYPRLAND_INSTANCE_SIGNATURE|XDG_CURRENT_DESKTOP)\b"),
 }
 
-BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-LINE_COMMENT_RE = re.compile(r"//[^\n]*")
+COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
 
 REASONS = {
     "compositor-singleton": "retire: pre-existing compositor singleton use; shrink as clusters move behind the port",
@@ -38,8 +37,6 @@ REASONS = {
 
 @dataclass(frozen=True)
 class Entry:
-    rule: str
-    path: str
     count: int
     disposition: str
     reason: str
@@ -51,7 +48,7 @@ def strip_comments(text: str) -> str:
     def blank(match: re.Match[str]) -> str:
         return re.sub(r"[^\n]", " ", match.group(0))
 
-    return LINE_COMMENT_RE.sub("", BLOCK_COMMENT_RE.sub(blank, text))
+    return COMMENT_RE.sub(blank, text)
 
 
 def scan_text(text: str) -> dict[str, list[int]]:
@@ -65,10 +62,9 @@ def scan_text(text: str) -> dict[str, list[int]]:
 
 
 def scan_shell(shell_dir: Path) -> dict[tuple[str, str], list[int]]:
-    base = ROOT if shell_dir.resolve() == SHELL_DIR.resolve() else shell_dir.parent
     found: dict[tuple[str, str], list[int]] = {}
     for path in sorted(shell_dir.rglob("*.qml")):
-        rel = path.relative_to(base).as_posix()
+        rel = path.relative_to(shell_dir.parent).as_posix()
         for rule, lines in scan_text(path.read_text(encoding="utf-8", errors="replace")).items():
             found[(rule, rel)] = lines
     return found
@@ -99,7 +95,7 @@ def load_baseline(path: Path) -> dict[tuple[str, str], Entry]:
             if disposition != "adapter":
                 raise SystemExit(f"{path}: bad count for {rel}: {count_text!r}") from None
             count = 0
-        entries[(rule, rel)] = Entry(rule, rel, count, disposition, reason)
+        entries[(rule, rel)] = Entry(count, disposition, reason)
     return entries
 
 
@@ -109,10 +105,9 @@ def format_baseline(entries: dict[tuple[str, str], Entry]) -> str:
         "# rule | file | count | disposition | reason",
         "# disposition: retire (budget may only shrink) or adapter (exempt)",
     ]
-    for key in sorted(entries):
-        entry = entries[key]
+    for (rule, rel), entry in sorted(entries.items()):
         count = "*" if entry.disposition == "adapter" else str(entry.count)
-        lines.append(f"{entry.rule} | {entry.path} | {count} | {entry.disposition} | {entry.reason}")
+        lines.append(f"{rule} | {rel} | {count} | {entry.disposition} | {entry.reason}")
     return "\n".join(lines) + "\n"
 
 
@@ -148,15 +143,9 @@ def update(shell_dir: Path, baseline_path: Path) -> dict[tuple[str, str], Entry]
         if old is not None and old.disposition == "adapter":
             updated[(rule, rel)] = old
             continue
-        updated[(rule, rel)] = Entry(
-            rule,
-            rel,
-            len(lines),
-            "retire",
-            old.reason if old is not None else REASONS[rule],
-        )
+        updated[(rule, rel)] = Entry(len(lines), "retire", old.reason if old is not None else REASONS[rule])
     baseline_path.parent.mkdir(parents=True, exist_ok=True)
-    baseline_path.write_text(format_baseline(updated), encoding="utf-8")
+    baseline_path.write_text(format_baseline(updated), encoding="utf-8", newline="\n")
     return updated
 
 
