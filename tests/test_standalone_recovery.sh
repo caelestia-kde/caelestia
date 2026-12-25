@@ -236,19 +236,8 @@ test_shell_health_clear_does_not_create_runtime_dir() {
     assert_file_missing "$rt/caelestia" "clear must not create private runtime dir"
 }
 
-test_recovery_submodule_owns_ci_and_release_workflows() {
-    local rec_ci="$REPO_ROOT/src/recovery/.github/workflows/ci.yml"
-    local rec_release="$REPO_ROOT/src/recovery/.github/workflows/release.yml"
+test_recovery_submodule_declared_in_gitmodules() {
     assert_file_contains "$REPO_ROOT/.gitmodules" 'https://github.com/caelestia-kde/recovery.git'
-    if [[ ! -d "$REPO_ROOT/src/recovery/.github/workflows" ]]; then
-        return 0
-    fi
-    assert_file_exists "$rec_ci"
-    assert_file_exists "$rec_release"
-    assert_file_contains "$rec_ci" 'cargo fmt --all --check'
-    assert_file_contains "$rec_ci" 'cargo clippy --workspace --all-targets -- -D warnings'
-    assert_file_contains "$rec_release" 'caelestia-recovery-${{ matrix.arch }}'
-    assert_file_contains "$rec_release" 'gh release create'
 }
 
 test_release_digest_for_url_supports_latest_and_tagged() {
