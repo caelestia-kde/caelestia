@@ -3,8 +3,6 @@
 # disposition: retire (budget may only shrink) or adapter (exempt)
 compositor-env | shell/components/misc/CustomShortcut.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
 compositor-env | shell/modules/background/Background.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
-compositor-env | shell/services/GameMode.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
-compositor-env | shell/services/PerformancePresets.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
 compositor-env | shell/utils/SysInfo.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
 compositor-singleton | shell/components/images/CachingVideo.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/components/misc/CustomShortcut.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
@@ -52,14 +50,12 @@ compositor-singleton | shell/modules/screenshot/regionSelector/RegionSelector.qm
 compositor-singleton | shell/modules/windowinfo/Buttons.qml | 8 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/modules/windowinfo/WindowInfo.qml | 9 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/services/Brightness.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
-compositor-singleton | shell/services/Colours.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/services/DesktopVisibility.qml | 3 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/services/DiscordRPC.qml | 3 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/services/DockManager.qml | 19 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
-compositor-singleton | shell/services/GameMode.qml | 3 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/GameMode.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/services/NotifData.qml | 7 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/services/Notifs.qml | 9 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
-compositor-singleton | shell/services/PerformancePresets.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/services/PlasmaWidgets.qml | 4 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/services/ShellState.qml | 4 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
 compositor-singleton | shell/services/Visibilities.qml | 10 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
@@ -74,10 +70,8 @@ desktop-ipc | shell/modules/nexus/pages/wallandstyle/LockScreenPage.qml | 3 | re
 desktop-ipc | shell/services/Accessibility.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
 desktop-ipc | shell/services/Displays.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
 desktop-ipc | shell/services/FaceAuthSetup.qml | 1 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
-desktop-ipc | shell/services/GameMode.qml | 8 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
 desktop-ipc | shell/services/KbLayout.qml | 3 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
 desktop-ipc | shell/services/Kwin.qml | 1 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
-desktop-ipc | shell/services/PerformancePresets.qml | 5 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
 desktop-ipc | shell/services/StartupTasks.qml | 1 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
 desktop-ipc | shell/services/Wallpapers.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
 desktop-ipc | shell/services/WebSearch.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
@@ -88,6 +82,5 @@ hyprland-import | shell/modules/background/DesktopLyrics.qml | 1 | retire | reti
 hyprland-import | shell/modules/background/DesktopShapes.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
 hyprland-import | shell/modules/bar/popouts/Wrapper.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
 hyprland-import | shell/modules/drawers/ContentWindow.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
-hyprland-import | shell/modules/nexus/pages/services/GameModePage.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
 hyprland-import | shell/modules/screenshot/regionSelector/OptionsToolbar.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
 hyprland-import | shell/modules/screenshot/regionSelector/RegionSelector.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
