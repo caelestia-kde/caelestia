@@ -37,6 +37,16 @@ the running KWin version and rebuilt when it changes:
 
 The C++ singletons are exposed to QML as `Caelestia.*`.
 
+### DesktopPort
+
+The shell's desktop-port entry point is the `DesktopPort` singleton in the `Caelestia.Port` module. Its effects noun owns named desktop effects and their snapshot/restore:
+
+- `DesktopPort.applyEffects(token, { blur, animations })` captures the current KWin/KDE values under `token` the first time, writes the requested values, and reconfigures KWin.
+- `DesktopPort.restoreEffects(token)` writes the captured values back and removes the snapshot.
+- `DesktopPort.hasEffectsSnapshot(token)` and `DesktopPort.effects` expose the snapshot presence and current named values.
+
+Game Mode and Performance Presets use this interface, so no QML for those paths calls `kreadconfig6`, `kwriteconfig6`, or `qdbus6` for effects. `KwinEffectsBackend` is the real KDE adapter; `FakeEffectsBackend` drives the `caelestia-port-test` contract tests.
+
 ### KWinActiveWindowBridge
 
 Real-time window, monitor and window-list state from Plasma Window Management.
