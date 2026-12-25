@@ -597,15 +597,22 @@ try_download_prebuilt_recovery() {
 
 install_recovery_build_deps() {
     local -a pkgs=()
+    local need_cargo=0
+    if ! command -v cargo >/dev/null 2>&1; then
+        need_cargo=1
+    fi
     case "$BASE_DISTRO" in
         arch)
-            pkgs=(rust wayland libxkbcommon pkgconf)
+            if (( need_cargo )); then pkgs+=(rust); fi
+            pkgs+=(wayland libxkbcommon pkgconf)
             ;;
         fedora)
-            pkgs=(rust cargo wayland-devel libxkbcommon-devel pkgconf-pkg-config)
+            if (( need_cargo )); then pkgs+=(rust cargo); fi
+            pkgs+=(wayland-devel libxkbcommon-devel pkgconf-pkg-config)
             ;;
         debian)
-            pkgs=(rustc cargo libwayland-dev libxkbcommon-dev pkg-config)
+            if (( need_cargo )); then pkgs+=(rustc cargo); fi
+            pkgs+=(libwayland-dev libxkbcommon-dev pkg-config)
             ;;
         *)
             warn "Unknown distro '$BASE_DISTRO'; cannot install Rust build tools automatically."
@@ -641,6 +648,24 @@ build_recovery_from_source() {
             warn "git is missing; cannot clone caelestia-recovery to build from source."
             return 1
         fi
+        ref="${CAELESTIA_RECOVERY_TAG:-}"
+        if [[ -n "$ref" ]] && ! recovery_tag_valid "$ref"; then
+            warn "Invalid CAELESTIA_RECOVERY_TAG: $ref"
+            return 1
+        fi
+    fi
+
+    if [[ "${CAELESTIA_OFFLINE:-OFF}" != "ON" ]]; then
+        install_recovery_build_deps || {
+            warn "Could not install Rust build tools; skipping caelestia-recovery."
+            return 1
+        }
+    elif ! command -v cargo >/dev/null 2>&1; then
+        warn "cargo is missing and CAELESTIA_OFFLINE=ON; skipping caelestia-recovery build."
+        return 1
+    fi
+
+    if [[ -z "$src_dir" ]]; then
         cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
         if [[ -L "$cache_root" ]] || { [[ -e "$cache_root" ]] && [[ ! -O "$cache_root" ]]; }; then
             warn "Refusing to use unsafe cache directory: $cache_root"
@@ -654,14 +679,7 @@ build_recovery_from_source() {
             warn "Could not create temporary build directory under $cache_root"
             return 1
         }
-        ref="${CAELESTIA_RECOVERY_TAG:-}"
-        if [[ -n "$ref" ]]; then
-            if ! recovery_tag_valid "$ref"; then
-                rm -rf -- "$tmp_src"
-                warn "Invalid CAELESTIA_RECOVERY_TAG: $ref"
-                return 1
-            fi
-        else
+        if [[ -z "$ref" ]]; then
             local -a ls_remote_cmd=(git ls-remote --tags --refs --sort=-v:refname -- "$repo_url" 'refs/tags/v*')
             if command -v timeout >/dev/null 2>&1; then
                 ls_remote_cmd=(timeout 10s "${ls_remote_cmd[@]}")
@@ -686,19 +704,6 @@ build_recovery_from_source() {
     manifest="$src_dir/Cargo.toml"
     built="$src_dir/target/release/caelestia-recovery"
     cargo_args=(build --release --manifest-path "$manifest")
-
-    if ! command -v cargo >/dev/null 2>&1; then
-        if [[ "${CAELESTIA_OFFLINE:-OFF}" == "ON" ]]; then
-            if [[ -n "$tmp_src" ]]; then rm -rf -- "$tmp_src"; fi
-            warn "cargo is missing and CAELESTIA_OFFLINE=ON; skipping caelestia-recovery build."
-            return 1
-        fi
-        install_recovery_build_deps || {
-            if [[ -n "$tmp_src" ]]; then rm -rf -- "$tmp_src"; fi
-            warn "Could not install Rust build tools; skipping caelestia-recovery."
-            return 1
-        }
-    fi
 
     if [[ -f "$src_dir/Cargo.lock" ]]; then
         cargo_args+=(--locked)

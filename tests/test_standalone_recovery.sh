@@ -538,6 +538,7 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
     out="$(CAELESTIA_RECOVERY_SOURCE_DIR="$local_rec" bash -euo pipefail -c "
         info() { :; }; warn() { :; }; ok() { echo \"OK:\$*\"; }
         caelestia_build() { return 0; }
+        install_recovery_build_deps() { return 0; }
         install_recovery_binary() { return 0; }
         install_bin_dir() { printf '%s\n' '$tmp/bin'; }
         command() { return 0; }
@@ -554,6 +555,7 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
             info() { :; }; warn() { :; }; ok() { :; }
             git() { echo \"SHOULD_NOT_RUN\"; return 0; }
             caelestia_build() { return 0; }
+            install_recovery_build_deps() { return 0; }
             install_recovery_binary() { return 0; }
             command() { return 0; }
             $tag_fn
@@ -577,7 +579,7 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
             return 0
         }
         caelestia_build() { return 1; }
-        install_recovery_build_deps() { return 0; }
+        install_recovery_build_deps() { echo \"DEPS\"; return 0; }
         install_recovery_binary() { return 0; }
         command() { return 0; }
         $tag_fn
@@ -585,6 +587,19 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
         build_recovery_from_source
     " 2>&1 || true)"
     assert_contains "$out" "--branch v1.0.0" "semver filter must skip vbad and v1.0.0-rc1 and pick v1.0.0"
+    assert_contains "$out" $'DEPS\nCLONE:' "build deps must install before git clone"
+
+    local deps_fn pkgs_out
+    deps_fn="$(extract_function "$BUILD_SHELL" install_recovery_build_deps)"
+    pkgs_out="$(BASE_DISTRO=debian bash -euo pipefail -c "
+        info() { :; }; warn() { :; }
+        command() { return 0; }
+        install_if_missing() { echo \"\$1\"; }
+        $deps_fn
+        install_recovery_build_deps
+    ")"
+    assert_not_contains "$pkgs_out" "rustc" "existing cargo must not pull distro rustc"
+    assert_contains "$pkgs_out" "libwayland-dev" "existing cargo must still ensure dev headers"
 }
 
 run_tests
