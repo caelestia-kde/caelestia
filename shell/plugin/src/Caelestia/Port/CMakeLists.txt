@@ -1,0 +1,21 @@
+find_package(KF6Config REQUIRED)
+
+qml_module(caelestia-port
+    URI Caelestia.Port
+    SOURCES
+        desktopport.cpp
+        desktopport.hpp
+        effectsbackend.cpp
+        effectsbackend.hpp
+    LIBRARIES
+        Qt::DBus
+        KF6::ConfigCore
+)
+
+if(CAELESTIA_BUILD_PORT_TESTS)
+    qt_add_executable(caelestia-port-test ../../../tests/port-test.cpp)
+    target_include_directories(caelestia-port-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(caelestia-port-test PRIVATE caelestia-port KF6::ConfigCore Qt6::Test caelestia-cxx-flags)
+    add_test(NAME desktop-port-effects COMMAND caelestia-port-test)
+    set_tests_properties(desktop-port-effects PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
