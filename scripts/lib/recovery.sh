@@ -17,6 +17,14 @@ source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}/scrip
 # shellcheck source=scripts/lib/toolchain.sh
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}/scripts/lib/toolchain.sh" 2>/dev/null || true
 
+recovery_pinned_version() {
+    local root="${CAELESTIA_SOURCE_DIR:-${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}}"
+    local env_file="$root/.github/version.env"
+    [[ -r "$env_file" ]] || return 0
+    sed -nE 's/\r$//; s/^[[:space:]]*RECOVERY[[:space:]]*=[[:space:]]*//p' "$env_file" \
+        | sed -E 's/[[:space:]]+$//' | head -n 1
+}
+
 install_recovery_binary() {
     local src="$1" dest_dir dest
     dest_dir="$(install_bin_dir)"
@@ -46,16 +54,12 @@ try_download_prebuilt_recovery() {
         x86_64|aarch64) ;;
         *) return 1 ;;
     esac
-    tag="${CAELESTIA_RECOVERY_TAG:-}"
-    if [[ -n "$tag" ]]; then
-        if ! recovery_tag_valid "$tag"; then
-            warn "Invalid CAELESTIA_RECOVERY_TAG: $tag"
-            return 1
-        fi
-        url="https://github.com/caelestia-kde/recovery/releases/download/${tag}/caelestia-recovery-${arch}"
-    else
-        url="https://github.com/caelestia-kde/recovery/releases/latest/download/caelestia-recovery-${arch}"
+    tag="${CAELESTIA_RECOVERY_TAG:-$(recovery_pinned_version)}"
+    if ! recovery_tag_valid "$tag"; then
+        warn "Invalid or missing recovery version: ${tag:-<empty>}"
+        return 1
     fi
+    url="https://github.com/caelestia-kde/recovery/releases/download/${tag}/caelestia-recovery-${arch}"
 
     dest="$(install_bin_dir)/caelestia-recovery"
     expected_digest=""
@@ -63,16 +67,16 @@ try_download_prebuilt_recovery() {
         expected_digest="$(release_digest_for_url "$url" 2>/dev/null || true)"
         if [[ "$expected_digest" == sha256:* ]] \
             && asset_matches_digest "$dest" "$expected_digest"; then
-            skip "caelestia-recovery is already up to date (${tag:-latest}, ${arch})."
+            skip "caelestia-recovery is already up to date (${tag}, ${arch})."
             return 0
         fi
     fi
 
     tmp_bin="$(mktemp)" || return 1
-    info "Downloading prebuilt recovery app (${tag:-latest}, ${arch})..."
+    info "Downloading prebuilt recovery app (${tag}, ${arch})..."
     if ! fetch_asset "$url" "$tmp_bin" --progress-bar; then
         rm -f "$tmp_bin"
-        warn "No prebuilt recovery binary published for ${tag:-latest} (${arch}) - falling back to building from source."
+        warn "No prebuilt recovery binary published for ${tag} (${arch}) - falling back to building from source."
         return 1
     fi
 
@@ -144,9 +148,9 @@ build_recovery_from_source() {
             warn "git is missing; cannot clone caelestia-recovery to build from source."
             return 1
         fi
-        ref="${CAELESTIA_RECOVERY_TAG:-}"
-        if [[ -n "$ref" ]] && ! recovery_tag_valid "$ref"; then
-            warn "Invalid CAELESTIA_RECOVERY_TAG: $ref"
+        ref="${CAELESTIA_RECOVERY_TAG:-$(recovery_pinned_version)}"
+        if ! recovery_tag_valid "$ref"; then
+            warn "Invalid or missing recovery version: ${ref:-<empty>}"
             return 1
         fi
         cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
@@ -175,20 +179,8 @@ build_recovery_from_source() {
             warn "Could not create temporary build directory under $cache_root"
             return 1
         }
-        if [[ -z "$ref" ]]; then
-            local -a ls_remote_cmd=(git ls-remote --tags --refs --sort=-v:refname -- "$repo_url" 'refs/tags/v*')
-            if command -v timeout >/dev/null 2>&1; then
-                ls_remote_cmd=(timeout 10s "${ls_remote_cmd[@]}")
-            fi
-            ref="$("${ls_remote_cmd[@]}" 2>/dev/null | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)"
-            if [[ -n "$ref" ]] && ! recovery_tag_valid "$ref"; then
-                ref=""
-            fi
-        fi
-        if [[ -n "$ref" ]]; then
-            clone_args+=(--branch "$ref")
-        fi
-        info "Cloning caelestia-recovery (${ref:-default branch}) into temporary build directory..."
+        clone_args+=(--branch "$ref")
+        info "Cloning caelestia-recovery ($ref) into temporary build directory..."
         if ! git "${clone_args[@]}" -- "$repo_url" "$tmp_src"; then
             rm -rf -- "$tmp_src"
             warn "Failed to clone $repo_url; skipping caelestia-recovery build."

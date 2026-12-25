@@ -375,8 +375,11 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
     mkdir -p "$bin"
     printf 'existing' > "$bin/caelestia-recovery"
 
+    local tag_fn helper_src
+    tag_fn="$(extract_function "$RECOVERY_LIB" recovery_tag_valid)"
     helper_src="$(extract_function "$RECOVERY_LIB" try_download_prebuilt_recovery)"
     out="$(bash -c "
+        recovery_pinned_version() { printf 'v0.1.0\n'; }
         uname() { printf 'x86_64\n'; }
         install_bin_dir() { printf '%s\n' '$bin'; }
         release_digest_for_url() { printf 'sha256:match\n'; }
@@ -388,6 +391,7 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
         info() { :; }
         warn() { :; }
         ok() { :; }
+        $tag_fn
         $helper_src
         try_download_prebuilt_recovery
     ")"
@@ -395,9 +399,10 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
     assert_file_missing "$log" "fetch_asset must not run when digest matches"
 
     out="$(bash -c "
+        recovery_pinned_version() { printf 'v0.1.0\n'; }
         uname() { printf 'x86_64\n'; }
         install_bin_dir() { printf '%s\n' '$bin'; }
-        release_digest_for_url() { printf 'sha256:new\n'; }
+        release_digest_for_url() { echo \"url:\$1\" >> '$log'; printf 'sha256:new\n'; }
         asset_matches_digest() { return 1; }
         fetch_asset() { echo fetch >> '$log'; return 0; }
         fetch_verified_asset() { echo \"verify:\$3\" >> '$log'; return 0; }
@@ -406,9 +411,11 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
         info() { :; }
         warn() { :; }
         ok() { :; }
+        $tag_fn
         $helper_src
         try_download_prebuilt_recovery
     ")"
+    assert_contains "$(cat "$log")" 'releases/download/v0.1.0/caelestia-recovery-x86_64' "default download must use pinned RECOVERY version"
     assert_contains "$(cat "$log")" 'fetch' "mismatched digest should download"
     assert_contains "$(cat "$log")" 'verify:sha256:new' "expected_digest should be reused"
 
@@ -416,6 +423,7 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
     printf 'target' > "$tmp/target"
     ln -sf "$tmp/target" "$bin/caelestia-recovery"
     bash -c "
+        recovery_pinned_version() { printf 'v0.1.0\n'; }
         uname() { printf 'x86_64\n'; }
         install_bin_dir() { printf '%s\n' '$bin'; }
         release_digest_for_url() { echo api >> '$log'; printf 'sha256:match\n'; }
@@ -424,6 +432,7 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
         fetch_verified_asset() { :; }
         install_recovery_binary() { :; }
         skip() { :; }; info() { :; }; warn() { :; }; ok() { :; }
+        $tag_fn
         $helper_src
         try_download_prebuilt_recovery
     " >/dev/null 2>&1 || true
@@ -432,6 +441,7 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
 
     rm -f "$log" "$bin/caelestia-recovery"
     bash -c "
+        recovery_pinned_version() { printf 'v0.1.0\n'; }
         uname() { printf 'x86_64\n'; }
         install_bin_dir() { printf '%s\n' '$bin'; }
         release_digest_for_url() { echo api >> '$log'; printf 'sha256:match\n'; }
@@ -440,6 +450,7 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
         fetch_verified_asset() { :; }
         install_recovery_binary() { :; }
         skip() { :; }; info() { :; }; warn() { :; }; ok() { :; }
+        $tag_fn
         $helper_src
         try_download_prebuilt_recovery
     " >/dev/null 2>&1 || true
@@ -450,6 +461,8 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
 test_build_shell_and_release_workflows_ship_download_first_recovery() {
     assert_file_contains "$BUILD_SHELL" 'lib/recovery.sh'
     assert_file_contains "$BUILD_SHELL" 'install_recovery_app'
+    assert_file_contains "$REPO_ROOT/.github/version.env" 'RECOVERY=v0.1.0'
+    assert_file_contains "$RECOVERY_LIB" 'recovery_pinned_version'
     assert_file_contains "$RECOVERY_LIB" 'try_download_prebuilt_recovery'
     assert_file_contains "$RECOVERY_LIB" 'fetch_verified_asset "$url" "$tmp_bin"'
     assert_file_contains "$RECOVERY_LIB" 'install_recovery_build_deps'
@@ -523,6 +536,7 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
     helper_src="$(extract_function "$RECOVERY_LIB" build_recovery_from_source)"
 
     XDG_CACHE_HOME="$cache" bash -euo pipefail -c "
+        recovery_pinned_version() { printf 'v0.1.0\n'; }
         info() { :; }; warn() { :; }; ok() { :; }
         git() { printf 'cloned\n' > \"\${!#}/Cargo.toml\"; return 0; }
         caelestia_build() { return 1; }
@@ -539,6 +553,7 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
     assert_eq "" "$leftover" "temp clone dir must be removed after failed build"
 
     out="$(CAELESTIA_RECOVERY_SOURCE_DIR="$local_rec" bash -euo pipefail -c "
+        recovery_pinned_version() { printf 'v0.1.0\n'; }
         info() { :; }; warn() { :; }; ok() { echo \"OK:\$*\"; }
         caelestia_build() { return 0; }
         install_recovery_build_deps() { return 0; }
@@ -555,6 +570,7 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
 
     for bad_tag in "--upload-pack=evil" "../evil" "release/1.0"; do
         XDG_CACHE_HOME="$cache" CAELESTIA_RECOVERY_TAG="$bad_tag" bash -euo pipefail -c "
+            recovery_pinned_version() { printf 'v0.1.0\n'; }
             info() { :; }; warn() { :; }; ok() { :; }
             git() { echo \"SHOULD_NOT_RUN\"; return 0; }
             caelestia_build() { return 0; }
@@ -570,13 +586,9 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
     done
 
     out="$(XDG_CACHE_HOME="$cache" bash -euo pipefail -c "
+        recovery_pinned_version() { printf 'v0.1.0\n'; }
         info() { :; }; warn() { :; }; ok() { :; }
-        timeout() { shift; \"\$@\"; }
         git() {
-            if [[ \"\$1\" == 'ls-remote' ]]; then
-                printf '111\trefs/tags/vbad\n222\trefs/tags/v1.0.0-rc1\n333\trefs/tags/v1.0.0\n444\trefs/tags/v0.10.0\n'
-                return 0
-            fi
             echo \"CLONE:\$*\"
             printf 'cloned\n' > \"\${!#}/Cargo.toml\"
             return 0
@@ -589,8 +601,82 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
         $helper_src
         build_recovery_from_source
     " 2>&1 || true)"
-    assert_contains "$out" "--branch v1.0.0" "semver filter must skip vbad and v1.0.0-rc1 and pick v1.0.0"
+    assert_contains "$out" "--branch v0.1.0" "source fallback must clone pinned RECOVERY version"
     assert_contains "$out" $'DEPS\nCLONE:' "build deps must install before git clone"
+
+    out="$(XDG_CACHE_HOME="$cache" CAELESTIA_RECOVERY_TAG='v0.2.0' bash -euo pipefail -c "
+        recovery_pinned_version() { printf 'v0.1.0\n'; }
+        info() { :; }; warn() { :; }; ok() { :; }
+        git() {
+            echo \"CLONE:\$*\"
+            printf 'cloned\n' > \"\${!#}/Cargo.toml\"
+            return 0
+        }
+        caelestia_build() { return 1; }
+        install_recovery_build_deps() { return 0; }
+        install_recovery_binary() { return 0; }
+        command() { return 0; }
+        $tag_fn
+        $helper_src
+        build_recovery_from_source
+    " 2>&1 || true)"
+    assert_contains "$out" "--branch v0.2.0" "CAELESTIA_RECOVERY_TAG must override RECOVERY version"
+
+    mkdir -p "$tmp/missing-env/.github"
+    printf 'VERSION=v3.0.0\n' > "$tmp/missing-env/.github/version.env"
+    local pin_fn
+    pin_fn="$(extract_function "$RECOVERY_LIB" recovery_pinned_version)"
+    XDG_CACHE_HOME="$cache" CAELESTIA_SOURCE_DIR="$tmp/missing-env" bash -euo pipefail -c "
+        info() { :; }; warn() { :; }; ok() { :; }
+        install_recovery_build_deps() { echo DEPS; return 0; }
+        git() { echo GIT; return 0; }
+        caelestia_build() { return 0; }
+        install_recovery_binary() { return 0; }
+        command() { return 0; }
+        $pin_fn
+        $tag_fn
+        $helper_src
+        build_recovery_from_source
+    " >/dev/null 2>&1
+    status=$?
+    assert_status 1 "$status" "missing RECOVERY in version.env must fail closed"
+
+    printf 'VERSION=v3.0.0\nRECOVERY=v0.9.9\n' > "$tmp/missing-env/.github/version.env"
+    out="$(CAELESTIA_SOURCE_DIR="$tmp/missing-env" bash -euo pipefail -c "
+        $pin_fn
+        recovery_pinned_version
+    ")"
+    assert_eq "v0.9.9" "$out" "recovery_pinned_version must read RECOVERY from version.env"
+
+    rm -f "$tmp/missing-env/.github/version.env"
+    out="$(CAELESTIA_SOURCE_DIR="$tmp/missing-env" bash -euo pipefail -c "
+        $pin_fn
+        recovery_pinned_version
+    ")"
+    assert_eq "" "$out" "missing version.env must return empty without failing under set -euo pipefail"
+
+    printf 'VERSION=v3.0.0\nRECOVERY=v0.1.0;id\n' > "$tmp/missing-env/.github/version.env"
+    XDG_CACHE_HOME="$cache" CAELESTIA_SOURCE_DIR="$tmp/missing-env" bash -euo pipefail -c "
+        info() { :; }; warn() { :; }; ok() { :; }
+        install_recovery_build_deps() { echo DEPS; return 0; }
+        git() { echo GIT; return 0; }
+        caelestia_build() { return 0; }
+        install_recovery_binary() { return 0; }
+        command() { return 0; }
+        $pin_fn
+        $tag_fn
+        $helper_src
+        build_recovery_from_source
+    " >/dev/null 2>&1
+    status=$?
+    assert_status 1 "$status" "malformed trailing RECOVERY suffix must be rejected"
+
+    printf 'VERSION=v3.0.0\r\nRECOVERY=v0.9.9\r\n' > "$tmp/missing-env/.github/version.env"
+    out="$(CAELESTIA_SOURCE_DIR="$tmp/missing-env" bash -euo pipefail -c "
+        $pin_fn
+        recovery_pinned_version
+    ")"
+    assert_eq "v0.9.9" "$out" "recovery_pinned_version must strip CRLF"
 
     local deps_fn pkgs_out
     deps_fn="$(extract_function "$RECOVERY_LIB" install_recovery_build_deps)"

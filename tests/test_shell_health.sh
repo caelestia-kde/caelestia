@@ -327,4 +327,15 @@ test_the_report_says_what_happened_and_carries_the_trace() {
     assert_contains "$out" '```' "in a pasteable block"
 }
 
+test_the_report_parses_multiline_current_version() {
+    local fixture out
+    fixture="$(new_fixture)"
+    printf 'VERSION=v3.0.0\nRECOVERY=v0.1.0\n' > "$fixture/config/.current_version"
+    start_fails "$fixture" signal 11
+
+    out="$(run_report "$fixture")"
+    assert_contains "$out" '- Version: v3.0.0 (bbbbbbb)' "multiline .current_version must parse VERSION only"
+    assert_not_contains "$out" 'RECOVERY=' "RECOVERY must not leak into shell version"
+}
+
 run_tests
