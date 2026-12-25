@@ -236,25 +236,46 @@ test_shell_health_clear_does_not_create_runtime_dir() {
     assert_file_missing "$rt/caelestia" "clear must not create private runtime dir"
 }
 
-test_verify_release_artifacts_requires_recovery_binary() {
-    local tmp dist status
+test_recovery_submodule_owns_ci_and_release_workflows() {
+    local rec_ci="$REPO_ROOT/src/recovery/.github/workflows/ci.yml"
+    local rec_release="$REPO_ROOT/src/recovery/.github/workflows/release.yml"
+    assert_file_contains "$REPO_ROOT/.gitmodules" 'https://github.com/caelestia-kde/recovery.git'
+    if [[ ! -d "$REPO_ROOT/src/recovery/.github/workflows" ]]; then
+        return 0
+    fi
+    assert_file_exists "$rec_ci"
+    assert_file_exists "$rec_release"
+    assert_file_contains "$rec_ci" 'cargo fmt --all --check'
+    assert_file_contains "$rec_ci" 'cargo clippy --workspace --all-targets -- -D warnings'
+    assert_file_contains "$rec_release" 'caelestia-recovery-${{ matrix.arch }}'
+    assert_file_contains "$rec_release" 'gh release create'
+}
+
+test_release_digest_for_url_supports_latest_and_tagged() {
+    local tmp stub_curl log out
     tmp="$(new_tmpdir)"
-    dist="$tmp/dist"
-    mkdir -p "$dist"
-    echo "shell" > "$dist/caelestia-shell-x86_64.tar.gz"
-    (cd "$dist" && sha256sum caelestia-shell-x86_64.tar.gz > caelestia-shell-x86_64.tar.gz.sha256)
-    echo "installer" > "$dist/caelestia-install-x86_64-v1"
-    (cd "$dist" && sha256sum caelestia-install-x86_64-v1 > caelestia-install-x86_64-v1.sha256)
+    stub_curl="$tmp/curl"
+    log="$tmp/curl.log"
+    cat > "$stub_curl" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$STUB_CURL_LOG"
+printf '{"assets":[{"name":"caelestia-recovery-x86_64","digest":"sha256:abc123"}]}\n'
+EOF
+    chmod +x "$stub_curl"
 
-    bash "$REPO_ROOT/.github/scripts/verify_release_artifacts.sh" "$dist" >/dev/null 2>&1
-    status=$?
-    assert_status 1 "$status" "missing recovery binary must fail artifact verification"
-
-    echo "recovery" > "$dist/caelestia-recovery-x86_64"
-    (cd "$dist" && sha256sum caelestia-recovery-x86_64 > caelestia-recovery-x86_64.sha256)
-    bash "$REPO_ROOT/.github/scripts/verify_release_artifacts.sh" "$dist" >/dev/null 2>&1
-    status=$?
-    assert_status 0 "$status" "valid recovery binary with checksum must pass artifact verification"
+    out="$(STUB_CURL_LOG="$log" STUB_CURL="$stub_curl" bash -c "
+        source '$REPO_ROOT/scripts/lib/download.sh'
+        system_tool() {
+            if [[ \"\$1\" == 'curl' ]]; then printf '%s\n' \"\$STUB_CURL\"; else command -v \"\$1\"; fi
+        }
+        release_digest_for_url 'https://github.com/caelestia-kde/recovery/releases/latest/download/caelestia-recovery-x86_64'
+        release_digest_for_url 'https://github.com/caelestia-kde/recovery/releases/download/v1.0.0/caelestia-recovery-x86_64'
+    ")"
+    assert_contains "$(cat "$log")" 'https://api.github.com/repos/caelestia-kde/recovery/releases/latest'
+    assert_contains "$(cat "$log")" 'https://api.github.com/repos/caelestia-kde/recovery/releases/tags/v1.0.0'
+    if command -v jq >/dev/null 2>&1; then
+        assert_contains "$out" 'sha256:abc123'
+    fi
 }
 
 test_shell_health_failed_finds_user_local_binary_with_minimal_path() {
@@ -362,9 +383,9 @@ test_build_shell_and_release_workflows_ship_download_first_recovery() {
     assert_file_contains "$BUILD_SHELL" 'CAELESTIA_SKIP_RECOVERY'
     assert_file_contains "$UNINSTALL" 'caelestia-recovery.desktop'
     assert_file_contains "$UNINSTALL" 'caelestia-recovery'
-    assert_file_contains "$RELEASE_BUILD" 'build-recovery:'
-    assert_file_contains "$RELEASE_BUILD" 'caelestia-recovery-${{ matrix.arch }}'
-    assert_file_contains "$VERSION_RELEASE" 'dist/caelestia-recovery-*'
+    assert_file_contains "$BUILD_SHELL" 'https://github.com/caelestia-kde/recovery/releases/'
+    assert_not_contains "$(cat "$RELEASE_BUILD")" 'build-recovery:'
+    assert_not_contains "$(cat "$VERSION_RELEASE")" 'caelestia-recovery'
 }
 
 test_recovery_download_fallback_logic_prefers_release_then_source() {

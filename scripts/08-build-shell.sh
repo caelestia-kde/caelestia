@@ -545,15 +545,17 @@ try_download_prebuilt_recovery() {
         x86_64|aarch64) ;;
         *) return 1 ;;
     esac
-    tag="$(shell_release_tag)"
-    [[ -n "$tag" ]] || return 1
-
-    url="https://github.com/caelestia-kde/caelestia/releases/download/${tag}/caelestia-recovery-${arch}"
+    tag="${CAELESTIA_RECOVERY_TAG:-}"
+    if [[ -n "$tag" ]]; then
+        url="https://github.com/caelestia-kde/recovery/releases/download/${tag}/caelestia-recovery-${arch}"
+    else
+        url="https://github.com/caelestia-kde/recovery/releases/latest/download/caelestia-recovery-${arch}"
+    fi
     tmp_bin="$(mktemp)" || return 1
-    info "Downloading prebuilt recovery app (${tag}, ${arch})..."
+    info "Downloading prebuilt recovery app (${tag:-latest}, ${arch})..."
     if ! fetch_asset "$url" "$tmp_bin" --progress-bar; then
         rm -f "$tmp_bin"
-        warn "No prebuilt recovery binary published for ${tag} (${arch}) - falling back to building from source."
+        warn "No prebuilt recovery binary published for ${tag:-latest} (${arch}) - falling back to building from source."
         return 1
     fi
 

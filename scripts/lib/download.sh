@@ -45,7 +45,7 @@ asset_matches_digest() {
 is_own_release() {
     local url="$1"
     case "$url" in
-        https://github.com/caelestia-kde/*/releases/download/* | https://github.com/ladybug-me/*/releases/download/*) return 0 ;;
+        https://github.com/caelestia-kde/*/releases/download/* | https://github.com/caelestia-kde/*/releases/latest/download/* | https://github.com/ladybug-me/*/releases/download/*) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -59,17 +59,22 @@ release_digest_for_url() {
     local -a auth=()
 
     case "$url" in
-        https://github.com/*/releases/download/*/*) ;;
+        https://github.com/*/releases/latest/download/*)
+            IFS=/ read -r owner project _ _ _ rest <<< "${url#https://github.com/}"
+            name="${rest##*/}"
+            api="https://api.github.com/repos/${owner}/${project}/releases/latest"
+            ;;
+        https://github.com/*/releases/download/*/*)
+            IFS=/ read -r owner project _ _ tag rest <<< "${url#https://github.com/}"
+            name="${rest##*/}"
+            api="https://api.github.com/repos/${owner}/${project}/releases/tags/${tag}"
+            ;;
         *) return 0 ;;
     esac
 
     curl="$(system_tool curl)"
     jq="$(system_tool jq)"
     [[ -n "$curl" && -n "$jq" ]] || return 0
-
-    IFS=/ read -r owner project _ _ tag rest <<< "${url#https://github.com/}"
-    name="${rest##*/}"
-    api="https://api.github.com/repos/${owner}/${project}/releases/tags/${tag}"
 
     if [[ -n "${GITHUB_TOKEN:-${GH_TOKEN:-}}" ]]; then
         auth=(-H "Authorization: Bearer ${GITHUB_TOKEN:-$GH_TOKEN}")
