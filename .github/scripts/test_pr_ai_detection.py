@@ -89,6 +89,16 @@ class SyncTests(unittest.TestCase):
         self.assertEqual([], client.added)
         self.assertEqual([], model.seen)
 
+    def test_a_model_failure_skips_labelling(self) -> None:
+        class FailingModel:
+            def classify(self, text: str) -> bool:
+                raise RuntimeError("GitHub Models returned a non-JSON response: ''")
+
+        client = FakeLabelClient()
+        added = quiet_sync(client, FailingModel(), 12, "feat: thing", "Body")
+        self.assertFalse(added)
+        self.assertEqual([], client.added)
+
 
 if __name__ == "__main__":
     unittest.main()

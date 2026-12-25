@@ -83,12 +83,16 @@ class GitHubModels:
         )
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
-                return parse_verdict(json.loads(response.read().decode("utf-8")))
+                body = response.read().decode("utf-8", errors="replace")
         except urllib.error.HTTPError as error:
             detail = error.read().decode("utf-8", errors="replace")
             raise RuntimeError(f"GitHub Models returned {error.code}: {detail}") from error
         except urllib.error.URLError as error:
             raise RuntimeError(f"could not reach GitHub Models: {error.reason}") from error
+        try:
+            return parse_verdict(json.loads(body))
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"GitHub Models returned a non-JSON response: {body[:200]!r}") from error
 
 
 class LabelClient(Protocol):
@@ -129,7 +133,12 @@ def sync_pull(client: GitHub, model: ModelClient, number: int, title: str, body:
     if not text.strip():
         print(f"#{number}: no title or body text to classify")
         return False
-    if not model.classify(text):
+    try:
+        is_ai_generated = model.classify(text)
+    except RuntimeError as error:
+        print(f"#{number}: skipping {LABEL!r} classification: {error}")
+        return False
+    if not is_ai_generated:
         print(f"#{number}: no AI-generated content detected")
         return False
     client.add_label(number, LABEL)
