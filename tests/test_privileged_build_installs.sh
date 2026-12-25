@@ -24,6 +24,7 @@ BUILDERS=(
     scripts/08-build-shell.sh
     scripts/lib/matugen.sh
     scripts/lib/plasma-audio-visualizer.sh
+    scripts/lib/recovery.sh
     scripts/lib/skwd-wall.sh
     installer/distro/arch/packages.sh
     installer/distro/debian/packages.sh

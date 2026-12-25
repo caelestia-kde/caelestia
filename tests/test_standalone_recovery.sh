@@ -3,7 +3,7 @@
 #
 # Contracts for the standalone Rust recovery app: desktop entry, CLI guard,
 # FD-safe auto-launch, autostart install escaping, uninstall cleanup, and
-# download-first / build-from-source fallback in 08-build-shell.sh.
+# download-first / build-from-source fallback in scripts/lib/recovery.sh.
 
 set -uo pipefail
 
@@ -15,6 +15,7 @@ CLI="$REPO_ROOT/src/bin/caelestia"
 HEALTH="$REPO_ROOT/shell/scripts/shell-health.sh"
 AUTOSTART="$REPO_ROOT/scripts/10-autostart.sh"
 BUILD_SHELL="$REPO_ROOT/scripts/08-build-shell.sh"
+RECOVERY_LIB="$REPO_ROOT/scripts/lib/recovery.sh"
 UNINSTALL="$REPO_ROOT/uninstall.sh"
 RELEASE_BUILD="$REPO_ROOT/.github/workflows/release-build.yml"
 VERSION_RELEASE="$REPO_ROOT/.github/workflows/version-release.yml"
@@ -79,7 +80,7 @@ test_install_recovery_binary_refuses_symlink_target() {
     : > "$victim"
     ln -s "$victim" "$bin/caelestia-recovery"
 
-    helper_src="$(extract_function "$BUILD_SHELL" install_recovery_binary)"
+    helper_src="$(extract_function "$RECOVERY_LIB" install_recovery_binary)"
     bash -c "
         install_bin_dir() { printf '%s\n' '$bin'; }
         warn() { printf '%s\n' \"\$*\"; }
@@ -374,7 +375,7 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
     mkdir -p "$bin"
     printf 'existing' > "$bin/caelestia-recovery"
 
-    helper_src="$(extract_function "$BUILD_SHELL" try_download_prebuilt_recovery)"
+    helper_src="$(extract_function "$RECOVERY_LIB" try_download_prebuilt_recovery)"
     out="$(bash -c "
         uname() { printf 'x86_64\n'; }
         install_bin_dir() { printf '%s\n' '$bin'; }
@@ -447,22 +448,24 @@ test_try_download_prebuilt_recovery_skips_matching_digest() {
 }
 
 test_build_shell_and_release_workflows_ship_download_first_recovery() {
-    assert_file_contains "$BUILD_SHELL" 'try_download_prebuilt_recovery'
-    assert_file_contains "$BUILD_SHELL" 'fetch_verified_asset "$url" "$tmp_bin"'
-    assert_file_contains "$BUILD_SHELL" 'install_recovery_build_deps'
-    assert_file_contains "$BUILD_SHELL" 'build_recovery_from_source'
-    assert_file_contains "$BUILD_SHELL" 'CAELESTIA_FORCE_BUILD_RECOVERY'
-    assert_file_contains "$BUILD_SHELL" 'CAELESTIA_SKIP_RECOVERY'
+    assert_file_contains "$BUILD_SHELL" 'lib/recovery.sh'
+    assert_file_contains "$BUILD_SHELL" 'install_recovery_app'
+    assert_file_contains "$RECOVERY_LIB" 'try_download_prebuilt_recovery'
+    assert_file_contains "$RECOVERY_LIB" 'fetch_verified_asset "$url" "$tmp_bin"'
+    assert_file_contains "$RECOVERY_LIB" 'install_recovery_build_deps'
+    assert_file_contains "$RECOVERY_LIB" 'build_recovery_from_source'
+    assert_file_contains "$RECOVERY_LIB" 'CAELESTIA_FORCE_BUILD_RECOVERY'
+    assert_file_contains "$RECOVERY_LIB" 'CAELESTIA_SKIP_RECOVERY'
     assert_file_contains "$UNINSTALL" 'caelestia-recovery.desktop'
     assert_file_contains "$UNINSTALL" 'caelestia-recovery'
-    assert_file_contains "$BUILD_SHELL" 'https://github.com/caelestia-kde/recovery/releases/'
+    assert_file_contains "$RECOVERY_LIB" 'https://github.com/caelestia-kde/recovery/releases/'
     assert_not_contains "$(cat "$RELEASE_BUILD")" 'build-recovery:'
     assert_not_contains "$(cat "$VERSION_RELEASE")" 'caelestia-recovery'
 }
 
 test_recovery_download_fallback_logic_prefers_release_then_source() {
     local helper_src out
-    helper_src="$(extract_function "$BUILD_SHELL" install_recovery_app)"
+    helper_src="$(extract_function "$RECOVERY_LIB" install_recovery_app)"
     assert_contains "$helper_src" 'try_download_prebuilt_recovery'
     assert_contains "$helper_src" 'build_recovery_from_source'
 
@@ -516,8 +519,8 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
     local_rec="$tmp/local-rec"
     mkdir -p "$local_rec"
     printf '[workspace]\n' > "$local_rec/Cargo.toml"
-    tag_fn="$(extract_function "$BUILD_SHELL" recovery_tag_valid)"
-    helper_src="$(extract_function "$BUILD_SHELL" build_recovery_from_source)"
+    tag_fn="$(extract_function "$RECOVERY_LIB" recovery_tag_valid)"
+    helper_src="$(extract_function "$RECOVERY_LIB" build_recovery_from_source)"
 
     XDG_CACHE_HOME="$cache" bash -euo pipefail -c "
         info() { :; }; warn() { :; }; ok() { :; }
@@ -590,7 +593,7 @@ test_build_recovery_from_source_cleans_up_temp_clone() {
     assert_contains "$out" $'DEPS\nCLONE:' "build deps must install before git clone"
 
     local deps_fn pkgs_out
-    deps_fn="$(extract_function "$BUILD_SHELL" install_recovery_build_deps)"
+    deps_fn="$(extract_function "$RECOVERY_LIB" install_recovery_build_deps)"
     pkgs_out="$(BASE_DISTRO=debian bash -euo pipefail -c "
         info() { :; }; warn() { :; }
         command() { return 0; }
