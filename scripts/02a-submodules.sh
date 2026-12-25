@@ -47,12 +47,3 @@ if ! submodule_has_content "$SOURCE_DIR/src/yet-another-monochrome-icon-set"; th
         warn "Icon set could not be fetched; the monochrome icon theme will be missing."
     fi
 fi
-
-if ! submodule_has_content "$SOURCE_DIR/src/recovery"; then
-    info "src/recovery is empty; fetching it another way."
-    if ensure_submodule_content "$SOURCE_DIR" "src/recovery"; then
-        ok "Recovery app source ready."
-    else
-        warn "Recovery app source could not be fetched; source build will be skipped unless prebuilt binary is available."
-    fi
-fi

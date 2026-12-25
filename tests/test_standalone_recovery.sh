@@ -236,8 +236,11 @@ test_shell_health_clear_does_not_create_runtime_dir() {
     assert_file_missing "$rt/caelestia" "clear must not create private runtime dir"
 }
 
-test_recovery_submodule_declared_in_gitmodules() {
-    assert_file_contains "$REPO_ROOT/.gitmodules" 'https://github.com/caelestia-kde/recovery.git'
+test_recovery_is_not_a_submodule() {
+    assert_not_contains "$(cat "$REPO_ROOT/.gitmodules")" 'caelestia-kde/recovery.git' \
+        "recovery must not be registered as a submodule"
+    assert_not_contains "$(cat "$REPO_ROOT/.gitmodules")" 'src/recovery' \
+        "src/recovery must not be listed in .gitmodules"
 }
 
 test_release_digest_for_url_supports_latest_and_tagged() {
@@ -475,13 +478,113 @@ test_recovery_download_fallback_logic_prefers_release_then_source() {
 
     out="$(bash -c "
         skip() { echo skip; }
-        checkout_may_use_prebuilt() { return 0; }
+        warn() { echo \"warn:\$*\"; }
         try_download_prebuilt_recovery() { echo dl-failed; return 1; }
         build_recovery_from_source() { echo built; return 0; }
         $helper_src
         install_recovery_app
     ")"
     assert_contains "$out" "built" "source build should run when download fails"
+
+    out="$(CAELESTIA_OFFLINE=ON bash -c "
+        skip() { echo skip; }
+        warn() { echo \"warn:\$*\"; }
+        try_download_prebuilt_recovery() { echo downloaded; return 0; }
+        build_recovery_from_source() { echo built; return 0; }
+        $helper_src
+        install_recovery_app
+    ")"
+    assert_contains "$out" "warn:" "offline mode without source dir must warn and skip"
+    assert_not_contains "$out" "downloaded" "offline mode must not download"
+    assert_not_contains "$out" "built" "offline mode without source dir must not clone/build"
+
+    out="$(CAELESTIA_FORCE_BUILD_RECOVERY=1 bash -c "
+        skip() { echo skip; }
+        warn() { echo \"warn:\$*\"; }
+        try_download_prebuilt_recovery() { echo downloaded; return 0; }
+        build_recovery_from_source() { echo built; return 0; }
+        $helper_src
+        install_recovery_app
+    ")"
+    assert_eq "built" "$out" "force build must skip download and build from source"
+}
+
+test_build_recovery_from_source_cleans_up_temp_clone() {
+    local tmp cache local_rec tag_fn helper_src status leftover out
+    tmp="$(new_tmpdir)"
+    cache="$tmp/cache"
+    local_rec="$tmp/local-rec"
+    mkdir -p "$local_rec"
+    printf '[workspace]\n' > "$local_rec/Cargo.toml"
+    tag_fn="$(extract_function "$BUILD_SHELL" recovery_tag_valid)"
+    helper_src="$(extract_function "$BUILD_SHELL" build_recovery_from_source)"
+
+    XDG_CACHE_HOME="$cache" bash -euo pipefail -c "
+        info() { :; }; warn() { :; }; ok() { :; }
+        git() { printf 'cloned\n' > \"\${!#}/Cargo.toml\"; return 0; }
+        caelestia_build() { return 1; }
+        install_recovery_build_deps() { return 0; }
+        install_recovery_binary() { return 0; }
+        command() { return 0; }
+        $tag_fn
+        $helper_src
+        build_recovery_from_source
+    " >/dev/null 2>&1
+    status=$?
+    assert_status 1 "$status" "failed cargo build must return non-zero"
+    leftover="$(find "$cache/caelestia-kde" -maxdepth 1 -name '.recovery-build.*' 2>/dev/null || true)"
+    assert_eq "" "$leftover" "temp clone dir must be removed after failed build"
+
+    out="$(CAELESTIA_RECOVERY_SOURCE_DIR="$local_rec" bash -euo pipefail -c "
+        info() { :; }; warn() { :; }; ok() { echo \"OK:\$*\"; }
+        caelestia_build() { return 0; }
+        install_recovery_binary() { return 0; }
+        install_bin_dir() { printf '%s\n' '$tmp/bin'; }
+        command() { return 0; }
+        $tag_fn
+        $helper_src
+        build_recovery_from_source
+    " 2>&1)"
+    status=$?
+    assert_status 0 "$status" "local CAELESTIA_RECOVERY_SOURCE_DIR build must succeed under set -euo pipefail"
+    assert_contains "$out" "OK:" "ok message must print after local source build"
+
+    for bad_tag in "--upload-pack=evil" "../evil" "release/1.0"; do
+        XDG_CACHE_HOME="$cache" CAELESTIA_RECOVERY_TAG="$bad_tag" bash -euo pipefail -c "
+            info() { :; }; warn() { :; }; ok() { :; }
+            git() { echo \"SHOULD_NOT_RUN\"; return 0; }
+            caelestia_build() { return 0; }
+            install_recovery_binary() { return 0; }
+            command() { return 0; }
+            $tag_fn
+            $helper_src
+            build_recovery_from_source
+        " >/dev/null 2>&1
+        status=$?
+        assert_status 1 "$status" "invalid CAELESTIA_RECOVERY_TAG ($bad_tag) must be rejected"
+    done
+
+    out="$(XDG_CACHE_HOME="$cache" bash -euo pipefail -c "
+        info() { :; }; warn() { :; }; ok() { :; }
+        timeout() { shift; \"\$@\"; }
+        git() {
+            if [[ \"\$1\" == 'ls-remote' ]]; then
+                printf '111\trefs/tags/vbad\n222\trefs/tags/v1.0.0-rc1\n333\trefs/tags/v1.0.0\n444\trefs/tags/v0.10.0\n'
+                return 0
+            fi
+            echo \"CLONE:\$*\"
+            printf 'cloned\n' > \"\${!#}/Cargo.toml\"
+            return 0
+        }
+        caelestia_build() { return 1; }
+        install_recovery_build_deps() { return 0; }
+        install_recovery_binary() { return 0; }
+        command() { return 0; }
+        $tag_fn
+        $helper_src
+        build_recovery_from_source
+    " 2>&1 || true)"
+    assert_contains "$out" "--branch v1.0.0" "semver filter must skip vbad and v1.0.0-rc1 and pick v1.0.0"
 }
 
 run_tests

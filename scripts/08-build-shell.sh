@@ -538,6 +538,11 @@ install_recovery_binary() {
     return 0
 }
 
+recovery_tag_valid() {
+    local tag="$1"
+    [[ -n "$tag" && "$tag" != -* && "$tag" != *..* && "$tag" =~ ^[A-Za-z0-9._-]+$ ]]
+}
+
 try_download_prebuilt_recovery() {
     local arch tag url dest expected_digest tmp_bin
     arch="$(uname -m)"
@@ -547,6 +552,10 @@ try_download_prebuilt_recovery() {
     esac
     tag="${CAELESTIA_RECOVERY_TAG:-}"
     if [[ -n "$tag" ]]; then
+        if ! recovery_tag_valid "$tag"; then
+            warn "Invalid CAELESTIA_RECOVERY_TAG: $tag"
+            return 1
+        fi
         url="https://github.com/caelestia-kde/recovery/releases/download/${tag}/caelestia-recovery-${arch}"
     else
         url="https://github.com/caelestia-kde/recovery/releases/latest/download/caelestia-recovery-${arch}"
@@ -612,27 +621,86 @@ install_recovery_build_deps() {
 }
 
 build_recovery_from_source() {
-    local manifest="$BUNDLE_DIR/src/recovery/Cargo.toml"
-    local built="$BUNDLE_DIR/src/recovery/target/release/caelestia-recovery"
-    local -a cargo_args=(build --release --manifest-path "$manifest")
+    local repo_url="https://github.com/caelestia-kde/recovery.git"
+    local src_dir="" tmp_src="" manifest="" built="" cache_root="" ref=""
+    local -a clone_args=(clone --depth 1)
+    local -a cargo_args=()
 
-    if [[ ! -f "$manifest" ]]; then
-        warn "Recovery source not found at $manifest; skipping caelestia-recovery."
-        return 1
+    if [[ -n "${CAELESTIA_RECOVERY_SOURCE_DIR:-}" ]]; then
+        src_dir="$CAELESTIA_RECOVERY_SOURCE_DIR"
+        if [[ ! -f "$src_dir/Cargo.toml" ]]; then
+            warn "CAELESTIA_RECOVERY_SOURCE_DIR ($src_dir) has no Cargo.toml; skipping caelestia-recovery."
+            return 1
+        fi
+    else
+        if [[ "${CAELESTIA_OFFLINE:-OFF}" == "ON" ]]; then
+            warn "CAELESTIA_OFFLINE=ON and no CAELESTIA_RECOVERY_SOURCE_DIR set; skipping caelestia-recovery build."
+            return 1
+        fi
+        if ! command -v git >/dev/null 2>&1; then
+            warn "git is missing; cannot clone caelestia-recovery to build from source."
+            return 1
+        fi
+        cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
+        if [[ -L "$cache_root" ]] || { [[ -e "$cache_root" ]] && [[ ! -O "$cache_root" ]]; }; then
+            warn "Refusing to use unsafe cache directory: $cache_root"
+            return 1
+        fi
+        if ! install -d -m 700 -- "$cache_root" 2>/dev/null; then
+            warn "Could not create cache directory: $cache_root"
+            return 1
+        fi
+        tmp_src="$(mktemp -d "$cache_root/.recovery-build.XXXXXX")" || {
+            warn "Could not create temporary build directory under $cache_root"
+            return 1
+        }
+        ref="${CAELESTIA_RECOVERY_TAG:-}"
+        if [[ -n "$ref" ]]; then
+            if ! recovery_tag_valid "$ref"; then
+                rm -rf -- "$tmp_src"
+                warn "Invalid CAELESTIA_RECOVERY_TAG: $ref"
+                return 1
+            fi
+        else
+            local -a ls_remote_cmd=(git ls-remote --tags --refs --sort=-v:refname -- "$repo_url" 'refs/tags/v*')
+            if command -v timeout >/dev/null 2>&1; then
+                ls_remote_cmd=(timeout 10s "${ls_remote_cmd[@]}")
+            fi
+            ref="$("${ls_remote_cmd[@]}" 2>/dev/null | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)"
+            if [[ -n "$ref" ]] && ! recovery_tag_valid "$ref"; then
+                ref=""
+            fi
+        fi
+        if [[ -n "$ref" ]]; then
+            clone_args+=(--branch "$ref")
+        fi
+        info "Cloning caelestia-recovery (${ref:-default branch}) into temporary build directory..."
+        if ! git "${clone_args[@]}" -- "$repo_url" "$tmp_src"; then
+            rm -rf -- "$tmp_src"
+            warn "Failed to clone $repo_url; skipping caelestia-recovery build."
+            return 1
+        fi
+        src_dir="$tmp_src"
     fi
+
+    manifest="$src_dir/Cargo.toml"
+    built="$src_dir/target/release/caelestia-recovery"
+    cargo_args=(build --release --manifest-path "$manifest")
 
     if ! command -v cargo >/dev/null 2>&1; then
         if [[ "${CAELESTIA_OFFLINE:-OFF}" == "ON" ]]; then
+            if [[ -n "$tmp_src" ]]; then rm -rf -- "$tmp_src"; fi
             warn "cargo is missing and CAELESTIA_OFFLINE=ON; skipping caelestia-recovery build."
             return 1
         fi
         install_recovery_build_deps || {
+            if [[ -n "$tmp_src" ]]; then rm -rf -- "$tmp_src"; fi
             warn "Could not install Rust build tools; skipping caelestia-recovery."
             return 1
         }
     fi
 
-    if [[ -f "$BUNDLE_DIR/src/recovery/Cargo.lock" ]]; then
+    if [[ -f "$src_dir/Cargo.lock" ]]; then
         cargo_args+=(--locked)
     fi
     if [[ "${CAELESTIA_OFFLINE:-OFF}" == "ON" ]]; then
@@ -641,11 +709,16 @@ build_recovery_from_source() {
 
     info "Building standalone caelestia-recovery from source..."
     if ! caelestia_build cargo "${cargo_args[@]}"; then
+        if [[ -n "$tmp_src" ]]; then rm -rf -- "$tmp_src"; fi
         warn "Building caelestia-recovery failed; continuing without the standalone recovery app."
         return 1
     fi
 
-    install_recovery_binary "$built" || return 1
+    if ! install_recovery_binary "$built"; then
+        if [[ -n "$tmp_src" ]]; then rm -rf -- "$tmp_src"; fi
+        return 1
+    fi
+    if [[ -n "$tmp_src" ]]; then rm -rf -- "$tmp_src"; fi
     ok "Built and installed caelestia-recovery to $(install_bin_dir)/caelestia-recovery"
     return 0
 }
@@ -655,8 +728,15 @@ install_recovery_app() {
         skip "Skipping caelestia-recovery (CAELESTIA_SKIP_RECOVERY=1)."
         return 0
     fi
+    if [[ -n "${CAELESTIA_RECOVERY_SOURCE_DIR:-}" ]]; then
+        build_recovery_from_source || true
+        return 0
+    fi
+    if [[ "${CAELESTIA_OFFLINE:-OFF}" == "ON" ]]; then
+        warn "CAELESTIA_OFFLINE=ON and no CAELESTIA_RECOVERY_SOURCE_DIR set; skipping caelestia-recovery."
+        return 0
+    fi
     if [[ -z "${CAELESTIA_FORCE_BUILD_RECOVERY:-}" ]] \
-        && [[ "${CAELESTIA_OFFLINE:-OFF}" != "ON" ]] \
         && command -v curl >/dev/null 2>&1; then
         if try_download_prebuilt_recovery; then
             return 0

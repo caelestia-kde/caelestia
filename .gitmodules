@@ -6,7 +6,3 @@
 	path = src/yet-another-monochrome-icon-set
 	url = https://bitbucket.org/dirn-typo/yet-another-monochrome-icon-set
 	branch = main
-[submodule "recovery"]
-	path = src/recovery
-	url = https://github.com/caelestia-kde/recovery.git
-	branch = main

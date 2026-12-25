@@ -378,7 +378,7 @@ shell_health_failed() {
         fi
         if [ -z "$recovery_bin" ]; then
             for candidate in "$HOME/.local/bin/caelestia-recovery" "/usr/bin/caelestia-recovery"; do
-                if [ -f "$candidate" ] && [ -x "$candidate" ]; then
+                if [ -f "$candidate" ] && [ -x "$candidate" ] && [ ! -L "$candidate" ]; then
                     recovery_bin="$candidate"
                     break
                 fi
