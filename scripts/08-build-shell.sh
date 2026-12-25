@@ -644,7 +644,6 @@ install_recovery_app() {
         return 0
     fi
     if [[ -z "${CAELESTIA_FORCE_BUILD_RECOVERY:-}" ]] \
-        && checkout_may_use_prebuilt \
         && command -v curl >/dev/null 2>&1; then
         if try_download_prebuilt_recovery; then
             return 0
