@@ -1,12 +1,12 @@
 #include "desktopport.hpp"
 
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QRegularExpression>
-#include <QSaveFile>
+#include <qdir.h>
+#include <qfile.h>
+#include <qfileinfo.h>
+#include <qjsondocument.h>
+#include <qjsonobject.h>
+#include <qregularexpression.h>
+#include <qsavefile.h>
 
 namespace caelestia::port {
 
@@ -19,28 +19,12 @@ QString defaultStateDir() {
     return state + QStringLiteral("/caelestia/effects");
 }
 
-} // namespace
-
-DesktopPort::DesktopPort(QObject* parent)
-    : DesktopPort(std::make_unique<KwinEffectsBackend>(), defaultStateDir(), parent) {}
-
-DesktopPort::DesktopPort(std::unique_ptr<EffectsBackend> backend, QString stateDir, QObject* parent)
-    : QObject(parent)
-    , m_backend(std::move(backend))
-    , m_stateDir(std::move(stateDir)) {}
-
-DesktopPort::~DesktopPort() = default;
-
-bool DesktopPort::validToken(const QString& token) const {
-    static const QRegularExpression pattern(QStringLiteral("^[A-Za-z0-9_-]+$"));
-    return pattern.match(token).hasMatch();
+bool isValidToken(const QString& token) {
+    static const QRegularExpression s_pattern(QStringLiteral("^[A-Za-z0-9_-]+$"));
+    return s_pattern.match(token).hasMatch();
 }
 
-QString DesktopPort::snapshotPath(const QString& token) const {
-    return m_stateDir + QLatin1Char('/') + token + QStringLiteral(".json");
-}
-
-bool DesktopPort::saveSnapshot(const QString& path, const EffectsState& state) const {
+bool saveSnapshot(const QString& path, const EffectsState& state) {
     const QDir dir = QFileInfo(path).dir();
     if (!dir.exists() && !dir.mkpath(QStringLiteral(".")))
         return false;
@@ -60,7 +44,7 @@ bool DesktopPort::saveSnapshot(const QString& path, const EffectsState& state) c
     return file.commit();
 }
 
-bool DesktopPort::loadSnapshot(const QString& path, EffectsState& state) const {
+bool loadSnapshot(const QString& path, EffectsState& state) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
         return false;
@@ -68,21 +52,33 @@ bool DesktopPort::loadSnapshot(const QString& path, EffectsState& state) const {
     if (!document.isObject())
         return false;
     const QJsonObject object = document.object();
-    if (!object.value(QStringLiteral("blur")).isBool() ||
-        !object.value(QStringLiteral("animationFactor")).isDouble())
+    if (!object.value(QStringLiteral("blur")).isBool() || !object.value(QStringLiteral("animationFactor")).isDouble())
         return false;
     state.blur = object.value(QStringLiteral("blur")).toBool();
     state.animationFactor = object.value(QStringLiteral("animationFactor")).toDouble();
     return true;
 }
 
-bool DesktopPort::applyEffects(const QString& token, const QVariantMap& values) {
-    if (!validToken(token) || values.isEmpty())
-        return false;
+} // namespace
 
+DesktopPort::DesktopPort(QObject* parent)
+    : DesktopPort(std::make_unique<KwinEffectsBackend>(), defaultStateDir(), parent) {}
+
+DesktopPort::DesktopPort(std::unique_ptr<EffectsBackend> backend, QString stateDir, QObject* parent)
+    : QObject(parent)
+    , m_backend(std::move(backend))
+    , m_stateDir(std::move(stateDir)) {}
+
+DesktopPort::~DesktopPort() = default;
+
+QString DesktopPort::snapshotPath(const QString& token) const {
+    return m_stateDir + QLatin1Char('/') + token + QStringLiteral(".json");
+}
+
+bool DesktopPort::applyEffects(const QString& token, const QVariantMap& values) {
     const bool touchesBlur = values.contains(QStringLiteral("blur"));
     const bool touchesAnimations = values.contains(QStringLiteral("animations"));
-    if (!touchesBlur && !touchesAnimations)
+    if (!isValidToken(token) || (!touchesBlur && !touchesAnimations))
         return false;
 
     EffectsState current;
@@ -111,7 +107,7 @@ bool DesktopPort::applyEffects(const QString& token, const QVariantMap& values) 
 }
 
 bool DesktopPort::restoreEffects(const QString& token) {
-    if (!validToken(token))
+    if (!isValidToken(token))
         return false;
     const QString path = snapshotPath(token);
     if (!QFileInfo::exists(path))
@@ -130,16 +126,10 @@ bool DesktopPort::restoreEffects(const QString& token) {
 }
 
 bool DesktopPort::hasEffectsSnapshot(const QString& token) const {
-    return validToken(token) && QFileInfo::exists(snapshotPath(token));
+    return isValidToken(token) && QFileInfo::exists(snapshotPath(token));
 }
 
-bool DesktopPort::reloadEffects() {
-    const bool reloaded = m_backend->reload();
-    emit effectsChanged();
-    return reloaded;
-}
-
-QVariantMap DesktopPort::effects() {
+QVariantMap DesktopPort::effects() const {
     EffectsState state;
     if (!m_backend->read(state))
         return {};

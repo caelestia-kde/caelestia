@@ -1,10 +1,11 @@
 #include "effectsbackend.hpp"
 
+#include <qdbusconnection.h>
+#include <qdbusmessage.h>
+
 #include <KConfig>
 #include <KConfigGroup>
 #include <KSharedConfig>
-#include <QDBusConnection>
-#include <QDBusMessage>
 
 namespace caelestia::port {
 
@@ -20,7 +21,7 @@ void syncConfig(const KSharedConfig::Ptr& config) {
 
 } // namespace
 
-bool KwinEffectsBackend::read(EffectsState& state) {
+bool KwinEffectsBackend::read(EffectsState& state) const {
     auto kwin = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
     kwin->reparseConfiguration();
     state.blur = kwin->group(QStringLiteral("Plugins")).readEntry(QStringLiteral("blurEnabled"), true);
@@ -43,8 +44,8 @@ bool KwinEffectsBackend::write(const EffectsState& state) {
     auto kde = KSharedConfig::openConfig(QStringLiteral("kdeglobals"), KConfig::NoGlobals);
     kde->reparseConfiguration();
     KConfigGroup general = kde->group(QStringLiteral("KDE"));
-    if (general.readEntry(QStringLiteral("AnimationDurationFactor"), state.animationFactor + 1.0) !=
-        state.animationFactor) {
+    const double factor = general.readEntry(QStringLiteral("AnimationDurationFactor"), 1.0);
+    if (!qFuzzyCompare(factor, state.animationFactor)) {
         general.writeEntry(QStringLiteral("AnimationDurationFactor"), state.animationFactor);
         syncConfig(kde);
     }
@@ -57,25 +58,6 @@ bool KwinEffectsBackend::reload() {
         return false;
     bus.send(QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/KWin"),
         QStringLiteral("org.kde.KWin"), QStringLiteral("reconfigure")));
-    return true;
-}
-
-bool FakeEffectsBackend::read(EffectsState& out) {
-    if (failRead)
-        return false;
-    out = state;
-    return true;
-}
-
-bool FakeEffectsBackend::write(const EffectsState& next) {
-    if (failWrite)
-        return false;
-    state = next;
-    return true;
-}
-
-bool FakeEffectsBackend::reload() {
-    ++reloads;
     return true;
 }
 

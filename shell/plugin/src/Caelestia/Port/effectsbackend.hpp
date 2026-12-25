@@ -5,8 +5,6 @@ namespace caelestia::port {
 struct EffectsState {
     bool blur = true;
     double animationFactor = 1.0;
-
-    bool operator==(const EffectsState&) const = default;
 };
 
 /// The compositor-facing half of the effects noun. The port owns snapshots,
@@ -15,7 +13,7 @@ class EffectsBackend {
 public:
     virtual ~EffectsBackend() = default;
 
-    virtual bool read(EffectsState& state) = 0;
+    virtual bool read(EffectsState& state) const = 0;
     virtual bool write(const EffectsState& state) = 0;
     virtual bool reload() = 0;
 };
@@ -24,21 +22,8 @@ public:
 /// best-effort KWin reconfigure after a write.
 class KwinEffectsBackend final : public EffectsBackend {
 public:
-    bool read(EffectsState& state) override;
+    bool read(EffectsState& state) const override;
     bool write(const EffectsState& state) override;
-    bool reload() override;
-};
-
-/// Test adapter: in-memory state with failure injection and call counting.
-class FakeEffectsBackend final : public EffectsBackend {
-public:
-    EffectsState state;
-    bool failRead = false;
-    bool failWrite = false;
-    int reloads = 0;
-
-    bool read(EffectsState& out) override;
-    bool write(const EffectsState& next) override;
     bool reload() override;
 };
 

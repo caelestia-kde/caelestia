@@ -1,10 +1,10 @@
 #pragma once
 
+#include <qqmlintegration.h>
+
 #include <QObject>
 #include <QString>
 #include <QVariantMap>
-#include <qqmlintegration.h>
-
 #include <memory>
 
 #include "effectsbackend.hpp"
@@ -27,17 +27,13 @@ public:
     Q_INVOKABLE bool applyEffects(const QString& token, const QVariantMap& values);
     Q_INVOKABLE bool restoreEffects(const QString& token);
     Q_INVOKABLE bool hasEffectsSnapshot(const QString& token) const;
-    Q_INVOKABLE bool reloadEffects();
-    Q_INVOKABLE QVariantMap effects();
+    Q_INVOKABLE QVariantMap effects() const;
 
 signals:
     void effectsChanged();
 
 private:
-    [[nodiscard]] bool validToken(const QString& token) const;
     [[nodiscard]] QString snapshotPath(const QString& token) const;
-    bool saveSnapshot(const QString& path, const EffectsState& state) const;
-    bool loadSnapshot(const QString& path, EffectsState& state) const;
 
     std::unique_ptr<EffectsBackend> m_backend;
     QString m_stateDir;
