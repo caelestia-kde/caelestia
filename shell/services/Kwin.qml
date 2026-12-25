@@ -8,7 +8,6 @@ import Quickshell.Wayland
 import Caelestia
 import Caelestia.Config
 import Caelestia.Services
-import qs.components.misc
 import qs.services
 
 Singleton {
@@ -35,9 +34,6 @@ Singleton {
     readonly property string kbLayoutFull: KbLayout.activeLabel
     readonly property string kbLayout: KbLayout.activeShortLabel
     readonly property bool usingLua: false
-    readonly property alias extras: extras
-    readonly property alias options: extras.options
-    readonly property alias devices: extras.devices
     property var monitorState: []
     property var _monitorCache: ({})
     property string _cursorOutputName: ""
@@ -565,10 +561,6 @@ Singleton {
         return cached;
     }
 
-    function refreshDevices(): void {
-        extras.refreshDevices();
-    }
-
     function listSpecialWorkspaces(): string {
         return root.workspaces.filter(w => (w.name ?? "").startsWith("special:") && (w.windows ?? 0) > 0).map(w => w.name).join("\n");
     }
@@ -615,10 +607,6 @@ Singleton {
     Component.onCompleted: root.refreshCursorOutputName()
 
     IpcHandler {
-        function refreshDevices(): void {
-            root.refreshDevices();
-        }
-
         function cycleSpecialWorkspace(direction: string): void {
             root.cycleSpecialWorkspace(direction);
         }
@@ -636,44 +624,5 @@ Singleton {
         }
 
         target: "kwin"
-    }
-
-    IpcHandler {
-        function refreshDevices(): void {
-            root.refreshDevices();
-        }
-
-        function cycleSpecialWorkspace(direction: string): void {
-            root.cycleSpecialWorkspace(direction);
-        }
-
-        function listSpecialWorkspaces(): string {
-            return root.listSpecialWorkspaces();
-        }
-
-        function getFocusedMonitor(): string {
-            return root.getFocusedMonitor();
-        }
-
-        function listMonitors(): string {
-            return root.listMonitors();
-        }
-
-        target: "hypr"
-    }
-
-    // qmllint disable unresolved-type
-    CustomShortcut {
-        // qmllint enable unresolved-type
-        name: "refreshDevices"
-        description: qsTr("Reload devices")
-        onPressed: extras.refreshDevices()
-        onReleased: extras.refreshDevices()
-    }
-
-    HyprExtras {
-        id: extras
-
-        usingLua: false
     }
 }
