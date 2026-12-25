@@ -1,15 +1,38 @@
-#include <KConfig>
-#include <KConfigGroup>
-#include <KSharedConfig>
 #include <QTemporaryDir>
 #include <QtTest>
-
 #include <memory>
 
 #include "desktopport.hpp"
 #include "effectsbackend.hpp"
 
 namespace caelestia::port {
+
+class FakeEffectsBackend final : public EffectsBackend {
+public:
+    EffectsState state;
+    bool failRead = false;
+    bool failWrite = false;
+    int reloads = 0;
+
+    bool read(EffectsState& out) const override {
+        if (failRead)
+            return false;
+        out = state;
+        return true;
+    }
+
+    bool write(const EffectsState& next) override {
+        if (failWrite)
+            return false;
+        state = next;
+        return true;
+    }
+
+    bool reload() override {
+        ++reloads;
+        return true;
+    }
+};
 
 class PortTest : public QObject {
     Q_OBJECT
@@ -26,9 +49,9 @@ private slots:
         DesktopPort port(std::move(backend), stateDir.path());
 
         QVERIFY(port.applyEffects(QStringLiteral("gamemode"), {
-            { QStringLiteral("blur"), false },
-            { QStringLiteral("animations"), false },
-        }));
+                                                                  { QStringLiteral("blur"), false },
+                                                                  { QStringLiteral("animations"), false },
+                                                              }));
         QCOMPARE(fake->state.blur, false);
         QCOMPARE(fake->state.animationFactor, 0.0);
         QVERIFY(port.hasEffectsSnapshot(QStringLiteral("gamemode")));
@@ -122,9 +145,9 @@ private slots:
         DesktopPort port(std::move(backend), stateDir.path());
 
         QVERIFY(port.applyEffects(QStringLiteral("performance"), {
-            { QStringLiteral("blur"), false },
-            { QStringLiteral("animations"), false },
-        }));
+                                                                     { QStringLiteral("blur"), false },
+                                                                     { QStringLiteral("animations"), false },
+                                                                 }));
 
         EffectsState applied;
         KwinEffectsBackend reader;
