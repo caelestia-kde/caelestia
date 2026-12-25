@@ -115,6 +115,7 @@ check-qml: ## QML conventions, syntax, imports, template interpolation, embedded
 	$(PYTHON) $(CI_DIR)/check_embedded_bash.py
 	$(PYTHON) $(CI_DIR)/check_config_references.py
 	$(PYTHON) $(CI_DIR)/check_qml_deployment.py --source-root $(SHELL_DIR)
+	$(PYTHON) $(CI_DIR)/check_qml_seam.py
 	$(PYTHON) $(TOOLS_DIR)/generate_settings_index.py --check
 
 check-qs-tr: ## Check changed qsTr source strings

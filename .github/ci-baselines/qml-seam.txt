@@ -1,0 +1,93 @@
+# QML seam baseline
+# rule | file | count | disposition | reason
+# disposition: retire (budget may only shrink) or adapter (exempt)
+compositor-env | shell/components/misc/CustomShortcut.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
+compositor-env | shell/modules/background/Background.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
+compositor-env | shell/services/GameMode.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
+compositor-env | shell/services/PerformancePresets.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
+compositor-env | shell/utils/SysInfo.qml | 1 | retire | retire: pre-existing compositor environment branch; replace with a port capability
+compositor-singleton | shell/components/images/CachingVideo.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/components/misc/CustomShortcut.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/Shortcuts.qml | 14 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/background/Background.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/background/DesktopIcons.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/background/DesktopLyrics.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/background/DesktopShapes.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/background/Visualiser.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/background/desktopicons/widgets/SystemWidget.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/Bar.qml | 7 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/BarWidgets.qml | 3 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/BarWrapper.qml | 5 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/components/AppMenu.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/components/KbLayoutIndicator.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/components/ShowDesktop.qml | 3 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/components/StatusIcon.qml | 13 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/components/workspaces/ActiveIndicator.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/components/workspaces/SpecialWorkspaces.qml | 9 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/components/workspaces/Workspace.qml | 10 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/components/workspaces/Workspaces.qml | 10 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/popouts/AppMenu.qml | 21 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/popouts/DockContext.qml | 5 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/popouts/DockHover.qml | 8 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/popouts/LockStatus.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/bar/popouts/PopoutState.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/dock/DockWrapper.qml | 5 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/drawers/ContentWindow.qml | 7 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/drawers/FocusReturn.qml | 7 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/drawers/Panels.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/launcher/Wrapper.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/launcher/services/Windows.qml | 29 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/nexus/WindowFactory.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/nexus/common/WindowPickerRow.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/nexus/pages/panels/taskbar/BarWorkspaces.qml | 5 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/notifications/Wrapper.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/osd/Wrapper.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/osd/floating/FloatingOsd.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/overview/WindowGrid.qml | 33 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/overview/WorkspaceIndicator.qml | 16 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/overview/components/workspaces/ActiveIndicator.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/overview/components/workspaces/Workspace.qml | 9 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/screenshot/regionSelector/RegionSelection.qml | 7 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/screenshot/regionSelector/RegionSelector.qml | 1 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/windowinfo/Buttons.qml | 8 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/modules/windowinfo/WindowInfo.qml | 9 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/Brightness.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/Colours.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/DesktopVisibility.qml | 3 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/DiscordRPC.qml | 3 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/DockManager.qml | 19 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/GameMode.qml | 3 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/NotifData.qml | 7 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/Notifs.qml | 9 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/PerformancePresets.qml | 2 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/PlasmaWidgets.qml | 4 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/ShellState.qml | 4 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/Visibilities.qml | 10 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+compositor-singleton | shell/services/WindowPlacement.qml | 4 | retire | retire: pre-existing compositor singleton use; shrink as clusters move behind the port
+desktop-ipc | shell/modules/Shortcuts.qml | 1 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/modules/bar/popouts/kblayout/KbLayoutModel.qml | 3 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/modules/nexus/pages/UpdatesPage.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/modules/nexus/pages/desktop/KrohnkitePage.qml | 7 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/modules/nexus/pages/panels/TabSwitcherPanel.qml | 8 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/modules/nexus/pages/wallandstyle/AppearancePage.qml | 1 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/modules/nexus/pages/wallandstyle/LockScreenPage.qml | 3 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/Accessibility.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/Displays.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/FaceAuthSetup.qml | 1 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/GameMode.qml | 8 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/KbLayout.qml | 3 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/Kwin.qml | 1 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/PerformancePresets.qml | 5 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/StartupTasks.qml | 1 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/Wallpapers.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/WebSearch.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+desktop-ipc | shell/services/WindowPlacement.qml | 2 | retire | retire: pre-existing compositor IPC in QML; move behind the port adapter
+hyprland-import | shell/components/misc/CustomShortcut.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
+hyprland-import | shell/modules/background/Background.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
+hyprland-import | shell/modules/background/DesktopLyrics.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
+hyprland-import | shell/modules/background/DesktopShapes.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
+hyprland-import | shell/modules/bar/popouts/Wrapper.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
+hyprland-import | shell/modules/drawers/ContentWindow.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
+hyprland-import | shell/modules/nexus/pages/services/GameModePage.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
+hyprland-import | shell/modules/screenshot/regionSelector/OptionsToolbar.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
+hyprland-import | shell/modules/screenshot/regionSelector/RegionSelector.qml | 1 | retire | retire: pre-existing Hyprland import; drop with the KDE port
