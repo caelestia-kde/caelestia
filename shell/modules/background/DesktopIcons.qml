@@ -175,15 +175,7 @@ Item {
     }
 
     function belongsToThisScreen(pos: var): bool {
-        if (!pos)
-            return false;
-        if (pos.screen && pos.screen === screenData.name)
-            return true;
-        if (!pos.screen && isPrimaryScreen)
-            return true;
-        if (pos.screen && isPrimaryScreen && !Screens.screens.some(s => s.name === pos.screen))
-            return true;
-        return false;
+        return Engine.belongsToScreen(pos, screenData.name, isPrimaryScreen);
     }
 
     function spanOf(key: string): var {

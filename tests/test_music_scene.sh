@@ -17,15 +17,32 @@ assert.equal(Scene.hasMediaShape(widgets, {}, [], "primary"), false);
 '
 }
 
-test_orphaned_and_legacy_widgets_fall_back_to_primary() {
+test_legacy_widgets_fall_back_to_primary() {
     command -v node >/dev/null || { skip_test "node is not installed"; return 0; }
-    check_js "legacy and disconnected screen widgets should follow the primary desktop" "$MUSIC_SCENE" Scene '
+    check_js "legacy widgets without a screen should follow the primary desktop" "$MUSIC_SCENE" Scene '
 const screens = [{name:"primary"}, {name:"external"}];
 const widgets = {orb: {type:"shapes"}};
-for (const positions of [{}, {"w/orb": {}}, {"w/orb": {screen:"disconnected"}}]) {
+for (const positions of [{}, {"w/orb": {}}, {"w/orb": {screen:""}}]) {
   assert.equal(Scene.hasMediaShape(widgets, positions, screens, "primary"), true);
   assert.equal(Scene.hasMediaShape(widgets, positions, screens, "external"), false);
 }
+'
+}
+
+test_disconnected_screen_widgets_stay_hidden() {
+    command -v node >/dev/null || { skip_test "node is not installed"; return 0; }
+    check_js "widgets assigned to a disconnected screen must not appear on connected screens" "$MUSIC_SCENE" Scene '
+const single = [{name:"primary"}];
+const screens = [{name:"primary"}, {name:"external"}];
+const widgets = {orb: {type:"shapes"}};
+const positions = {"w/orb": {screen:"disconnected"}};
+assert.equal(Scene.hasMediaShape(widgets, positions, single, "primary"), false);
+assert.equal(Scene.hasMediaShape(widgets, positions, screens, "primary"), false);
+assert.equal(Scene.hasMediaShape(widgets, positions, screens, "external"), false);
+const mixed = {disc: {type:"shapes"}, live: {type:"shapes"}};
+const mixedPos = {"w/disc": {screen:"disconnected"}, "w/live": {screen:"primary"}};
+assert.equal(Scene.hasMediaShape(mixed, mixedPos, single, "primary"), true);
+assert.equal(Scene.hasMediaShape(mixed, mixedPos, screens, "external"), false);
 '
 }
 

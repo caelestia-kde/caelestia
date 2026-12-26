@@ -148,4 +148,24 @@ test_the_models_resync_when_an_item_changes_screen() {
         "a screen that gains or loses an item must rebuild its models"
 }
 
+test_disconnected_screen_items_stay_off_primary() {
+    local belongs
+    belongs="$(function_body "$ICONS" belongsToThisScreen)"
+
+    assert_contains "$belongs" 'return Engine.belongsToScreen(pos, screenData.name, isPrimaryScreen);' \
+        "belongsToThisScreen must delegate to Engine.belongsToScreen"
+
+    have_node || { skip_test "node is not installed"; return 0; }
+    check_js "belongsToScreen must keep assigned items strictly on their screen" \
+        "$ENGINE" Engine '
+assert.strictEqual(Engine.belongsToScreen({ screen: "DP-2" }, "DP-2", false), true);
+assert.strictEqual(Engine.belongsToScreen({ screen: "DP-2" }, "DP-1", true), false);
+assert.strictEqual(Engine.belongsToScreen({ screen: "disconnected" }, "DP-1", true), false);
+assert.strictEqual(Engine.belongsToScreen({}, "DP-1", true), true);
+assert.strictEqual(Engine.belongsToScreen({ screen: "" }, "DP-1", true), true);
+assert.strictEqual(Engine.belongsToScreen({}, "DP-2", false), false);
+assert.strictEqual(Engine.belongsToScreen(null, "DP-1", true), false);
+assert.strictEqual(Engine.belongsToScreen({ screen: "DP-1" }, "", true), false);'
+}
+
 run_tests

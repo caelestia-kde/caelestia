@@ -12,7 +12,7 @@ function hasMediaShape(widgets, positions, screens, screenName) {
         if (!position || !position.screen) {
             if (isPrimary)
                 return true;
-        } else if (position.screen === screenName || (isPrimary && !screens.some(screen => screen.name === position.screen))) {
+        } else if (position.screen === screenName) {
             return true;
         }
     }

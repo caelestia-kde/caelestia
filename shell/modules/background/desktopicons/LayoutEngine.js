@@ -4,6 +4,14 @@ function cellId(col, row) {
     return col + "," + row;
 }
 
+function belongsToScreen(pos, screenName, isPrimary) {
+    if (!pos || !screenName)
+        return false;
+    if (pos.screen)
+        return pos.screen === screenName;
+    return !!isPrimary;
+}
+
 function spanOf(spans, key) {
     const s = spans ? spans[key] : null;
     return s ? { w: Math.max(1, s.w | 0), h: Math.max(1, s.h | 0) } : { w: 1, h: 1 };
