@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Caelestia
 import Caelestia.Config
+import Caelestia.Port
 import Caelestia.Services
 import qs.components.misc
 import qs.services
@@ -361,70 +362,70 @@ Scope {
         // qmllint enable unresolved-type
         name: "workspace1"
         description: qsTr("Switch to workspace 1")
-        onPressed: Kwin.setDesktop(1)
+        onPressed: DesktopPort.workspaces.setDesktop(1)
     }
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "workspace2"
         description: qsTr("Switch to workspace 2")
-        onPressed: Kwin.setDesktop(2)
+        onPressed: DesktopPort.workspaces.setDesktop(2)
     }
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "workspace3"
         description: qsTr("Switch to workspace 3")
-        onPressed: Kwin.setDesktop(3)
+        onPressed: DesktopPort.workspaces.setDesktop(3)
     }
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "workspace4"
         description: qsTr("Switch to workspace 4")
-        onPressed: Kwin.setDesktop(4)
+        onPressed: DesktopPort.workspaces.setDesktop(4)
     }
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "workspace5"
         description: qsTr("Switch to workspace 5")
-        onPressed: Kwin.setDesktop(5)
+        onPressed: DesktopPort.workspaces.setDesktop(5)
     }
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "workspace6"
         description: qsTr("Switch to workspace 6")
-        onPressed: Kwin.setDesktop(6)
+        onPressed: DesktopPort.workspaces.setDesktop(6)
     }
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "workspace7"
         description: qsTr("Switch to workspace 7")
-        onPressed: Kwin.setDesktop(7)
+        onPressed: DesktopPort.workspaces.setDesktop(7)
     }
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "workspace8"
         description: qsTr("Switch to workspace 8")
-        onPressed: Kwin.setDesktop(8)
+        onPressed: DesktopPort.workspaces.setDesktop(8)
     }
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "workspace9"
         description: qsTr("Switch to workspace 9")
-        onPressed: Kwin.setDesktop(9)
+        onPressed: DesktopPort.workspaces.setDesktop(9)
     }
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "workspace10"
         description: qsTr("Switch to workspace 10")
-        onPressed: Kwin.setDesktop(10)
+        onPressed: DesktopPort.workspaces.setDesktop(10)
     }
     IpcHandler {
         function toggle(drawer: string): void {

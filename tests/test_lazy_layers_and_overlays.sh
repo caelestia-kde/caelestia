@@ -61,7 +61,6 @@ test_keepalive_and_bar_layers_gate_on_visible() {
         "$SHELL_DIR/modules/launcher/Content.qml" \
         "$SHELL_DIR/modules/dashboard/dash/User.qml" \
         "$SHELL_DIR/modules/dashboard/media/LyricList.qml" \
-        "$SHELL_DIR/modules/bar/components/workspaces/SpecialWorkspaces.qml" \
         "$SHELL_DIR/modules/sidebar/DinoGame.qml"; do
         assert_not_contains "$(cat "$f")" 'layer.enabled: true' \
             "$(basename "$f") must gate layer.enabled on visibility"

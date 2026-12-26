@@ -2,17 +2,14 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Caelestia
-import qs.services
+import Caelestia.Port
 
 // The workspace-tracker effect is compiled against KWin's internals, so a KDE
 // update can leave the installed binary unloadable and the shell silently
 // without per-output desktops.
 Singleton {
     id: root
-
-    readonly property string checkScript: Quickshell.shellPath("scripts/check-workspace-tracker.sh")
 
     function report(detail: string): void {
         if (detail === memory.announced)
@@ -24,6 +21,20 @@ Singleton {
         Toaster.toast(qsTr("Desktop tracking is off"), qsTr("KWin refused the workspace tracker (%1). Run caelestia update.").arg(detail), "extension_off", Toast.Warning);
     }
 
+    function check(): void {
+        if (DesktopPort.workspaces.trackerStatus === "ok") {
+            memory.announced = "";
+            return;
+        }
+        if (DesktopPort.workspaces.trackerStatus !== "missing")
+            return;
+
+        const detail = String(DesktopPort.workspaces.trackerDetail ?? "").trim();
+        const reason = detail.length > 0 ? detail : qsTr("no reason given");
+        console.warn(`[WorkspaceTrackerGuard] workspace tracker not loaded: ${reason}`);
+        root.report(reason);
+    }
+
     PersistentProperties {
         id: memory
 
@@ -32,32 +43,21 @@ Singleton {
         reloadableId: "workspaceTracker"
     }
 
+    Connections {
+        function onTrackerChanged(): void {
+            root.check();
+        }
+
+        target: DesktopPort.workspaces
+    }
+
     Timer {
         interval: 5000
         running: true
 
-        onTriggered: check.running = true
-    }
-
-    Process {
-        id: check
-
-        readonly property string reason: String(out.text ?? "").trim()
-
-        command: ["bash", root.checkScript]
-        stdout: StdioCollector {
-            id: out
-        }
-
-        onExited: code => {
-            if (code !== 3) {
-                memory.announced = "";
-                return;
-            }
-
-            const detail = check.reason.length > 0 ? check.reason : qsTr("no reason given");
-            console.warn(`[WorkspaceTrackerGuard] workspace tracker not loaded: ${detail}`);
-            root.report(detail);
+        onTriggered: {
+            DesktopPort.workspaces.refreshTracker();
+            root.check();
         }
     }
 }

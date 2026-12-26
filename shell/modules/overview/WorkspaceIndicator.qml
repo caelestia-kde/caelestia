@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.services
 
@@ -20,7 +21,7 @@ Item {
     readonly property real unscaledWidth: (count + 1) * 200 + count * Tokens.spacing.small
     readonly property real scaleFactor: (unscaledWidth * baseScale) > maxWidth ? maxWidth / unscaledWidth : baseScale
     readonly property real requiredWidth: unscaledWidth * scaleFactor
-    property real swipeOffset: Kwin.swipeOffsetByOutput?.[screenName] ?? Kwin.swipeOffset
+    property real swipeOffset: DesktopPort.workspaces.swipeOffsetByOutput?.[screenName] ?? DesktopPort.workspaces.swipeOffset
     property bool isSwiping: false
     property var closingWindows: []
     readonly property var occupied: {
@@ -62,11 +63,11 @@ Item {
     }
 
     Connections {
-        function onWorkspacesChanged() {
+        function onListChanged() {
             Kwin.refreshWindows();
         }
 
-        target: Kwin
+        target: DesktopPort.workspaces
     }
     Timer {
         id: wsSwipeSettleTimer
@@ -146,7 +147,7 @@ Item {
                     anchors.fill: parent
                     radius: parent.radius
                     onClicked: {
-                        Kwin.createWorkspace();
+                        DesktopPort.workspaces.createWorkspace();
                     }
                 }
                 Layout.alignment: Qt.AlignVCenter
@@ -207,9 +208,9 @@ Item {
                                     if (typeof w.workspace.index === "number") wid = w.workspace.index;
                                     else if (typeof w.workspace.id === "number") wid = w.workspace.id;
                                     else if (typeof w.workspace.id === "string") {
-                                        for (let k = 0; k < Kwin.workspaces.length; ++k) {
-                                            if (Kwin.workspaces[k].id === w.workspace.id) {
-                                                wid = Kwin.workspaces[k].index;
+                                        for (let k = 0; k < DesktopPort.workspaces.list.length; ++k) {
+                                            if (DesktopPort.workspaces.list[k].id === w.workspace.id) {
+                                                wid = DesktopPort.workspaces.list[k].index;
                                                 break;
                                             }
                                         }
@@ -247,9 +248,9 @@ Item {
                                 newActId = actId + 1;
                             }
                             if (newActId !== actId) {
-                                const targetUuid = Kwin.workspaces[newActId - 1]?.id;
+                                const targetUuid = DesktopPort.workspaces.list[newActId - 1]?.id;
                                 if (targetUuid)
-                                    Kwin.switchToWorkspace(targetUuid, root.screenName);
+                                    DesktopPort.workspaces.switchTo(targetUuid, root.screenName);
                             }
 
                         }

@@ -5,6 +5,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.components.controls
 import qs.services
@@ -42,8 +43,8 @@ Item {
     }
     readonly property var _dodgeWatchWindowList: (true) ? Kwin.windowList : null
     readonly property var _dodgeWatchActiveWindow: (true) ? Kwin.activeWindow : null
-    readonly property int _dodgeWatchActiveId: (true) ? Kwin.activeWsId : -1
-    readonly property var _dodgeWatchActiveByOutput: (true) ? Kwin.activeByOutput : null
+    readonly property int _dodgeWatchActiveId: (true) ? DesktopPort.workspaces.activeId : -1
+    readonly property var _dodgeWatchActiveByOutput: (true) ? DesktopPort.workspaces.activeByOutput : null
     readonly property bool dodging: {
         // Reading these tracked props here makes QML invalidate this binding
         // when windowList, activeWindow, activeId, or per-screen workspace changes.

@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Caelestia
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.components.controls
 import qs.services
@@ -71,7 +72,7 @@ ColumnLayout {
     readonly property var appNames: [model?.id, model?.appClass, model?.entry?.id].filter(name => typeof name === "string" && name.length > 0)
 
     readonly property bool hasWindows: {
-        const wins = Kwin.filterWindows(Kwin.windowList || [], Kwin.activeWsId, "");
+        const wins = Kwin.filterWindows(Kwin.windowList || [], DesktopPort.workspaces.activeId, "");
         return wins.some(w => Kwin.windowMatchesApp(w, root.appNames));
     }
 

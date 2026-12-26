@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Caelestia
 import Caelestia.Config
+import Caelestia.Port
 import Caelestia.Services
 import qs.services
 
@@ -19,12 +20,12 @@ Singleton {
     readonly property string activeOutputName: KWinActiveWindowBridge.activeOutputName
     readonly property string pendingFocusAddress: KWinActiveWindowBridge.pendingFocusAddress
     readonly property string highlightedAddress: KWinActiveWindowBridge.highlightedAddress
-    readonly property var workspaces: KWinWorkspaceState.workspaces || []
-    readonly property int activeWsId: KWinWorkspaceState.activeId
-    readonly property var activeByOutput: KWinWorkspaceState.activeByOutput || ({})
-    readonly property real swipeOffset: KWinWorkspaceState.swipeOffset
-    readonly property var swipeOffsetByOutput: KWinWorkspaceState.swipeOffsetByOutput || ({})
-    readonly property bool showingDesktop: KWinWorkspaceState.showingDesktop
+    readonly property var workspaces: DesktopPort.workspaces.list || []
+    readonly property int activeWsId: DesktopPort.workspaces.activeId
+    readonly property var activeByOutput: DesktopPort.workspaces.activeByOutput || ({})
+    readonly property real swipeOffset: DesktopPort.workspaces.swipeOffset
+    readonly property var swipeOffsetByOutput: DesktopPort.workspaces.swipeOffsetByOutput || ({})
+    readonly property bool showingDesktop: DesktopPort.workspaces.showingDesktop
     readonly property var toplevels: ({ values: root.windowList })
     readonly property var activeToplevel: root.activeWindow
     readonly property var focusedWorkspace: ({ id: root.activeWsId, name: root.activeWsId.toString() })
@@ -33,13 +34,11 @@ Singleton {
     readonly property string defaultKbLayout: ""
     readonly property string kbLayoutFull: KbLayout.activeLabel
     readonly property string kbLayout: KbLayout.activeShortLabel
-    readonly property bool usingLua: false
     property var monitorState: []
     property var _monitorCache: ({})
     property string _cursorOutputName: ""
     readonly property string screenNames: Quickshell.screens.map(s => s.name).join(",")
     property bool hadKeyboard: false
-    property string lastSpecialWorkspace: ""
     readonly property var monitors: {
         const screens = [...Quickshell.screens];
         const names = screens.map(s => s.name);
@@ -204,25 +203,15 @@ Singleton {
     }
 
     function activeWorkspaceFor(screenName: string): int {
-        const perOutput = (screenName && root.activeByOutput) ? root.activeByOutput[screenName] : 0;
-        return perOutput > 0 ? perOutput : (root.activeWsId > 0 ? root.activeWsId : 1);
+        return DesktopPort.workspaces.activeWorkspaceFor(screenName ?? "");
     }
 
     function activeWorkspaceUuidFor(screenName: string): string {
-        const wsId = root.activeWorkspaceFor(screenName);
-        return (root.workspaces && wsId > 0 && wsId <= root.workspaces.length)
-            ? (root.workspaces[wsId - 1].id ?? "")
-            : "";
+        return DesktopPort.workspaces.activeWorkspaceUuidFor(screenName ?? "");
     }
 
     function workspaceOnOtherScreen(wsId: int, screenName: string): bool {
-        if (!screenName || wsId <= 0 || !root.activeByOutput)
-            return false;
-        for (const name in root.activeByOutput) {
-            if (name !== screenName && root.activeByOutput[name] === wsId)
-                return true;
-        }
-        return false;
+        return DesktopPort.workspaces.workspaceOnOtherScreen(wsId, screenName ?? "");
     }
 
     function isWindowOnWorkspace(win: var, wsTarget: var, includeAll: bool): bool {
@@ -341,42 +330,39 @@ Singleton {
     }
 
     function switchToWorkspace(wsId: var, screenName: string): void {
-        if (screenName)
-            KWinWorkspaceState.switchTo(wsId, screenName);
-        else
-            KWinWorkspaceState.switchTo(wsId);
+        DesktopPort.workspaces.switchTo(String(wsId ?? ""), screenName ?? "");
     }
 
     function createWorkspace(name: string): void {
-        KWinWorkspaceState.createWorkspace(name ?? "");
+        DesktopPort.workspaces.createWorkspace(name ?? "");
     }
 
     function removeWorkspace(id: string): void {
-        KWinWorkspaceState.removeWorkspace(id);
+        DesktopPort.workspaces.removeWorkspace(id ?? "");
     }
 
     function indexForId(id: string): int {
-        return KWinWorkspaceState.indexForId(id);
+        return DesktopPort.workspaces.indexForId(id ?? "");
     }
 
     function uuidForIndex(index: int): string {
-        return KWinWorkspaceState.uuidForIndex(index);
+        return DesktopPort.workspaces.uuidForIndex(index);
     }
 
     function setDesktop(index: int): void {
-        KWinWorkspaceState.setDesktop(index);
+        DesktopPort.workspaces.setDesktop(index);
     }
 
     function nextDesktop(): void {
-        KWinWorkspaceState.nextDesktop();
+        DesktopPort.workspaces.nextDesktop();
     }
 
     function previousDesktop(): void {
-        KWinWorkspaceState.previousDesktop();
+        DesktopPort.workspaces.previousDesktop();
     }
 
     function setShowingDesktop(showing: bool): void {
-        KWinWorkspaceState.setShowingDesktop(showing);
+        DesktopPort.workspaces.setShowingDesktop(showing);
     }
 
     function createMonitorMock(name: string, index: int): var {
@@ -390,7 +376,6 @@ Singleton {
                 property real x: 0
                 property real y: 0
                 property var activeWorkspace: ({ id: 1, toplevels: { values: [] } })
-                property var specialWorkspace: ({ name: "", toplevels: { values: [] } })
                 property var lastIpcObject: null
                 Component.onCompleted: lastIpcObject = this
             }
@@ -472,79 +457,6 @@ Singleton {
         return wins.some(w => (screenName === "" || w.output === screenName) && isMaximizedOnWs(w, screenName));
     }
 
-    function dispatch(request: string): void {
-        if (request.startsWith("workspace ")) {
-            const ws = request.split(" ").slice(1).join(" ");
-            if (/^r[+-]\d+$/.test(ws)) {
-                if (ws.charAt(1) === "+")
-                    root.nextDesktop();
-                else
-                    root.previousDesktop();
-            } else {
-                root.switchToWorkspace(ws);
-            }
-            return;
-        }
-
-        if (request.startsWith("focuswindow address:0x")) {
-            root.focusWindow(request.slice("focuswindow address:0x".length).trim());
-            return;
-        }
-
-        if (request.startsWith("closewindow address:0x")) {
-            root.closeWindow(request.slice("closewindow address:0x".length).trim());
-            return;
-        }
-
-        const moveMatch = request.match(/^movetoworkspace\s+(\S+),address:0x/);
-        if (moveMatch) {
-            const desktopId = parseInt(moveMatch[1], 10);
-            const addr = request.slice(moveMatch[0].length).trim();
-            if (!isNaN(desktopId))
-                root.setWindowDesktop(addr, desktopId);
-            return;
-        }
-
-        if (request === "dpms off" || request === "dpms on") {
-            const method = (request === "dpms on") ? "turnOn" : "turnOff";
-            Quickshell.execDetached([
-                "qdbus6", "org.kde.Solid.PowerManagement",
-                "/org/kde/Solid/PowerManagement/Actions/DPMSControl",
-                "org.kde.Solid.PowerManagement.Actions.DPMSControl." + method
-            ]);
-            return;
-        }
-
-        if (request.startsWith("togglespecialworkspace"))
-            return;
-    }
-
-    function cycleSpecialWorkspace(direction: string): void {
-        const openSpecials = root.workspaces.filter(w => (w.name ?? "").startsWith("special:") && (w.windows ?? 0) > 0);
-        if (openSpecials.length === 0)
-            return;
-
-        const activeSpecial = root.focusedMonitor?.specialWorkspace?.name ?? "";
-        if (!activeSpecial) {
-            if (root.lastSpecialWorkspace) {
-                const ws = openSpecials.find(w => w.name === root.lastSpecialWorkspace);
-                if (ws) {
-                    root.dispatch(`workspace ${root.lastSpecialWorkspace}`);
-                    return;
-                }
-            }
-            root.dispatch(`workspace ${openSpecials[0].name}`);
-            return;
-        }
-
-        const currentIndex = openSpecials.findIndex(w => w.name === activeSpecial);
-        let nextIndex = currentIndex === -1 ? 0
-            : (direction === "next")
-                ? (currentIndex + 1) % openSpecials.length
-                : (currentIndex - 1 + openSpecials.length) % openSpecials.length;
-        root.dispatch(`workspace ${openSpecials[nextIndex].name}`);
-    }
-
     function monitorNames(): list<string> {
         return root.monitors.map(m => m.name);
     }
@@ -561,15 +473,11 @@ Singleton {
         return cached;
     }
 
-    function listSpecialWorkspaces(): string {
-        return root.workspaces.filter(w => (w.name ?? "").startsWith("special:") && (w.windows ?? 0) > 0).map(w => w.name).join("\n");
-    }
-
     function getFocusedMonitor(): string {
         const m = root.focusedMonitor;
         if (!m)
             return "null";
-        return JSON.stringify({ id: m.id, name: m.name, focused: m.focused, activeWorkspace: m.activeWorkspace, specialWorkspace: m.specialWorkspace }, null, 2);
+        return JSON.stringify({ id: m.id, name: m.name, focused: m.focused, activeWorkspace: m.activeWorkspace }, null, 2);
     }
 
     function listMonitors(): string {
@@ -607,14 +515,6 @@ Singleton {
     Component.onCompleted: root.refreshCursorOutputName()
 
     IpcHandler {
-        function cycleSpecialWorkspace(direction: string): void {
-            root.cycleSpecialWorkspace(direction);
-        }
-
-        function listSpecialWorkspaces(): string {
-            return root.listSpecialWorkspaces();
-        }
-
         function getFocusedMonitor(): string {
             return root.getFocusedMonitor();
         }

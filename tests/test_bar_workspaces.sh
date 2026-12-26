@@ -27,17 +27,20 @@ test_the_focused_shape_comes_from_one_pool() {
 }
 
 test_a_workspace_on_another_screen_is_marked_and_dimmed() {
-    local qml kwin
+    local qml kwin port
     qml="$(cat "$WORKSPACE_QML")"
     kwin="$(cat "$REPO_ROOT/shell/services/Kwin.qml")"
+    port="$(cat "$REPO_ROOT/shell/plugin/src/Caelestia/Port/workspacesport.cpp")"
 
-    assert_contains "$qml" 'readonly property bool onOtherMonitor: !Config.bar.workspaces.perMonitor && Kwin.workspaceOnOtherScreen(root.ws, root.screenName)' \
+    assert_contains "$qml" 'readonly property bool onOtherMonitor: !Config.bar.workspaces.perMonitor && DesktopPort.workspaces.workspaceOnOtherScreen(root.ws, root.screenName)' \
         "the shared workspace strip marks a workspace whose active desktop is on another screen"
     assert_contains "$qml" 'root.onOtherMonitor ? root.offMonitorColour' \
         "and dims its indicator"
     assert_contains "$kwin" 'function workspaceOnOtherScreen(wsId: int, screenName: string): bool' \
-        "the ownership check lives in the service, next to the per-output active desktop map"
-    assert_contains "$kwin" 'if (name !== screenName && root.activeByOutput[name] === wsId)' \
+        "the ownership check remains available through the Kwin facade during the transition"
+    assert_contains "$kwin" 'return DesktopPort.workspaces.workspaceOnOtherScreen(wsId, screenName ?? "");' \
+        "and delegates to the desktop port"
+    assert_contains "$port" 'if (it.key() != screenName && it.value().toInt() == wsId)' \
         "a workspace is on another screen when it is the active one there, not here"
 }
 
@@ -60,6 +63,31 @@ test_xwaylandvideobridge_is_filtered_from_kwin_and_workspaces() {
         "isIgnoredWindow treats xwaylandvideobridge as ignored"
     assert_contains "$workspaces" 'if (Kwin.isIgnoredWindow(w))' \
         "Workspaces.qml skips ignored windows when marking workspaces occupied"
+}
+
+test_workspaces_are_asked_through_the_desktop_port() {
+    local kwin workspaces workspace indicator
+    kwin="$(cat "$REPO_ROOT/shell/services/Kwin.qml")"
+    workspaces="$(cat "$REPO_ROOT/shell/modules/bar/components/workspaces/Workspaces.qml")"
+    workspace="$(cat "$WORKSPACE_QML")"
+    indicator="$(cat "$REPO_ROOT/shell/modules/bar/components/workspaces/ActiveIndicator.qml")"
+
+    assert_not_contains "$kwin" 'KWinWorkspaceState.' \
+        "Kwin.qml must not reach past the desktop port to the KWin workspace bridge"
+    assert_contains "$kwin" 'DesktopPort.workspaces.list' \
+        "workspace state must come from the port"
+    assert_contains "$kwin" 'DesktopPort.workspaces.activeWorkspaceFor(screenName ?? "")' \
+        "per-screen desktop lookups must go through the port"
+    assert_contains "$workspaces" 'DesktopPort.workspaces.activeWorkspaceFor(root.screen.name)' \
+        "the bar strip must ask the port for its active desktop"
+    assert_contains "$workspace" 'DesktopPort.workspaces.workspaceOnOtherScreen(root.ws, root.screenName)' \
+        "the per-workspace ownership check must ask the port"
+    assert_contains "$indicator" 'DesktopPort.workspaces.swipeOffsetByOutput' \
+        "swipe offsets must come from the port"
+    assert_not_contains "$workspaces" 'Kwin.dispatch' \
+        "workspace actions must not be sent through a compositor dispatch string"
+    assert_not_contains "$workspaces" 'onSpecial' \
+        "the removed Hyprland special-workspace state must not linger in bindings"
 }
 
 run_tests

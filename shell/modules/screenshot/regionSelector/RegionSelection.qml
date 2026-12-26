@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Caelestia.Config
+import Caelestia.Port
 import Caelestia.Services
 import qs.components
 import qs.services
@@ -78,7 +79,7 @@ PanelWindow {
         const useSnapshot = root.snapshotWorkspaceId > 0 || root.snapshotWorkspaceUuid !== "";
         const target = useSnapshot
             ? (root.snapshotWorkspaceUuid !== "" ? root.snapshotWorkspaceUuid : root.snapshotWorkspaceId)
-            : Kwin.activeWsId;
+            : DesktopPort.workspaces.activeId;
 
         // windowsForWorkspace owns the workspace-field semantics (numeric id /
         // uuid, -1 = all workspaces), so hover-focus cannot drift the filter.
@@ -282,11 +283,11 @@ PanelWindow {
             return;
         }
         root.frozenImageSource = "file://" + root.screenshotPath;
-const snapId = Kwin.activeWsId;
+const snapId = DesktopPort.workspaces.activeId;
 root.snapshotWorkspaceId = snapId;
 const snapIdx = snapId > 0 ? snapId - 1 : 0;
-root.snapshotWorkspaceUuid = Kwin.workspaces[snapIdx]
-    ? Kwin.workspaces[snapIdx].id : "";
+root.snapshotWorkspaceUuid = DesktopPort.workspaces.list[snapIdx]
+    ? DesktopPort.workspaces.list[snapIdx].id : "";
 
         root.toolbarAtTop = false;
         root.visible = true;

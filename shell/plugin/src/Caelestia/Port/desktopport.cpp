@@ -108,17 +108,23 @@ void migrateLegacySnapshot(const QString& path, const QString& legacyPath) {
 } // namespace
 
 DesktopPort::DesktopPort(QObject* parent)
-    : DesktopPort(std::make_unique<KwinEffectsBackend>(), defaultStateDir(), parent) {
+    : DesktopPort(std::make_unique<KwinEffectsBackend>(), std::make_unique<KwinWorkspacesBackend>(), defaultStateDir(),
+          parent) {
     migrateLegacySnapshot(
         snapshotPath(QStringLiteral("gamemode")), defaultCacheDir() + QStringLiteral("/gamemode-state"));
     migrateLegacySnapshot(snapshotPath(QStringLiteral("performance")),
         QFileInfo(m_stateDir).dir().filePath(QStringLiteral("performance-presets-kwin")));
 }
 
-DesktopPort::DesktopPort(std::unique_ptr<EffectsBackend> backend, QString stateDir, QObject* parent)
+DesktopPort::DesktopPort(std::unique_ptr<EffectsBackend> effectsBackend, QString stateDir, QObject* parent)
+    : DesktopPort(std::move(effectsBackend), std::make_unique<KwinWorkspacesBackend>(), std::move(stateDir), parent) {}
+
+DesktopPort::DesktopPort(std::unique_ptr<EffectsBackend> effectsBackend,
+    std::unique_ptr<WorkspacesBackend> workspacesBackend, QString stateDir, QObject* parent)
     : QObject(parent)
-    , m_backend(std::move(backend))
-    , m_stateDir(std::move(stateDir)) {}
+    , m_backend(std::move(effectsBackend))
+    , m_stateDir(std::move(stateDir))
+    , m_workspaces(new WorkspacesPort(std::move(workspacesBackend), this)) {}
 
 DesktopPort::~DesktopPort() = default;
 

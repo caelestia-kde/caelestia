@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import M3Shapes
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.services
 import qs.utils
@@ -24,7 +25,7 @@ GridLayout {
     readonly property int barThickness: Math.round(Tokens.sizes.bar.innerWidth * scaleFactor)
 
     readonly property bool isActive: activeWsId === ws
-    readonly property bool onOtherMonitor: !Config.bar.workspaces.perMonitor && Kwin.workspaceOnOtherScreen(root.ws, root.screenName)
+    readonly property bool onOtherMonitor: !Config.bar.workspaces.perMonitor && DesktopPort.workspaces.workspaceOnOtherScreen(root.ws, root.screenName)
     readonly property color offMonitorColour: Colours.palette.m3outlineVariant
     // An inactive, empty workspace keeps its pill only when the user wants the
     // full strip; otherwise it collapses to nothing.
@@ -205,7 +206,7 @@ GridLayout {
             property int swipeStartWsId: -1
             property bool generatedShapeThisSwipe: false
 
-            property real rawSwipeOffset: Kwin.swipeOffsetByOutput?.[root.screenName] ?? Kwin.swipeOffset
+            property real rawSwipeOffset: DesktopPort.workspaces.swipeOffsetByOutput?.[root.screenName] ?? DesktopPort.workspaces.swipeOffset
             property real lastRawSwipeOffset: 0.0
             property bool isSwiping: false
 

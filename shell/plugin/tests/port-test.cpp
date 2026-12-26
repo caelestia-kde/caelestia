@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <algorithm>
 #include <memory>
 
 #include "desktopport.hpp"
@@ -69,6 +70,146 @@ public:
     bool reload() override {
         ++reloads;
         return true;
+    }
+};
+
+class FakeWorkspacesBackend final : public WorkspacesBackend {
+public:
+    QVariantList workspacesList = {
+        QVariantMap{ { QStringLiteral("id"), QStringLiteral("ws-1") }, { QStringLiteral("name"), QStringLiteral("1") },
+            { QStringLiteral("index"), 1 }, { QStringLiteral("active"), true } },
+    };
+    int activeIdValue = 1;
+    QVariantMap activeByOutputMap;
+    double swipeOffsetValue = 0.0;
+    QVariantMap swipeOffsetByOutputMap;
+    bool showingDesktopValue = false;
+    QString trackerStatusValue = QStringLiteral("ok");
+    QString trackerDetailValue;
+    int trackerRefreshes = 0;
+    QString lastSwitchId;
+    QString lastSwitchOutput;
+
+    QVariantList workspaces() override { return workspacesList; }
+
+    int activeId() override { return activeIdValue; }
+
+    QVariantMap activeByOutput() override { return activeByOutputMap; }
+
+    double swipeOffset() override { return swipeOffsetValue; }
+
+    QVariantMap swipeOffsetByOutput() override { return swipeOffsetByOutputMap; }
+
+    bool showingDesktop() override { return showingDesktopValue; }
+
+    QString trackerStatus() override { return trackerStatusValue; }
+
+    QString trackerDetail() override { return trackerDetailValue; }
+
+    void refreshTracker() override {
+        ++trackerRefreshes;
+        if (trackerStatusValue == lastTrackerStatus && trackerDetailValue == lastTrackerDetail)
+            return;
+        lastTrackerStatus = trackerStatusValue;
+        lastTrackerDetail = trackerDetailValue;
+        notifyTrackerChanged();
+    }
+
+    int indexForId(const QString& id) override {
+        for (int i = 0; i < workspacesList.size(); ++i) {
+            if (workspacesList.at(i).toMap().value(QStringLiteral("id")).toString() == id)
+                return i + 1;
+        }
+        return -1;
+    }
+
+    QString uuidForIndex(int index) override {
+        if (index < 1 || index > workspacesList.size())
+            return {};
+        return workspacesList.at(index - 1).toMap().value(QStringLiteral("id")).toString();
+    }
+
+    void switchTo(const QString& id, const QString& output) override {
+        lastSwitchId = id;
+        lastSwitchOutput = output;
+        const int index = resolve(id);
+        if (index > 0)
+            setActiveIndex(index, output);
+    }
+
+    void createWorkspace(const QString& name) override {
+        const int index = workspacesList.size() + 1;
+        const QString id = QStringLiteral("ws-%1").arg(index);
+        workspacesList.append(QVariantMap{ { QStringLiteral("id"), id },
+            { QStringLiteral("name"), name.isEmpty() ? QString::number(index) : name },
+            { QStringLiteral("index"), index }, { QStringLiteral("active"), false } });
+        notifyChanged();
+    }
+
+    void removeWorkspace(const QString& id) override {
+        const int index = resolve(id);
+        if (index <= 0)
+            return;
+        workspacesList.removeAt(index - 1);
+        for (int i = 0; i < workspacesList.size(); ++i) {
+            QVariantMap ws = workspacesList.at(i).toMap();
+            ws.insert(QStringLiteral("index"), i + 1);
+            workspacesList[i] = ws;
+        }
+        activeIdValue = std::min(activeIdValue, static_cast<int>(workspacesList.size()));
+        if (activeIdValue < 1 && !workspacesList.isEmpty())
+            activeIdValue = 1;
+        notifyChanged();
+    }
+
+    void setDesktop(int desktopId) override { switchTo(QString::number(desktopId), QString()); }
+
+    void nextDesktop() override {
+        if (workspacesList.isEmpty())
+            return;
+        setActiveIndex(activeIdValue >= workspacesList.size() ? 1 : activeIdValue + 1, QString());
+    }
+
+    void previousDesktop() override {
+        if (workspacesList.isEmpty())
+            return;
+        setActiveIndex(activeIdValue <= 1 ? workspacesList.size() : activeIdValue - 1, QString());
+    }
+
+    void setShowingDesktop(bool showing) override {
+        showingDesktopValue = showing;
+        notifyChanged();
+    }
+
+private:
+    QString lastTrackerStatus = QStringLiteral("ok");
+    QString lastTrackerDetail;
+
+    int resolve(const QString& id) {
+        bool ok = false;
+        const int numeric = id.toInt(&ok);
+        if (ok && numeric > 0 && numeric <= workspacesList.size())
+            return numeric;
+        for (int i = 0; i < workspacesList.size(); ++i) {
+            const QVariantMap ws = workspacesList.at(i).toMap();
+            if (ws.value(QStringLiteral("id")).toString() == id || ws.value(QStringLiteral("name")).toString() == id)
+                return i + 1;
+        }
+        return -1;
+    }
+
+    void setActiveIndex(int index, const QString& output) {
+        if (index < 1 || index > workspacesList.size())
+            return;
+        activeIdValue = index;
+        for (int i = 0; i < workspacesList.size(); ++i) {
+            QVariantMap ws = workspacesList.at(i).toMap();
+            ws.insert(QStringLiteral("active"), i + 1 == index);
+            workspacesList[i] = ws;
+        }
+        if (!output.isEmpty())
+            activeByOutputMap.insert(output, index);
+        notifyChanged();
     }
 };
 
@@ -311,6 +452,85 @@ private slots:
         KwinEffectsBackend backend;
 
         QVERIFY(!backend.write({ false, 0.0 }));
+    }
+
+    void workspacesPortExposesStateAndActions() {
+        QTemporaryDir stateDir;
+        QVERIFY(stateDir.isValid());
+
+        auto backend = std::make_unique<FakeWorkspacesBackend>();
+        auto* fake = backend.get();
+        fake->workspacesList = {
+            QVariantMap{ { QStringLiteral("id"), QStringLiteral("ws-1") },
+                { QStringLiteral("name"), QStringLiteral("1") }, { QStringLiteral("index"), 1 },
+                { QStringLiteral("active"), true } },
+            QVariantMap{ { QStringLiteral("id"), QStringLiteral("ws-2") },
+                { QStringLiteral("name"), QStringLiteral("2") }, { QStringLiteral("index"), 2 },
+                { QStringLiteral("active"), false } },
+        };
+        fake->activeIdValue = 1;
+        DesktopPort port(std::make_unique<FakeEffectsBackend>(), std::move(backend), stateDir.path());
+        auto* workspaces = port.workspaces();
+        QVERIFY(workspaces);
+
+        QCOMPARE(workspaces->list().size(), 2);
+        QCOMPARE(workspaces->activeId(), 1);
+        QCOMPARE(workspaces->activeWorkspaceFor(QStringLiteral("HDMI-1")), 1);
+        QCOMPARE(workspaces->activeWorkspaceUuidFor(QStringLiteral("HDMI-1")), QStringLiteral("ws-1"));
+
+        QSignalSpy activeSpy(workspaces, &WorkspacesPort::activeIdChanged);
+        QSignalSpy listSpy(workspaces, &WorkspacesPort::listChanged);
+        workspaces->switchTo(QStringLiteral("ws-2"), QStringLiteral("HDMI-1"));
+        QCOMPARE(fake->lastSwitchId, QStringLiteral("ws-2"));
+        QCOMPARE(fake->lastSwitchOutput, QStringLiteral("HDMI-1"));
+        QCOMPARE(workspaces->activeId(), 2);
+        QCOMPARE(workspaces->activeWorkspaceFor(QStringLiteral("HDMI-1")), 2);
+        QVERIFY(workspaces->workspaceOnOtherScreen(2, QStringLiteral("DP-1")));
+        QVERIFY(activeSpy.count() >= 1);
+        QVERIFY(listSpy.count() >= 1);
+
+        workspaces->createWorkspace(QStringLiteral("Work"));
+        QCOMPARE(workspaces->list().size(), 3);
+        QCOMPARE(workspaces->indexForId(QStringLiteral("ws-3")), 3);
+        QCOMPARE(workspaces->uuidForIndex(3), QStringLiteral("ws-3"));
+
+        workspaces->setShowingDesktop(true);
+        QVERIFY(workspaces->showingDesktop());
+        workspaces->nextDesktop();
+        QCOMPARE(workspaces->activeId(), 3);
+        workspaces->previousDesktop();
+        QCOMPARE(workspaces->activeId(), 2);
+
+        workspaces->removeWorkspace(QStringLiteral("ws-3"));
+        QCOMPARE(workspaces->list().size(), 2);
+    }
+
+    void workspacesPortExposesTrackerStatus() {
+        QTemporaryDir stateDir;
+        QVERIFY(stateDir.isValid());
+
+        auto backend = std::make_unique<FakeWorkspacesBackend>();
+        auto* fake = backend.get();
+        fake->trackerStatusValue = QStringLiteral("missing");
+        fake->trackerDetailValue = QStringLiteral("not registered by KWin");
+        DesktopPort port(std::make_unique<FakeEffectsBackend>(), std::move(backend), stateDir.path());
+        auto* workspaces = port.workspaces();
+        QVERIFY(workspaces);
+
+        QCOMPARE(workspaces->trackerStatus(), QStringLiteral("missing"));
+        QCOMPARE(workspaces->trackerDetail(), QStringLiteral("not registered by KWin"));
+
+        QSignalSpy trackerSpy(workspaces, &WorkspacesPort::trackerChanged);
+        workspaces->refreshTracker();
+        QCOMPARE(fake->trackerRefreshes, 1);
+        QCOMPARE(trackerSpy.count(), 1);
+
+        fake->trackerStatusValue = QStringLiteral("ok");
+        fake->trackerDetailValue.clear();
+        workspaces->refreshTracker();
+        QCOMPARE(workspaces->trackerStatus(), QStringLiteral("ok"));
+        QVERIFY(workspaces->trackerDetail().isEmpty());
+        QCOMPARE(trackerSpy.count(), 2);
     }
 };
 

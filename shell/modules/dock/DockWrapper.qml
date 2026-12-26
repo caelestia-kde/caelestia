@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import Caelestia
 import Caelestia.Config
+import Caelestia.Port
 import Caelestia.Services
 import qs.components
 import qs.components.controls
@@ -63,8 +64,8 @@ Item {
     }
     readonly property var _dodgeWatchWindowList: (true) ? Kwin.windowList : null
     readonly property var _dodgeWatchActiveWindow: (true) ? Kwin.activeWindow : null
-    readonly property int _dodgeWatchActiveId: (true) ? Kwin.activeWsId : -1
-    readonly property var _dodgeWatchActiveByOutput: (true) ? Kwin.activeByOutput : null
+    readonly property int _dodgeWatchActiveId: (true) ? DesktopPort.workspaces.activeId : -1
+    readonly property var _dodgeWatchActiveByOutput: (true) ? DesktopPort.workspaces.activeByOutput : null
     readonly property bool dodging: {
         void _dodgeWatchWindowList;
         void _dodgeWatchActiveWindow;
