@@ -95,26 +95,24 @@ test_applying_saves_the_previous_values_before_replacing_them() {
         "the capture should be a step of its own"
 }
 
-test_the_compositor_values_are_saved_before_they_are_written() {
-    if ! command -v python3 >/dev/null 2>&1; then
-        skip_test "python3 is not installed"
-        return 0
-    fi
+test_the_compositor_values_go_through_the_desktop_port() {
+    assert_file_contains "$SERVICE" 'DesktopPort.applyEffects("performance", {' \
+        "a preset asks the desktop port for the compositor effects"
+    assert_file_contains "$SERVICE" 'DesktopPort.restoreEffects("performance")' \
+        "restoring puts the compositor's previous blur and animation values back"
+    assert_file_not_contains "$SERVICE" 'kreadconfig6' \
+        "the compositor's config is not read through a child process"
+    assert_file_not_contains "$SERVICE" 'kwriteconfig6' \
+        "the compositor's config is not written through a child process"
+}
 
-    local output
-    output="$(python3 - "$SERVICE" <<'PY'
-import sys
+test_the_desktop_port_tests_run_in_ci() {
+    local workflow="$REPO_ROOT/.github/workflows/validate.yml"
 
-text = open(sys.argv[1], encoding="utf-8").read()
-script = text[text.index("readonly property string systemScript"):]
-guard = script.index('[ ! -e "$p" ]')
-read = script.index("kreadconfig6")
-write = script.index("kwriteconfig6")
-print("saved" if guard < read < write else "overwrites")
-PY
-    )"
-    assert_eq "saved" "$output" \
-        "the compositor's previous blur and animation values must be read before they change"
+    assert_file_contains "$workflow" 'cmake --preset sanitizers -DCAELESTIA_BUILD_PORT_TESTS=ON' \
+        "the sanitizer build should build the desktop port tests"
+    assert_file_contains "$workflow" 'ctest --test-dir build-shell-sanitizers --output-on-failure' \
+        "the workflow should run the desktop port tests"
 }
 
 test_game_mode_blocks_a_preset() {

@@ -98,12 +98,12 @@ test_the_session_icon_fields_show_what_they_change() {
         "the add entry dialog also labels the icon field"
 }
 
-test_game_mode_uses_the_hyprland_fact_and_explains_kde() {
+test_game_mode_explains_kde_desktop_effects() {
     local game="$REPO_ROOT/shell/modules/nexus/pages/services/GameModePage.qml"
-    assert_file_contains "$game" 'visible: GameMode.onHyprland' \
-        "the page uses the service's own compositor fact"
     assert_file_contains "$game" 'KDE desktop effects' \
         "KDE users get an explanation instead of an empty page"
+    assert_file_not_contains "$game" 'GameMode.onHyprland' \
+        "no Hyprland branch hides the KDE settings"
 }
 
 test_the_picker_trigger_is_named_and_points_up() {

@@ -82,23 +82,9 @@ if [[ "$compositing" != true ]]; then
     cat "$test_dir/kwin.log" >&2
     exit 1
 fi
-# Hold the first settings read until the game has already ended.
-mkdir "$test_dir/bin"
-cat >"$test_dir/bin/kreadconfig6" <<'STUB'
-#!/bin/bash
-if [[ $* == *"blurEnabled --default true"* && -f $XDG_RUNTIME_DIR/hold-read ]]; then
-    touch "$XDG_RUNTIME_DIR/reading"
-    for _ in {1..200}; do
-        [[ -f $XDG_RUNTIME_DIR/hold-read ]] || break
-        sleep .05
-    done
-fi
-exec "$REAL_READ" "$@"
-STUB
-chmod +x "$test_dir/bin/kreadconfig6"
 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
 kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0.25
-REAL_READ=$(command -v kreadconfig6) PATH="$test_dir/bin:$PATH" qs -p "$test_dir/probe" >"$test_dir/qs.log" 2>&1 &
+qs -p "$test_dir/probe" >"$test_dir/qs.log" 2>&1 &
 qs_pid=$!
 expect() {
     local action=$1 expected=$2 actual=
@@ -153,7 +139,6 @@ call gridLayout
 for enabled in false true; do
     if [[ $enabled == true ]]; then qs ipc --pid "$qs_pid" call gameMode enable; fi
     expect gameEnabled "$enabled"
-    expect effectsIdle true
     expect fullscreenSettled true
     for attempt in 1 2; do
         [[ $(call openFullscreenGrid) == true ]] || { echo "The grid did not open at full opacity" >&2; exit 1; }
@@ -171,7 +156,6 @@ for enabled in false true; do
     expect fullscreenSettled true
 done
 qs ipc --pid "$qs_pid" call gameMode disable
-expect effectsIdle true
 call resetSwitcher
 step covered 'workspace.activeWindow = app;' none
 step lowered 'app.keepBelow = true;' Virtual-0
@@ -263,7 +247,6 @@ echo Virtual-1 >"$marker"
 expect gameEnabled true
 mode disable
 expect gameEnabled false
-expect effectsIdle true
 loaded=$(call loadedAt)
 # Quickshell reloads in place when shell.qml changes. The reloaded probe has no windows of its own.
 grep -v '^    Window {' "$test_dir/probe/shell.qml" >"$test_dir/reloaded.qml"
@@ -285,20 +268,12 @@ step game_output 'workspace.sendClientToScreen(outside, first); workspace.active
 # Load desktop widgets after the reload so this test does not tear down resource polling.
 call loadDesktop
 expect gameSurfaces false,true,true
-touch "$XDG_RUNTIME_DIR/hold-read"
 echo Virtual-0 >"$marker"
 expect gameSurfaces true,false,false
-for _ in {1..80}; do
-    [[ -e "$XDG_RUNTIME_DIR/reading" ]] && break
-    sleep .05
-done
-[[ -e "$XDG_RUNTIME_DIR/reading" ]]
+[[ -e "$XDG_STATE_HOME/caelestia/effects/gamemode.json" ]]
 rm "$marker"
 expect gameSurfaces false,true,true
-expect effectsIdle false
-rm "$XDG_RUNTIME_DIR/hold-read"
-expect effectsIdle true
-[[ ! -e "$XDG_CACHE_HOME/caelestia/gamemode-state" ]]
+[[ ! -e "$XDG_STATE_HOME/caelestia/effects/gamemode.json" ]]
 [[ $(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled) == true ]]
 [[ $(kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor) == 0.25 ]]
 echo Virtual-1 >"$marker"
