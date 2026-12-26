@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
+_self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/shell-process.sh
+source "$_self_dir/../../scripts/lib/shell-process.sh" 2>/dev/null ||
+    source "${CAELESTIA_LIB_DIR:-}/shell-process.sh" 2>/dev/null ||
+    source "/usr/lib/caelestia/scripts/shell-process.sh" 2>/dev/null ||
+    source "$HOME/.local/lib/caelestia/shell-process.sh" 2>/dev/null || true
+
 CONFIG="$HOME/.config/quickshell/caelestia"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia"
 EXPECT=""
@@ -84,7 +91,12 @@ shopt -u nullglob
 [ "${#PLUGINS[@]}" -gt 0 ] || fail plugin
 
 if [ "$LIVENESS" -eq 1 ]; then
-    pgrep -f -- "caelestia/shell.qml" >/dev/null 2>&1 || fail shell
+    if ! declare -F shell_process_running >/dev/null; then
+        fail shell
+    fi
+    shell_process_running /etc/xdg/quickshell/caelestia/shell.qml ||
+        shell_process_running "$HOME/.config/quickshell/caelestia/shell.qml" ||
+        fail shell
 fi
 
 record ok "all"

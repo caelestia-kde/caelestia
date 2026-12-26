@@ -174,9 +174,10 @@ test_the_effect_source_is_pinned_and_built_per_kwin_version() {
 }
 
 test_uninstall_and_doctor_clean_up_the_effect() {
-    local uninstall backup theme_backup state doctor
+    local uninstall system_lib backup theme_backup state doctor
 
     uninstall="$(cat "$UNINSTALL")"
+    system_lib="$(cat "$REPO_ROOT/scripts/lib/uninstall-system.sh")"
     backup="$(cat "$REPO_ROOT/scripts/lib/kde-backup.sh")"
     theme_backup="$(cat "$REPO_ROOT/scripts/00-backup-themes.sh")"
     state="$(cat "$REPO_ROOT/scripts/lib/uninstall-state.sh")"
@@ -187,10 +188,10 @@ test_uninstall_and_doctor_clean_up_the_effect() {
     assert_contains "$uninstall" 'kwin_remove_config_group kwinrc "Round-Corners"' \
         "uninstall removes the whole effect group without a hardcoded key list"
     assert_contains "$uninstall" 'DARKLY_ROUNDING_STATE' "uninstall restores Darkly's rounding"
-    assert_contains "$uninstall" 'kwin_plugin_roots' "uninstall searches every Qt plugin layout"
-    assert_contains "$uninstall" 'kwin4_effect_shapecorners.so' "uninstall removes the effect binary"
-    assert_contains "$uninstall" 'kwin_shapecorners_config.so' "uninstall removes the KCM binary"
-    assert_contains "$uninstall" 'shapecorners.frag' "uninstall removes the effect shaders"
+    assert_contains "$system_lib" 'kwin_plugin_roots' "uninstall searches every Qt plugin layout"
+    assert_contains "$system_lib" 'kwin4_effect_shapecorners.so' "uninstall removes the effect binary"
+    assert_contains "$system_lib" 'kwin_shapecorners_config.so' "uninstall removes the KCM binary"
+    assert_contains "$system_lib" 'shapecorners.frag' "uninstall removes the effect shaders"
     assert_contains "$backup" 'darklyrc' "darklyrc is part of the KDE backup"
     assert_contains "$theme_backup" '- darklyrc' "and part of the konsave snapshot"
     assert_contains "$state" 'kwin4_effect_shapecornersEnabled' \

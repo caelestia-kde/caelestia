@@ -41,12 +41,12 @@ get_candidate_appletsrc_files() {
     fi
     for name in "plasma-caelestia.desktop-appletsrc" "plasma-org.kde.plasma.desktop-appletsrc"; do
         local p="$config_dir/$name"
-        if [[ -f "$p" && ! " ${files[*]} " =~ " ${p} " ]]; then
+        if [[ -f "$p" ]] && [[ " ${files[*]} " != *" ${p} "* ]]; then
             files+=("$p")
         fi
     done
     for f in "$config_dir"/*desktop-appletsrc; do
-        if [[ -f "$f" && ! " ${files[*]} " =~ " ${f} " ]]; then
+        if [[ -f "$f" ]] && [[ " ${files[*]} " != *" ${f} "* ]]; then
             files+=("$f")
         fi
     done

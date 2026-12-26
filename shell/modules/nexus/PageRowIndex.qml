@@ -1736,36 +1736,6 @@ QtObject {
             subPage: "gameMode"
         },
         {
-            label: qsTr("Disable animations"),
-            section: qsTr("Game Mode"),
-            pageIdx: 4,
-            subPage: "gameMode"
-        },
-        {
-            label: qsTr("Disable blur"),
-            section: qsTr("Game Mode"),
-            pageIdx: 4,
-            subPage: "gameMode"
-        },
-        {
-            label: qsTr("Disable gaps and rounding"),
-            section: qsTr("Game Mode"),
-            pageIdx: 4,
-            subPage: "gameMode"
-        },
-        {
-            label: qsTr("Disable shadows"),
-            section: qsTr("Game Mode"),
-            pageIdx: 4,
-            subPage: "gameMode"
-        },
-        {
-            label: qsTr("Disable window transparency"),
-            section: qsTr("Game Mode"),
-            pageIdx: 4,
-            subPage: "gameMode"
-        },
-        {
             label: qsTr("Disable shell transparency"),
             section: qsTr("Game Mode"),
             pageIdx: 4,

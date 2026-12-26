@@ -19,6 +19,7 @@
 #include <iostream>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <vector>
 
 namespace {
 void handle_sigwinch(int) {
@@ -52,14 +53,21 @@ std::string executable_dir() {
     return slash == std::string::npos ? "." : path.substr(0, slash);
 }
 
-int run_external_script(const std::string& script) {
+int run_external_script(const std::string& script, const std::vector<std::string>& args = {}) {
     Term::restore();
     Sudo::cleanup();
     pid_t child = fork();
     if (child < 0)
         return Model::ExitCode::Runtime;
     if (child == 0) {
-        execlp("bash", "bash", script.c_str(), static_cast<char*>(nullptr));
+        std::vector<std::string> argv = {"bash", script};
+        argv.insert(argv.end(), args.begin(), args.end());
+        std::vector<char*> raw;
+        raw.reserve(argv.size() + 1);
+        for (auto& arg : argv)
+            raw.push_back(const_cast<char*>(arg.c_str()));
+        raw.push_back(nullptr);
+        execvp("bash", raw.data());
         _exit(127);
     }
     int status = 0;
@@ -366,7 +374,7 @@ int main(int argc, char** argv) {
             std::string script = g_bundle_dir +
                                  (action == Model::Action::Update ? "/update.sh" : "/uninstall.sh");
             guard.active = false;
-            return run_external_script(script);
+            return run_external_script(script, {"--yes"});
         }
     }
 

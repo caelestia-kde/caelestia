@@ -62,7 +62,6 @@ ShellRoot {
         function loadDesktop(): void { backgrounds.active = true; }
         function gameEnabled(): bool { return GameMode.enabled; }
         function helperActive(): bool { return GameMode._wantAuto; }
-        function effectsIdle(): bool { return !GameMode.applyingEffects; }
         function gameSurfaces(): string {
             const desktop = backgrounds.item?.instances.find(win => win.screen === drawer.screen);
             if (!desktop)

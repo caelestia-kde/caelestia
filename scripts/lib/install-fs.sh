@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# shellcheck source=scripts/lib/install-path-policy.sh
+source "$(dirname "${BASH_SOURCE[0]}")/install-path-policy.sh"
+
 regular_file() {
     [[ -f "$1" && ! -L "$1" ]]
 }
@@ -131,28 +134,6 @@ trap - EXIT
 EOF
 }
 
-staged_path_is_sensitive() {
-    local rel="$1" normalized
-
-    path_has_no_traversal "$rel" || return 0
-    normalized="${rel#./}"
-    case "$normalized" in
-        bin/*|sbin/*|lib/*|lib64/*) normalized="usr/$normalized" ;;
-    esac
-    case "/$normalized/" in
-        */systemd/*|*/udev/*|*/polkit-1/*|*/autostart/*|*/security/*) return 0 ;;
-        */pam.d/*|*/sudoers/*|*/sudoers.d/*|*/tmpfiles.d/*|*/sysctl.d/*|*/binfmt.d/*|*/modprobe.d/*) return 0 ;;
-        */modules-load.d/*|*/ld.so.conf.d/*|*/profile.d/*|*/init.d/*|*/cron*/) return 0 ;;
-        */dbus-1/system.d/*|*/dbus-1/system-services/*) return 0 ;;
-    esac
-    case "$normalized" in
-        etc/passwd|etc/shadow|etc/group|etc/gshadow|etc/sudoers|etc/ld.so.preload|etc/profile|etc/bash.bashrc|etc/environment) return 0 ;;
-        usr/bin/sudo|usr/bin/su|usr/bin/dd|usr/bin/chmod|usr/bin/chown|usr/bin/install|usr/bin/cp|usr/bin/mv|usr/bin/rm|usr/bin/ln|usr/bin/bash|usr/bin/sh|usr/bin/env|usr/bin/systemctl|usr/bin/pkexec) return 0 ;;
-        usr/local/bin/sudo|usr/local/bin/su|usr/local/bin/dd|usr/local/bin/chmod|usr/local/bin/chown|usr/local/bin/install|usr/local/bin/cp|usr/local/bin/mv|usr/local/bin/rm|usr/local/bin/ln|usr/local/bin/bash|usr/local/bin/sh|usr/local/bin/env|usr/local/bin/systemctl|usr/local/bin/pkexec) return 0 ;;
-    esac
-    return 1
-}
-
 staged_path_is_installable() {
     return 1
 }
@@ -166,29 +147,6 @@ contained_destination_is_safe() {
         /usr/share/sddm/themes/?*) return 0 ;;
     esac
     return 1
-}
-
-path_has_no_traversal() {
-    case "$1" in
-        ""|.|..|./*|../*|*/.|*/..|*/./*|*/../*|*//*|/*) return 1 ;;
-    esac
-    return 0
-}
-
-staged_path_matches_allowlist() {
-    local rel="$1" pattern matched=0
-    shift
-
-    path_has_no_traversal "$rel" || return 1
-    staged_path_is_sensitive "$rel" && return 1
-    for pattern in "$@"; do
-        path_has_no_traversal "${pattern%/}" || return 1
-        case "$pattern" in
-            */) [[ "$rel" == "$pattern"* ]] && matched=1 ;;
-            *) [[ "$rel" == "$pattern" ]] && matched=1 ;;
-        esac
-    done
-    [[ "$matched" -eq 1 ]]
 }
 
 staged_entry_is_safe() {
@@ -242,18 +200,23 @@ privileged_copy_tree() {
         rel="${entry#"$src"/}"
         path_has_no_traversal "$rel" || return 1
         if [[ "$layout" != "contained" ]]; then
-            staged_path_matches_allowlist "$rel" "${allow[@]}" || return 1
+            path_matches_allowlist "$rel" 0 "${allow[@]}" || return 1
         fi
         staged_entry_is_safe "$src" "$entry" "$rel" || return 1
         count=$((count + 1))
     done < <(find "$src" -mindepth 1 ! -type d -print0 2>/dev/null)
     (( count > 0 )) || return 1
 
-    caelestia_sudo bash -s -- "$src" "$normalized_dest" "$layout" "${allow[@]}" << 'EOF' || status=$?
+    local policy
+    policy="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/install-path-policy.sh"
+    regular_file "$policy" || return 1
+
+    caelestia_sudo bash -s -- "$src" "$normalized_dest" "$layout" "$policy" "${allow[@]}" << 'EOF' || status=$?
 src="$1"
 dest="$2"
 layout="$3"
-shift 3
+policy="$4"
+shift 4
 allow=("$@")
 status=0
 copied=0
@@ -262,40 +225,10 @@ trap 'rm -rf -- "$work"' EXIT
 tree="$work/tree"
 mkdir -m 0700 -- "$tree" || exit 1
 
-path_has_no_traversal() {
-    case "$1" in
-        ""|.|..|./*|../*|*/.|*/..|*/./*|*/../*|*//*|/*) return 1 ;;
-    esac
-    return 0
-}
-
-root_path_sensitive() {
-    local rel="$1" normalized
-    path_has_no_traversal "$rel" || return 0
-    normalized="$rel"
-    case "$normalized" in
-        bin/*|sbin/*|lib/*|lib64/*) normalized="usr/$normalized" ;;
-    esac
-    case "/$normalized/" in
-        */systemd/*|*/udev/*|*/polkit-1/*|*/autostart/*|*/security/*) return 0 ;;
-        */pam.d/*|*/sudoers/*|*/sudoers.d/*|*/tmpfiles.d/*|*/sysctl.d/*|*/binfmt.d/*|*/modprobe.d/*) return 0 ;;
-        */modules-load.d/*|*/ld.so.conf.d/*|*/profile.d/*|*/init.d/*|*/cron*/) return 0 ;;
-        */dbus-1/system.d/*|*/dbus-1/system-services/*) return 0 ;;
-    esac
-    case "$normalized" in
-        etc/passwd|etc/shadow|etc/group|etc/gshadow|etc/sudoers|etc/ld.so.preload|etc/profile|etc/bash.bashrc|etc/environment) return 0 ;;
-        usr/bin/sudo|usr/bin/su|usr/bin/dd|usr/bin/chmod|usr/bin/chown|usr/bin/install|usr/bin/cp|usr/bin/mv|usr/bin/rm|usr/bin/ln|usr/bin/bash|usr/bin/sh|usr/bin/env|usr/bin/systemctl|usr/bin/pkexec) return 0 ;;
-        usr/local/bin/sudo|usr/local/bin/su|usr/local/bin/dd|usr/local/bin/chmod|usr/local/bin/chown|usr/local/bin/install|usr/local/bin/cp|usr/local/bin/mv|usr/local/bin/rm|usr/local/bin/ln|usr/local/bin/bash|usr/local/bin/sh|usr/local/bin/env|usr/local/bin/systemctl|usr/local/bin/pkexec) return 0 ;;
-    esac
-    return 1
-}
-
-root_path_installable() {
-    local rel="$1"
-    path_has_no_traversal "$rel" || return 1
-    root_path_sensitive "$rel" && return 1
-    return 1
-}
+# The policy is copied into the working directory so the root side reads the same file
+# the host side validated against, with no path the user can swap between the two steps.
+cp -- "$policy" "$work/policy.sh" || exit 1
+source "$work/policy.sh"
 
 root_contained_destination_is_safe() {
     local normalized="${1%/}"
@@ -307,37 +240,18 @@ root_contained_destination_is_safe() {
     return 1
 }
 
-root_path_exact_allowed() {
-    local rel="$1" pattern
-    [[ "$layout" == "contained" ]] && return 1
-    for pattern in "${allow[@]}"; do
-        [[ "$pattern" == */ ]] && continue
-        path_has_no_traversal "${pattern%/}" || return 1
-        [[ "$rel" == "$pattern" ]] && return 0
-    done
-    return 1
-}
-
 root_path_allowed() {
-    local rel="$1" pattern matched=0
-    path_has_no_traversal "$rel" || return 1
-    root_path_sensitive "$rel" && return 1
+    local rel="$1" existing="${2:-0}"
     if [[ "$layout" == "contained" ]]; then
         root_contained_destination_is_safe "$dest" || return 1
         return 0
     fi
     if (( ${#allow[@]} == 0 )); then
-        root_path_installable "$rel"
-        return
+        return 1
     fi
-    for pattern in "${allow[@]}"; do
-        path_has_no_traversal "${pattern%/}" || return 1
-        case "$pattern" in
-            */) [[ "$rel" == "$pattern"* ]] && matched=1 ;;
-            *) [[ "$rel" == "$pattern" ]] && matched=1 ;;
-        esac
-    done
-    [[ "$matched" -eq 1 ]]
+    local existing_flag=0
+    [[ "$existing" == "existing" ]] && existing_flag=1
+    path_matches_allowlist "$rel" "$existing_flag" "${allow[@]}"
 }
 
 if [[ "$layout" == "contained" ]]; then
@@ -408,16 +322,9 @@ while IFS= read -r -d "" entry; do
 
     if [[ -e "$target" || -L "$target" ]]; then
         owner="$(stat -c %u -- "$target" 2>/dev/null || echo x)"
-        if [[ "$owner" == "0" ]]; then
-            case "/$rel/" in */bin/*|*/sbin/*)
-                status=1
-                continue
-                ;;
-            esac
-            if ! root_path_exact_allowed "$rel"; then
-                status=1
-                continue
-            fi
+        if [[ "$owner" == "0" ]] && ! root_path_allowed "$rel" existing; then
+            status=1
+            continue
         fi
     fi
 
@@ -503,24 +410,6 @@ install_staged_tree() {
     privileged_copy_tree "$stage" "$dest" prefix "${allow[@]}" || status=$?
     rm -rf -- "$stage"
     return "$status"
-}
-
-privileged_helper_dir() {
-    printf '%s\n' /usr/lib/caelestia/scripts
-}
-
-install_privileged_helper() {
-    local src="$1" dest_dir name dest
-
-    regular_file "$src" || return 1
-    name="$(basename -- "$src")"
-    dest_dir="$(privileged_helper_dir)"
-    dest="$dest_dir/$name"
-
-    caelestia_sudo install -d -m 0755 -o root -g root "$dest_dir" || return 1
-    privileged_copy_file "$src" "$dest" 0755 || return 1
-
-    printf '%s\n' "$dest"
 }
 
 atomic_replace_tree() {

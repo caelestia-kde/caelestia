@@ -195,6 +195,7 @@ if [[ "${INSTALL_THUNAR:-false}" == "true" ]]; then
                 warn "Missing optional Thunar file: thunar/$file"
             fi
         done
+        config_checksum "$thunar_target" > "$DEPLOYED_DIR/thunar.sha256"
     else
         warn "Thunar integration files unavailable in src/dots/thunar"
     fi
@@ -278,7 +279,7 @@ mkdir -p \
 
 if [[ -d "$SRC_DIR/bin" ]]; then
     for file in "$SRC_DIR/bin/"*; do
-        if [[ ! "$file" == *.cpp && ! "$file" == *CMakeLists.txt && ! -d "$file" ]]; then
+        if [[ "$file" != *.cpp && "$file" != *CMakeLists.txt && ! -d "$file" ]]; then
             cp --remove-destination "$file" "$HOME/.local/bin/" 2>/dev/null || true
         fi
     done

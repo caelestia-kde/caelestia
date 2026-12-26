@@ -159,4 +159,29 @@ test_a_fresh_install_records_durable_state_that_an_update_keeps() {
         "an update must not overwrite the pre-install Konsole state"
 }
 
+test_thunar_files_get_the_stamp_the_uninstaller_reads() {
+    local root home bin shared
+    root="$(new_tmpdir)"
+    home="$root/home"
+    bin="$root/bin"
+    make_bundle "$root/bundle" "$home" "$bin"
+    mkdir -p "$root/bundle/src/dots/thunar"
+    printf '<xml/>\n' > "$root/bundle/src/dots/thunar/thunar-volman.xml"
+    printf '<xml/>\n' > "$root/bundle/src/dots/thunar/uca.xml"
+
+    env -u BACKUP_DIR INSTALL_THUNAR=true \
+        HOME="$home" \
+        XDG_CONFIG_HOME="$home/.config" \
+        XDG_CACHE_HOME="$home/.cache" \
+        XDG_STATE_HOME="$home/.local/state" \
+        BUNDLE_DIR="$root/bundle" \
+        PATH="$bin:$PATH" \
+        bash "$root/bundle/scripts/03-deploy-configs.sh" >/dev/null 2>&1
+
+    assert_file_exists "$home/.config/thunar/uca.xml" \
+        "the Thunar files should be deployed"
+    assert_file_exists "$home/.cache/caelestia-kde/deployed/thunar.sha256" \
+        "a stamp the uninstaller reads must record the deployed Thunar directory"
+}
+
 run_tests

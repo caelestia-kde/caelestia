@@ -8,6 +8,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SDDM_SCRIPT="$REPO_ROOT/scripts/05-sddm-theme.sh"
 KDE_SCRIPT="$REPO_ROOT/scripts/04-deploy-kde.sh"
 UNINSTALL_SCRIPT="$REPO_ROOT/uninstall.sh"
+UNINSTALL_SYSTEM_LIB="$REPO_ROOT/scripts/lib/uninstall-system.sh"
 SYNC_SCRIPT="$REPO_ROOT/src/sddm/sync.sh"
 CLI="$REPO_ROOT/src/bin/caelestia"
 
@@ -137,8 +138,8 @@ test_uninstall_removes_the_same_hooks_the_installer_writes() {
     local dir
     dir="$(new_tmpdir)"
     write_fixture "$dir/cli.json"
-    extract_python_block "$UNINSTALL_SCRIPT" postHook > "$dir/uninstall.py" || {
-        fail "uninstall.sh no longer has a posthook python block"
+    extract_python_block "$UNINSTALL_SYSTEM_LIB" postHook > "$dir/uninstall.py" || {
+        fail "uninstall-system.sh no longer has a posthook python block"
         return 0
     }
 
@@ -151,24 +152,24 @@ test_uninstall_removes_the_same_hooks_the_installer_writes() {
 test_the_saved_theme_selection_is_named_the_same_twice() {
     local written read_back
     written="$(grep -o 'state}/caelestia/sddm\.conf\.theme-current' "$SDDM_SCRIPT" | head -n 1)"
-    read_back="$(grep -o 'state}/caelestia/sddm\.conf\.theme-current' "$UNINSTALL_SCRIPT" | head -n 1)"
+    read_back="$(grep -o 'state}/caelestia/sddm\.conf\.theme-current' "$UNINSTALL_SYSTEM_LIB" | head -n 1)"
 
     assert_ne "" "$written" "05-sddm-theme.sh should save the previous theme selection"
     assert_eq "$written" "$read_back" "both scripts should name the same saved value"
 
     assert_contains "$(cat "$SDDM_SCRIPT")" '#none' "the installer should be able to record that there was no selection"
-    assert_contains "$(cat "$UNINSTALL_SCRIPT")" '#none' "uninstall should understand that record"
+    assert_contains "$(cat "$UNINSTALL_SYSTEM_LIB")" '#none' "uninstall should understand that record"
 }
 
 test_the_login_wallpaper_copy_has_a_directory_of_its_own() {
     assert_contains "$(cat "$SYNC_SCRIPT")" 'PLASMALOGIN_WALLPAPERS="$PLASMALOGIN_HOME/wallpapers/caelestia"' "the sync should copy into its own directory"
-    assert_contains "$(cat "$UNINSTALL_SCRIPT")" '"$PLASMALOGIN_HOME/wallpapers/caelestia"' "uninstall should remove that directory"
-    assert_not_contains "$(cat "$UNINSTALL_SCRIPT")" 'rm -rf "$PLASMALOGIN_HOME/wallpapers"' "uninstall must not remove the shared wallpapers directory"
+    assert_contains "$(cat "$UNINSTALL_SYSTEM_LIB")" 'wallpapers/caelestia' "uninstall should remove that directory"
+    assert_not_contains "$(cat "$UNINSTALL_SYSTEM_LIB")" 'rm -rf "$plasmalogin_home/wallpapers"' "uninstall must not remove the shared wallpapers directory"
 }
 
 test_uninstall_removes_only_the_schemes_that_were_copied() {
-    assert_contains "$(cat "$UNINSTALL_SCRIPT")" 'color-schemes/Matugen"*.colors' "uninstall should name the schemes it copied"
-    assert_not_contains "$(cat "$UNINSTALL_SCRIPT")" 'rm -rf "$PLASMALOGIN_HOME/.local/share/color-schemes"' "uninstall must not remove the shared colour schemes directory"
+    assert_contains "$(cat "$UNINSTALL_SYSTEM_LIB")" 'color-schemes/Matugen"*.colors' "uninstall should name the schemes it copied"
+    assert_not_contains "$(cat "$UNINSTALL_SYSTEM_LIB")" 'rm -rf "$plasmalogin_home/.local/share/color-schemes"' "uninstall must not remove the shared colour schemes directory"
     assert_contains "$(cat "$SYNC_SCRIPT")" 'color-schemes/Matugen*.colors' "the sync should copy only those schemes in the first place"
 
     assert_contains "$(cat "$UNINSTALL_SCRIPT")" 'rm -f "$HOME/.local/share/color-schemes/Matugen"*.colors' "uninstall should remove the generated schemes from the user's own directory too"

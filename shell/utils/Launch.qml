@@ -1,18 +1,18 @@
 pragma Singleton
 
 import QtQuick
+import QtCore
 import Quickshell
-import Quickshell.Io
 import Caelestia.Config
 import Caelestia.Images
 
 Singleton {
     id: root
 
-    property bool hasSystemdCat: false
-    property bool hasApp2Unit: false
-    property bool hasConfiguredTerminal: false
-    property bool hasKonsole: false
+    readonly property bool hasSystemdCat: root.commandExists("systemd-cat")
+    readonly property bool hasApp2Unit: root.commandExists("app2unit")
+    readonly property bool hasConfiguredTerminal: root.commandExists(GlobalConfig.general.apps.terminal.length > 0 ? GlobalConfig.general.apps.terminal[0] : "")
+    readonly property bool hasKonsole: root.commandExists("konsole")
 
     readonly property list<string> terminalCommand: root.hasConfiguredTerminal ? GlobalConfig.general.apps.terminal : ["konsole"]
     readonly property bool terminalAvailable: root.hasConfiguredTerminal || root.hasKonsole
@@ -20,6 +20,10 @@ Singleton {
     // is unset, warning on every launch (fixed in 1.5.3). Supplying the choices ourselves
     // skips that path; the list is also accepted by older app2unit releases.
     readonly property string app2unitSlices: root.app2unitSlicesOrDefault(Quickshell.env("APP2UNIT_SLICES") || "")
+
+    function commandExists(name: string): bool {
+        return !!name && StandardPaths.findExecutable(name).toString() !== "";
+    }
 
     function app2unitSlicesOrDefault(configured: string): string {
         return configured || "a=app.slice b=background.slice s=session.slice";
@@ -90,13 +94,13 @@ Singleton {
         root.exec(["kcmshell6", `kwin/effects/configs/${name}`]);
     }
 
-    function terminalCommand(command: list<string>): list<string> {
+    function wrappedTerminalCommand(command: list<string>): list<string> {
         return root.terminalCommandFor([`${Quickshell.shellDir}/assets/wrap_term_launch.sh`, ...command]);
     }
 
     function launchInTerminal(command: list<string>, workingDirectory: string): void {
         Quickshell.execDetached({
-            command: root.wrap(root.terminalCommand(command)),
+            command: root.wrap(root.wrappedTerminalCommand(command)),
             workingDirectory: workingDirectory
         });
     }
@@ -122,27 +126,5 @@ Singleton {
                 command: root.wrap(entry.command),
                 workingDirectory: entry.workingDirectory
             });
-    }
-
-    Process {
-        running: true
-        command: ["sh", "-c", "command -v systemd-cat >/dev/null 2>&1 && echo cat; command -v app2unit >/dev/null 2>&1 && echo unit"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.hasSystemdCat = text.includes("cat");
-                root.hasApp2Unit = text.includes("unit");
-            }
-        }
-    }
-
-    Process {
-        running: true
-        command: ["bash", "-c", 'command -v "$1" >/dev/null 2>&1 && echo configured; command -v konsole >/dev/null 2>&1 && echo konsole', "--", GlobalConfig.general.apps.terminal[0] || ""]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.hasConfiguredTerminal = text.includes("configured");
-                root.hasKonsole = text.includes("konsole");
-            }
-        }
     }
 }
