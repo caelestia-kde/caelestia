@@ -45,7 +45,7 @@ The shell's desktop-port entry point is the `DesktopPort` singleton in the `Cael
 - `DesktopPort.restoreEffects(token)` writes the captured values back and removes the snapshot.
 - `DesktopPort.hasEffectsSnapshot(token)` and `DesktopPort.effects` expose the snapshot presence and current named values.
 
-Game Mode and Performance Presets use this interface, so no QML for those paths calls `kreadconfig6`, `kwriteconfig6`, or `qdbus6` for effects. `KwinEffectsBackend` is the real KDE adapter; `caelestia-port-test` drives the contract tests against an in-memory backend.
+Game Mode and Performance Presets use this interface, so no QML for those paths calls `kreadconfig6`, `kwriteconfig6`, or `qdbus6` for effects. The port adopts the legacy `$XDG_CACHE_HOME/caelestia/gamemode-state` and `$XDG_STATE_HOME/caelestia/performance-presets-kwin` snapshots into the effects directory on startup and removes them, so an update while either effect was applied still restores the previous KWin values. `KwinEffectsBackend` is the real KDE adapter; `caelestia-port-test` drives the contract tests against an in-memory backend.
 
 ### KWinActiveWindowBridge
 

@@ -106,6 +106,15 @@ test_the_compositor_values_go_through_the_desktop_port() {
         "the compositor's config is not written through a child process"
 }
 
+test_the_desktop_port_tests_run_in_ci() {
+    local workflow="$REPO_ROOT/.github/workflows/validate.yml"
+
+    assert_file_contains "$workflow" 'cmake --preset sanitizers -DCAELESTIA_BUILD_PORT_TESTS=ON' \
+        "the sanitizer build should build the desktop port tests"
+    assert_file_contains "$workflow" 'ctest --test-dir build-shell-sanitizers --output-on-failure' \
+        "the workflow should run the desktop port tests"
+}
+
 test_game_mode_blocks_a_preset() {
     assert_file_contains "$SERVICE" "readonly property bool blocked: GameMode.enabled" \
         "Game Mode owns the same compositor switches"

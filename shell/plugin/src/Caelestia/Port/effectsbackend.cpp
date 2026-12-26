@@ -11,11 +11,11 @@ namespace caelestia::port {
 
 namespace {
 
-void syncConfig(const KSharedConfig::Ptr& config) {
+bool syncConfig(const KSharedConfig::Ptr& config) {
 #if KCONFIG_VERSION_MAJOR > 6 || (KCONFIG_VERSION_MAJOR == 6 && KCONFIG_VERSION_MINOR >= 33)
-    config->syncNow();
+    return config->syncNow();
 #else
-    config->sync();
+    return config->sync();
 #endif
 }
 
@@ -37,17 +37,19 @@ bool KwinEffectsBackend::write(const EffectsState& state) {
     kwin->reparseConfiguration();
     KConfigGroup plugins = kwin->group(QStringLiteral("Plugins"));
     if (plugins.readEntry(QStringLiteral("blurEnabled"), !state.blur) != state.blur) {
-        plugins.writeEntry(QStringLiteral("blurEnabled"), state.blur);
-        syncConfig(kwin);
+        plugins.writeEntry(QStringLiteral("blurEnabled"), state.blur, KConfigBase::Notify);
+        if (!syncConfig(kwin))
+            return false;
     }
 
     auto kde = KSharedConfig::openConfig(QStringLiteral("kdeglobals"), KConfig::NoGlobals);
     kde->reparseConfiguration();
     KConfigGroup general = kde->group(QStringLiteral("KDE"));
     const double factor = general.readEntry(QStringLiteral("AnimationDurationFactor"), 1.0);
-    if (!qFuzzyCompare(factor, state.animationFactor)) {
-        general.writeEntry(QStringLiteral("AnimationDurationFactor"), state.animationFactor);
-        syncConfig(kde);
+    if (!qFuzzyCompare(1.0 + factor, 1.0 + state.animationFactor)) {
+        general.writeEntry(QStringLiteral("AnimationDurationFactor"), state.animationFactor, KConfigBase::Notify);
+        if (!syncConfig(kde))
+            return false;
     }
     return true;
 }

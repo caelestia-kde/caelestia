@@ -80,7 +80,7 @@ inline QJsonObject defaultKeybinds() {
         { QStringLiteral("regionRecordWithSound"), QStringLiteral("") },
         { QStringLiteral("brightnessUp"), QStringLiteral("") },
         { QStringLiteral("brightnessDown"), QStringLiteral("") },
-        { QStringLiteral("refreshDevices"), QStringLiteral("") }, { QStringLiteral("mediaToggle"), QStringLiteral("") },
+        { QStringLiteral("mediaToggle"), QStringLiteral("") },
         { QStringLiteral("mediaPrev"), QStringLiteral("") }, { QStringLiteral("mediaNext"), QStringLiteral("") },
         { QStringLiteral("mediaStop"), QStringLiteral("") }, { QStringLiteral("clearNotifs"), QStringLiteral("") },
         { QStringLiteral("toggleDnd"), QStringLiteral("") }, { QStringLiteral("workspace1"), QStringLiteral("Meta+1") },

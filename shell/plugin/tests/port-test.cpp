@@ -1,3 +1,6 @@
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
 #include <QtTest>
 #include <memory>
@@ -6,6 +9,40 @@
 #include "effectsbackend.hpp"
 
 namespace caelestia::port {
+
+namespace {
+
+class ScopedEnvironmentVariable {
+public:
+    ScopedEnvironmentVariable(const char* name, const QByteArray& value)
+        : m_name(name)
+        , m_hadValue(qEnvironmentVariableIsSet(name))
+        , m_previous(qgetenv(name)) {
+        qputenv(name, value);
+    }
+    ~ScopedEnvironmentVariable() {
+        if (m_hadValue)
+            qputenv(m_name, m_previous);
+        else
+            qunsetenv(m_name);
+    }
+    Q_DISABLE_COPY_MOVE(ScopedEnvironmentVariable)
+
+private:
+    const char* m_name;
+    bool m_hadValue;
+    QByteArray m_previous;
+};
+
+void writeFile(const QString& path, const QByteArray& contents) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QCOMPARE(file.write(contents), static_cast<qint64>(contents.size()));
+    QVERIFY(file.flush());
+}
+
+} // namespace
 
 class FakeEffectsBackend final : public EffectsBackend {
 public:
@@ -96,6 +133,109 @@ private slots:
         QVERIFY(!port.hasEffectsSnapshot(QStringLiteral("gamemode")));
     }
 
+    void failedRestoreKeepsTheSnapshot() {
+        QTemporaryDir stateDir;
+        QVERIFY(stateDir.isValid());
+
+        auto backend = std::make_unique<FakeEffectsBackend>();
+        auto* fake = backend.get();
+        fake->state = { true, 1.0 };
+        DesktopPort port(std::move(backend), stateDir.path());
+
+        QVERIFY(port.applyEffects(QStringLiteral("gamemode"), { { QStringLiteral("blur"), false } }));
+        fake->failWrite = true;
+        QVERIFY(!port.restoreEffects(QStringLiteral("gamemode")));
+        QVERIFY(port.hasEffectsSnapshot(QStringLiteral("gamemode")));
+    }
+
+    void corruptSnapshotIsDiscardedOnRestore() {
+        QTemporaryDir stateDir;
+        QVERIFY(stateDir.isValid());
+
+        auto backend = std::make_unique<FakeEffectsBackend>();
+        DesktopPort port(std::move(backend), stateDir.path());
+        writeFile(QDir(stateDir.path()).filePath(QStringLiteral("gamemode.json")), QByteArrayLiteral("{broken"));
+
+        QVERIFY(port.hasEffectsSnapshot(QStringLiteral("gamemode")));
+        QVERIFY(!port.restoreEffects(QStringLiteral("gamemode")));
+        QVERIFY(!port.hasEffectsSnapshot(QStringLiteral("gamemode")));
+    }
+
+    void corruptSnapshotIsReplacedByANewApply() {
+        QTemporaryDir stateDir;
+        QVERIFY(stateDir.isValid());
+
+        auto backend = std::make_unique<FakeEffectsBackend>();
+        auto* fake = backend.get();
+        fake->state = { true, 1.0 };
+        DesktopPort port(std::move(backend), stateDir.path());
+        writeFile(QDir(stateDir.path()).filePath(QStringLiteral("gamemode.json")), QByteArrayLiteral("{broken"));
+
+        QVERIFY(port.applyEffects(QStringLiteral("gamemode"), { { QStringLiteral("blur"), false } }));
+        QVERIFY(port.hasEffectsSnapshot(QStringLiteral("gamemode")));
+        QCOMPARE(fake->state.blur, false);
+
+        QVERIFY(port.restoreEffects(QStringLiteral("gamemode")));
+        QCOMPARE(fake->state.blur, true);
+        QCOMPARE(fake->state.animationFactor, 1.0);
+    }
+
+    void legacySnapshotsAreAdoptedAndRemoved() {
+        QTemporaryDir configDir;
+        QTemporaryDir stateDir;
+        QTemporaryDir cacheDir;
+        QVERIFY(configDir.isValid());
+        QVERIFY(stateDir.isValid());
+        QVERIFY(cacheDir.isValid());
+
+        ScopedEnvironmentVariable configHome("XDG_CONFIG_HOME", configDir.path().toUtf8());
+        ScopedEnvironmentVariable stateHome("XDG_STATE_HOME", stateDir.path().toUtf8());
+        ScopedEnvironmentVariable cacheHome("XDG_CACHE_HOME", cacheDir.path().toUtf8());
+
+        const QString gameLegacy =
+            cacheDir.path() + QStringLiteral("/caelestia/gamemode-state");
+        const QString presetLegacy =
+            stateDir.path() + QStringLiteral("/caelestia/performance-presets-kwin");
+        writeFile(gameLegacy, QByteArrayLiteral("true\n0.25\n"));
+        writeFile(presetLegacy, QByteArrayLiteral("false\n0.5\n"));
+
+        DesktopPort port;
+
+        QVERIFY(!QFileInfo::exists(gameLegacy));
+        QVERIFY(!QFileInfo::exists(presetLegacy));
+        QVERIFY(port.hasEffectsSnapshot(QStringLiteral("gamemode")));
+        QVERIFY(port.hasEffectsSnapshot(QStringLiteral("performance")));
+
+        KwinEffectsBackend reader;
+        EffectsState restored;
+        QVERIFY(port.restoreEffects(QStringLiteral("gamemode")));
+        QVERIFY(reader.read(restored));
+        QCOMPARE(restored.blur, true);
+        QCOMPARE(restored.animationFactor, 0.25);
+
+        QVERIFY(port.restoreEffects(QStringLiteral("performance")));
+        QVERIFY(reader.read(restored));
+        QCOMPARE(restored.blur, false);
+        QCOMPARE(restored.animationFactor, 0.5);
+    }
+
+    void corruptLegacySnapshotIsDiscarded() {
+        QTemporaryDir stateDir;
+        QTemporaryDir cacheDir;
+        QVERIFY(stateDir.isValid());
+        QVERIFY(cacheDir.isValid());
+
+        ScopedEnvironmentVariable stateHome("XDG_STATE_HOME", stateDir.path().toUtf8());
+        ScopedEnvironmentVariable cacheHome("XDG_CACHE_HOME", cacheDir.path().toUtf8());
+        const QString legacy = cacheDir.path() + QStringLiteral("/caelestia/gamemode-state");
+        writeFile(legacy, QByteArrayLiteral("not-a-snapshot"));
+
+        DesktopPort port;
+
+        QVERIFY(!QFileInfo::exists(legacy));
+        QVERIFY(!port.hasEffectsSnapshot(QStringLiteral("gamemode")));
+    }
+
     void failedReadDoesNotCreateASnapshot() {
         QTemporaryDir stateDir;
         QVERIFY(stateDir.isValid());
@@ -138,8 +278,8 @@ private slots:
         QTemporaryDir stateDir;
         QVERIFY(configDir.isValid());
         QVERIFY(stateDir.isValid());
-        qputenv("XDG_CONFIG_HOME", configDir.path().toUtf8());
-        qputenv("XDG_STATE_HOME", stateDir.path().toUtf8());
+        ScopedEnvironmentVariable configHome("XDG_CONFIG_HOME", configDir.path().toUtf8());
+        ScopedEnvironmentVariable stateHome("XDG_STATE_HOME", stateDir.path().toUtf8());
 
         auto backend = std::make_unique<KwinEffectsBackend>();
         DesktopPort port(std::move(backend), stateDir.path());
@@ -160,6 +300,18 @@ private slots:
         QVERIFY(reader.read(restored));
         QCOMPARE(restored.blur, true);
         QCOMPARE(restored.animationFactor, 1.0);
+    }
+
+    void kwinAdapterReportsWriteFailure() {
+        QTemporaryDir rootDir;
+        QVERIFY(rootDir.isValid());
+        const QString blocker = rootDir.path() + QStringLiteral("/blocker");
+        writeFile(blocker, QByteArrayLiteral("not a directory"));
+        ScopedEnvironmentVariable configHome("XDG_CONFIG_HOME", (blocker + QStringLiteral("/config")).toUtf8());
+
+        KwinEffectsBackend backend;
+
+        QVERIFY(!backend.write({ false, 0.0 }));
     }
 };
 

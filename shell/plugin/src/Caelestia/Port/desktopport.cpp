@@ -7,6 +7,7 @@
 #include <qjsonobject.h>
 #include <qregularexpression.h>
 #include <qsavefile.h>
+#include <qstringlist.h>
 
 namespace caelestia::port {
 
@@ -17,6 +18,13 @@ QString defaultStateDir() {
     if (state.isEmpty())
         state = QDir::homePath() + QStringLiteral("/.local/state");
     return state + QStringLiteral("/caelestia/effects");
+}
+
+QString defaultCacheDir() {
+    QString cache = qEnvironmentVariable("XDG_CACHE_HOME");
+    if (cache.isEmpty())
+        cache = QDir::homePath() + QStringLiteral("/.cache");
+    return cache + QStringLiteral("/caelestia");
 }
 
 bool isValidToken(const QString& token) {
@@ -59,10 +67,53 @@ bool loadSnapshot(const QString& path, EffectsState& state) {
     return true;
 }
 
+// Game Mode and Performance Presets used to keep their snapshot as two lines
+// (blur and animation factor) outside the effects directory. Adopt those files
+// once so an update while either effect was applied still restores the values.
+bool loadLegacySnapshot(const QString& path, EffectsState& state) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    const QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+    if (lines.size() < 2)
+        return false;
+    const QString blur = lines.at(0).trimmed();
+    if (blur != QStringLiteral("true") && blur != QStringLiteral("false"))
+        return false;
+    bool ok = false;
+    const double animationFactor = lines.at(1).trimmed().toDouble(&ok);
+    if (!ok)
+        return false;
+    state.blur = blur == QStringLiteral("true");
+    state.animationFactor = animationFactor;
+    return true;
+}
+
+void migrateLegacySnapshot(const QString& path, const QString& legacyPath) {
+    if (!QFileInfo::exists(legacyPath))
+        return;
+    if (QFileInfo::exists(path)) {
+        QFile::remove(legacyPath);
+        return;
+    }
+    EffectsState legacy;
+    if (!loadLegacySnapshot(legacyPath, legacy)) {
+        QFile::remove(legacyPath);
+        return;
+    }
+    if (saveSnapshot(path, legacy))
+        QFile::remove(legacyPath);
+}
+
 } // namespace
 
 DesktopPort::DesktopPort(QObject* parent)
-    : DesktopPort(std::make_unique<KwinEffectsBackend>(), defaultStateDir(), parent) {}
+    : DesktopPort(std::make_unique<KwinEffectsBackend>(), defaultStateDir(), parent) {
+    migrateLegacySnapshot(snapshotPath(QStringLiteral("gamemode")),
+        defaultCacheDir() + QStringLiteral("/gamemode-state"));
+    migrateLegacySnapshot(snapshotPath(QStringLiteral("performance")),
+        QFileInfo(m_stateDir).dir().filePath(QStringLiteral("performance-presets-kwin")));
+}
 
 DesktopPort::DesktopPort(std::unique_ptr<EffectsBackend> backend, QString stateDir, QObject* parent)
     : QObject(parent)
@@ -92,7 +143,16 @@ bool DesktopPort::applyEffects(const QString& token, const QVariantMap& values) 
         desired.animationFactor = values.value(QStringLiteral("animations")).toBool() ? 1.0 : 0.0;
 
     const QString path = snapshotPath(token);
-    const bool created = !QFileInfo::exists(path);
+    bool created = false;
+    if (QFileInfo::exists(path)) {
+        EffectsState existing;
+        if (!loadSnapshot(path, existing)) {
+            QFile::remove(path);
+            created = true;
+        }
+    } else {
+        created = true;
+    }
     if (created && !saveSnapshot(path, current))
         return false;
     if (!m_backend->write(desired)) {
@@ -114,8 +174,10 @@ bool DesktopPort::restoreEffects(const QString& token) {
         return true;
 
     EffectsState snapshot;
-    if (!loadSnapshot(path, snapshot))
+    if (!loadSnapshot(path, snapshot)) {
+        QFile::remove(path);
         return false;
+    }
     if (!m_backend->write(snapshot))
         return false;
 

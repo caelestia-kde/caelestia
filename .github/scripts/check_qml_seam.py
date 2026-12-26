@@ -25,7 +25,14 @@ RULES: dict[str, re.Pattern[str]] = {
     "compositor-env": re.compile(r"\b(?:HYPRLAND_INSTANCE_SIGNATURE|XDG_CURRENT_DESKTOP)\b"),
 }
 
-COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
+TOKEN_RE = re.compile(
+    r'"(?:\\.|[^"\\\n])*"'
+    r"|'(?:\\.|[^'\\\n])*'"
+    r"|`(?:\\.|[^`\\])*`"
+    r"|/\*.*?\*/"
+    r"|//[^\n]*",
+    re.DOTALL,
+)
 
 REASONS = {
     "compositor-singleton": "retire: pre-existing compositor singleton use; shrink as clusters move behind the port",
@@ -43,12 +50,15 @@ class Entry:
 
 
 def strip_comments(text: str) -> str:
-    """Blank out comments while preserving newlines and line numbers."""
+    """Blank out comments while preserving strings, newlines and line numbers."""
 
-    def blank(match: re.Match[str]) -> str:
-        return re.sub(r"[^\n]", " ", match.group(0))
+    def blank_comment(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if token.startswith(("/*", "//")):
+            return re.sub(r"[^\n]", " ", token)
+        return token
 
-    return COMMENT_RE.sub(blank, text)
+    return TOKEN_RE.sub(blank_comment, text)
 
 
 def scan_text(text: str) -> dict[str, list[int]]:

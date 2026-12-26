@@ -54,6 +54,23 @@ class QmlSeamTests(unittest.TestCase):
         self.assertEqual(1, len(failures))
         self.assertIn("shell/foo.qml:3", failures[0])
 
+    def test_url_string_does_not_swallow_the_code_after_it(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_qml(
+                root,
+                "shell/foo.qml",
+                'Item { property string url: "https://example.com"; property var w: Kwin.windowList }\n',
+            )
+            baseline = root / "baseline.txt"
+            baseline.write_text("", encoding="utf-8")
+
+            failures = check_qml_seam.check(root / "shell", baseline)
+
+        self.assertEqual(1, len(failures))
+        self.assertIn("shell/foo.qml:1", failures[0])
+        self.assertIn("[compositor-singleton]", failures[0])
+
     def test_retired_budget_may_not_grow(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
