@@ -82,10 +82,12 @@ public:
 private:
     caelestia::services::KWinWorkspaceState* state();
     void attach();
-    bool trackerIntrospected() const;
+    void probeTracker(bool tryLoad);
+    void loadTrackerEffect();
     void setTracker(const QString& status, const QString& detail);
 
     bool m_attached = false;
+    bool m_trackerRefreshing = false;
     QString m_trackerStatus = QStringLiteral("unknown");
     QString m_trackerDetail;
 };

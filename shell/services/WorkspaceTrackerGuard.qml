@@ -21,6 +21,20 @@ Singleton {
         Toaster.toast(qsTr("Desktop tracking is off"), qsTr("KWin refused the workspace tracker (%1). Run caelestia update.").arg(detail), "extension_off", Toast.Warning);
     }
 
+    function check(): void {
+        if (DesktopPort.workspaces.trackerStatus === "ok") {
+            memory.announced = "";
+            return;
+        }
+        if (DesktopPort.workspaces.trackerStatus !== "missing")
+            return;
+
+        const detail = String(DesktopPort.workspaces.trackerDetail ?? "").trim();
+        const reason = detail.length > 0 ? detail : qsTr("no reason given");
+        console.warn(`[WorkspaceTrackerGuard] workspace tracker not loaded: ${reason}`);
+        root.report(reason);
+    }
+
     PersistentProperties {
         id: memory
 
@@ -29,21 +43,21 @@ Singleton {
         reloadableId: "workspaceTracker"
     }
 
+    Connections {
+        function onTrackerChanged(): void {
+            root.check();
+        }
+
+        target: DesktopPort.workspaces
+    }
+
     Timer {
         interval: 5000
         running: true
 
         onTriggered: {
             DesktopPort.workspaces.refreshTracker();
-            if (DesktopPort.workspaces.trackerStatus !== "missing") {
-                memory.announced = "";
-                return;
-            }
-
-            const detail = String(DesktopPort.workspaces.trackerDetail ?? "").trim();
-            const reason = detail.length > 0 ? detail : qsTr("no reason given");
-            console.warn(`[WorkspaceTrackerGuard] workspace tracker not loaded: ${reason}`);
-            root.report(reason);
+            root.check();
         }
     }
 }

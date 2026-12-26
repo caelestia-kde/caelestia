@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -148,7 +147,6 @@ Item {
             void workspaces.count;
             return container.wsIds.map((_, i) => workspaces.itemAt(i)).filter(p => p);
         }
-        property real blur: onSpecial ? 1 : 0
         property real introScale: root.animEnabled ? 0.86 : 1
         property real introOpacity: root.animEnabled ? 0 : 1
 
@@ -175,14 +173,6 @@ Item {
         }
         Item {
             anchors.fill: parent
-            scale: container.onSpecial ? 0.8 : 1
-            opacity: container.onSpecial ? 0.5 : 1
-            layer.enabled: container.blur > 0
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: container.blur
-                blurMax: 32
-            }
 
             Loader {
                 asynchronous: true
@@ -290,19 +280,6 @@ Item {
                         DesktopPort.workspaces.nextDesktop();
                     }
                 }
-            }
-            Behavior on scale {
-                Anim {}
-            }
-            Behavior on opacity {
-                Anim {
-                    type: Anim.DefaultEffects
-                }
-            }
-        }
-        Behavior on blur {
-            Anim {
-                type: Anim.StandardSmall
             }
         }
     }

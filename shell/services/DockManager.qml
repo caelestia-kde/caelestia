@@ -286,9 +286,9 @@ Singleton {
             return onScreen;
 
         if (allMonitors && !singleScreen)
-            return onScreen.filter(w => Kwin.isWindowOnWorkspace(w, DesktopPort.workspaces.activeWorkspaceFor(w.output || w.monitor || screen), true));
+            return onScreen.filter(w => Kwin.isWindowOnWorkspace(w, DesktopPort.workspaces.activeWorkspaceFor(w.output || w.monitor || screen || ""), true));
 
-        return Kwin.filterWindows(onScreen, DesktopPort.workspaces.activeWorkspaceFor(screen || null), singleScreen ? "" : screen, true);
+        return Kwin.filterWindows(onScreen, DesktopPort.workspaces.activeWorkspaceFor(screen || ""), singleScreen ? "" : screen, true);
     }
 
     function _toplevelsFor(screen: string, source: string): var {

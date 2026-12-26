@@ -3,12 +3,19 @@
 #include <KSharedConfig>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
 #include <QTimer>
 #include <algorithm>
 
 #include "kwinworkspacestate.hpp"
 
 namespace caelestia::port {
+
+namespace {
+
+constexpr int kTrackerCallTimeout = 5000;
+
+}
 
 KwinWorkspacesBackend::KwinWorkspacesBackend(QObject* parent)
     : WorkspacesBackend(parent) {
@@ -39,6 +46,9 @@ void KwinWorkspacesBackend::attach() {
             notifyChanged();
         });
     }
+    connect(state, &QObject::destroyed, this, [this]() {
+        m_attached = false;
+    });
 }
 
 QVariantList KwinWorkspacesBackend::workspaces() {
@@ -89,18 +99,6 @@ QString KwinWorkspacesBackend::trackerDetail() {
     return m_trackerDetail;
 }
 
-bool KwinWorkspacesBackend::trackerIntrospected() const {
-    const QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.isConnected())
-        return false;
-    const QDBusMessage probe =
-        QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Caelestia/Workspaces"),
-            QStringLiteral("org.freedesktop.DBus.Introspectable"), QStringLiteral("Introspect"));
-    const QDBusMessage reply = bus.call(probe, QDBus::Block, 1000);
-    return reply.type() == QDBusMessage::ReplyMessage &&
-           reply.arguments().value(0).toString().contains(QStringLiteral("SetDesktop"));
-}
-
 void KwinWorkspacesBackend::setTracker(const QString& status, const QString& detail) {
     if (m_trackerStatus == status && m_trackerDetail == detail)
         return;
@@ -109,7 +107,54 @@ void KwinWorkspacesBackend::setTracker(const QString& status, const QString& det
     notifyTrackerChanged();
 }
 
+void KwinWorkspacesBackend::probeTracker(bool tryLoad) {
+    const QDBusMessage probe =
+        QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Caelestia/Workspaces"),
+            QStringLiteral("org.freedesktop.DBus.Introspectable"), QStringLiteral("Introspect"));
+    auto* watcher =
+        new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(probe, kTrackerCallTimeout), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, tryLoad](QDBusPendingCallWatcher* call) {
+        call->deleteLater();
+        if (call->reply().type() == QDBusMessage::ReplyMessage) {
+            m_trackerRefreshing = false;
+            setTracker(QStringLiteral("ok"), QString());
+            return;
+        }
+        if (!QDBusConnection::sessionBus().isConnected()) {
+            m_trackerRefreshing = false;
+            setTracker(QStringLiteral("unknown"), QString());
+            return;
+        }
+        if (tryLoad) {
+            loadTrackerEffect();
+            return;
+        }
+        m_trackerRefreshing = false;
+        setTracker(QStringLiteral("missing"), QStringLiteral("not registered by KWin"));
+    });
+}
+
+void KwinWorkspacesBackend::loadTrackerEffect() {
+    QDBusMessage load = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Effects"),
+        QStringLiteral("org.kde.kwin.Effects"), QStringLiteral("loadEffect"));
+    load << QStringLiteral("kwin_workspace_tracker");
+    auto* watcher =
+        new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(load, kTrackerCallTimeout), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* call) {
+        call->deleteLater();
+        if (!QDBusConnection::sessionBus().isConnected()) {
+            m_trackerRefreshing = false;
+            setTracker(QStringLiteral("unknown"), QString());
+            return;
+        }
+        probeTracker(false);
+    });
+}
+
 void KwinWorkspacesBackend::refreshTracker() {
+    if (m_trackerRefreshing)
+        return;
+
     auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
     config->reparseConfiguration();
     if (!config->group(QStringLiteral("Plugins")).readEntry(QStringLiteral("kwin_workspace_trackerEnabled"), false)) {
@@ -117,28 +162,13 @@ void KwinWorkspacesBackend::refreshTracker() {
         return;
     }
 
-    const QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.isConnected()) {
+    if (!QDBusConnection::sessionBus().isConnected()) {
         setTracker(QStringLiteral("unknown"), QString());
         return;
     }
 
-    if (trackerIntrospected()) {
-        setTracker(QStringLiteral("ok"), QString());
-        return;
-    }
-
-    QDBusMessage load = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Effects"),
-        QStringLiteral("org.kde.kwin.Effects"), QStringLiteral("loadEffect"));
-    load << QStringLiteral("kwin_workspace_tracker");
-    bus.call(load, QDBus::Block, 1000);
-
-    if (trackerIntrospected()) {
-        setTracker(QStringLiteral("ok"), QString());
-        return;
-    }
-
-    setTracker(QStringLiteral("missing"), QStringLiteral("not registered by KWin"));
+    m_trackerRefreshing = true;
+    probeTracker(true);
 }
 
 void KwinWorkspacesBackend::switchTo(const QString& id, const QString& output) {

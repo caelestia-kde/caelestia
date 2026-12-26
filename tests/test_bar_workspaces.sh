@@ -86,6 +86,8 @@ test_workspaces_are_asked_through_the_desktop_port() {
         "swipe offsets must come from the port"
     assert_not_contains "$workspaces" 'Kwin.dispatch' \
         "workspace actions must not be sent through a compositor dispatch string"
+    assert_not_contains "$workspaces" 'onSpecial' \
+        "the removed Hyprland special-workspace state must not linger in bindings"
 }
 
 run_tests
