@@ -213,6 +213,145 @@ private:
     }
 };
 
+class FakeMonitorsBackend final : public MonitorsBackend {
+public:
+    QVariantList monitorList;
+    QString activeOutputValue;
+    QString cursorOutput;
+    QString focusedOutput;
+    QStringList fullscreenList;
+    QString lastActiveOutput;
+
+    QVariantList monitors() override { return monitorList; }
+
+    QString activeOutputName() override { return activeOutputValue; }
+
+    void setActiveOutputName(const QString& outputName) override {
+        lastActiveOutput = outputName;
+        if (activeOutputValue == outputName)
+            return;
+        activeOutputValue = outputName;
+        notifyActiveOutputNameChanged();
+    }
+
+    QString cursorOutputName() override { return cursorOutput; }
+
+    QString focusedOutputName() override { return focusedOutput; }
+
+    QStringList fullscreenOutputs() override { return fullscreenList; }
+
+    void changeMonitors(const QVariantList& monitors) {
+        monitorList = monitors;
+        notifyMonitorsChanged();
+    }
+
+    void changeFullscreen(const QStringList& outputs) {
+        fullscreenList = outputs;
+        notifyFullscreenOutputsChanged();
+    }
+};
+
+class FakeWindowsBackend final : public WindowsBackend {
+public:
+    QVariantMap activeWindowValue;
+    QVariantMap lastActiveWindowValue;
+    QVariantList windowListValue;
+    QString pendingFocusValue;
+    QString highlightedValue;
+    QVariantList workspaceWindowsValue;
+    QVariant lastWorkspaceValue;
+    bool lastIncludeAll = false;
+
+    QString lastFocus;
+    QString lastClose;
+    QString lastMinimize;
+    QString lastRaise;
+    QString lastProperty;
+    bool lastPropertyEnable = false;
+    QString lastDesktopAddress;
+    int lastDesktopId = 0;
+    QString lastOutputAddress;
+    QString lastOutputName;
+    QString lastFullscreenAddress;
+    bool lastFullscreen = false;
+    QString lastMaximizedAddress;
+    bool lastMaximized = false;
+    QString lastHighlight;
+    int clearHighlightCalls = 0;
+    QString lastMenuService;
+    QString lastMenuObject;
+    int lastMenuX = 0;
+    int lastMenuY = 0;
+    int lastMenuAction = 0;
+    int refreshCalls = 0;
+
+    QVariantMap activeWindow() override { return activeWindowValue; }
+
+    QVariantMap lastActiveWindow() override { return lastActiveWindowValue; }
+
+    QVariantList windowList() override { return windowListValue; }
+
+    QString pendingFocusAddress() override { return pendingFocusValue; }
+
+    QString highlightedAddress() override { return highlightedValue; }
+
+    QVariantList windowsForWorkspace(const QVariant& workspace, bool includeAll) override {
+        lastWorkspaceValue = workspace;
+        lastIncludeAll = includeAll;
+        return workspaceWindowsValue;
+    }
+
+    void focusWindow(const QString& address) override { lastFocus = address; }
+
+    void closeWindow(const QString& address) override { lastClose = address; }
+
+    void minimizeWindow(const QString& address) override { lastMinimize = address; }
+
+    void maximizeWindow(const QString& address, bool, bool) override { lastMaximizedAddress = address; }
+
+    void raiseWindow(const QString& address) override { lastRaise = address; }
+
+    void setWindowProperty(const QString& address, const QString& property, bool enable) override {
+        lastFocus = address;
+        lastProperty = property;
+        lastPropertyEnable = enable;
+    }
+
+    void setWindowDesktop(const QString& address, int desktopId) override {
+        lastDesktopAddress = address;
+        lastDesktopId = desktopId;
+    }
+
+    void sendToOutput(const QString& address, const QString& outputName) override {
+        lastOutputAddress = address;
+        lastOutputName = outputName;
+    }
+
+    void setFullscreen(const QString& address, bool fullscreen) override {
+        lastFullscreenAddress = address;
+        lastFullscreen = fullscreen;
+    }
+
+    void setMaximized(const QString& address, bool maximized) override {
+        lastMaximizedAddress = address;
+        lastMaximized = maximized;
+    }
+
+    void highlightWindow(const QString& address) override { lastHighlight = address; }
+
+    void clearHighlight() override { ++clearHighlightCalls; }
+
+    void showAppMenu(const QString& service, const QString& objectPath, int x, int y, int actionId) override {
+        lastMenuService = service;
+        lastMenuObject = objectPath;
+        lastMenuX = x;
+        lastMenuY = y;
+        lastMenuAction = actionId;
+    }
+
+    void refreshWindows() override { ++refreshCalls; }
+};
+
 class PortTest : public QObject {
     Q_OBJECT
 
@@ -531,6 +670,183 @@ private slots:
         QCOMPARE(workspaces->trackerStatus(), QStringLiteral("ok"));
         QVERIFY(workspaces->trackerDetail().isEmpty());
         QCOMPARE(trackerSpy.count(), 2);
+    }
+
+    void monitorsPortExposesOutputsAndFullscreen() {
+        QTemporaryDir stateDir;
+        QVERIFY(stateDir.isValid());
+
+        auto workspacesBackend = std::make_unique<FakeWorkspacesBackend>();
+        auto* workspaces = workspacesBackend.get();
+        workspaces->workspacesList = {
+            QVariantMap{ { QStringLiteral("id"), QStringLiteral("ws-1") },
+                { QStringLiteral("name"), QStringLiteral("1") }, { QStringLiteral("index"), 1 },
+                { QStringLiteral("active"), true } },
+            QVariantMap{ { QStringLiteral("id"), QStringLiteral("ws-2") },
+                { QStringLiteral("name"), QStringLiteral("2") }, { QStringLiteral("index"), 2 },
+                { QStringLiteral("active"), false } },
+        };
+        workspaces->activeIdValue = 1;
+        workspaces->activeByOutputMap.insert(QStringLiteral("HDMI-1"), 2);
+
+        auto monitorsBackend = std::make_unique<FakeMonitorsBackend>();
+        auto* fake = monitorsBackend.get();
+        fake->monitorList = {
+            QVariantMap{ { QStringLiteral("id"), 0 }, { QStringLiteral("name"), QStringLiteral("DP-1") },
+                { QStringLiteral("focused"), false }, { QStringLiteral("scale"), 1.5 } },
+            QVariantMap{ { QStringLiteral("id"), 1 }, { QStringLiteral("name"), QStringLiteral("HDMI-1") },
+                { QStringLiteral("focused"), true }, { QStringLiteral("scale"), 1.0 } },
+        };
+        fake->focusedOutput = QStringLiteral("HDMI-1");
+        fake->cursorOutput = QStringLiteral("DP-1");
+        fake->fullscreenList = { QStringLiteral("HDMI-1") };
+
+        DesktopPort port(std::make_unique<FakeEffectsBackend>(), std::move(workspacesBackend),
+            std::move(monitorsBackend), std::make_unique<FakeWindowsBackend>(), stateDir.path());
+        auto* monitors = port.monitors();
+        QVERIFY(monitors);
+
+        QCOMPARE(monitors->count(), 2);
+        QCOMPARE(monitors->focusedName(), QStringLiteral("HDMI-1"));
+        QCOMPARE(monitors->focused().value(QStringLiteral("scale")).toDouble(), 1.0);
+        QCOMPARE(monitors->list()
+                     .at(1)
+                     .toMap()
+                     .value(QStringLiteral("activeWorkspace"))
+                     .toMap()
+                     .value(QStringLiteral("id"))
+                     .toString(),
+            QStringLiteral("ws-2"));
+        QCOMPARE(monitors->forScreen(QStringLiteral("DP-1")).value(QStringLiteral("scale")).toDouble(), 1.5);
+        QVERIFY(monitors->forScreen(QStringLiteral("missing")).isEmpty());
+        QVERIFY(monitors->hasScreen(QStringLiteral("DP-1")));
+        QVERIFY(!monitors->hasScreen(QStringLiteral("missing")));
+        QCOMPARE(monitors->cursorOutputName(), QStringLiteral("DP-1"));
+        QCOMPARE(monitors->fullscreenOutputs().join(QLatin1Char(',')), QStringLiteral("HDMI-1"));
+        QVERIFY(monitors->hasFullscreen());
+        QVERIFY(monitors->hasFullscreenOn(QStringLiteral("HDMI-1")));
+        QVERIFY(!monitors->hasFullscreenOn(QStringLiteral("DP-1")));
+        QVERIFY(monitors->hasFullscreenOn(QString()));
+
+        QSignalSpy activeSpy(monitors, &MonitorsPort::activeOutputNameChanged);
+        monitors->setActiveOutputName(QStringLiteral("DP-1"));
+        QCOMPARE(fake->lastActiveOutput, QStringLiteral("DP-1"));
+        QCOMPARE(activeSpy.count(), 1);
+
+        QSignalSpy listSpy(monitors, &MonitorsPort::listChanged);
+        QSignalSpy focusedSpy(monitors, &MonitorsPort::focusedChanged);
+        fake->changeMonitors(QVariantList{});
+        QVERIFY(listSpy.count() >= 1);
+        QVERIFY(focusedSpy.count() >= 1);
+    }
+
+    void windowsPortExposesStateQueriesAndActions() {
+        QTemporaryDir stateDir;
+        QVERIFY(stateDir.isValid());
+
+        auto workspacesBackend = std::make_unique<FakeWorkspacesBackend>();
+        auto* workspaces = workspacesBackend.get();
+        workspaces->workspacesList = {
+            QVariantMap{ { QStringLiteral("id"), QStringLiteral("ws-1") },
+                { QStringLiteral("name"), QStringLiteral("1") }, { QStringLiteral("index"), 1 },
+                { QStringLiteral("active"), true } },
+            QVariantMap{ { QStringLiteral("id"), QStringLiteral("ws-2") },
+                { QStringLiteral("name"), QStringLiteral("2") }, { QStringLiteral("index"), 2 },
+                { QStringLiteral("active"), false } },
+        };
+
+        auto monitorsBackend = std::make_unique<FakeMonitorsBackend>();
+        monitorsBackend->monitorList = {
+            QVariantMap{ { QStringLiteral("id"), 0 }, { QStringLiteral("name"), QStringLiteral("DP-1") } },
+            QVariantMap{ { QStringLiteral("id"), 1 }, { QStringLiteral("name"), QStringLiteral("HDMI-1") } },
+        };
+        monitorsBackend->focusedOutput = QStringLiteral("DP-1");
+
+        auto windowsBackend = std::make_unique<FakeWindowsBackend>();
+        auto* fake = windowsBackend.get();
+        const QVariantMap first = { { QStringLiteral("address"), QStringLiteral("a1") },
+            { QStringLiteral("class"), QStringLiteral("firefox") },
+            { QStringLiteral("output"), QStringLiteral("DP-1") }, { QStringLiteral("minimized"), false },
+            { QStringLiteral("maximized"), false }, { QStringLiteral("fullscreen"), false }, { QStringLiteral("x"), 0 },
+            { QStringLiteral("y"), 0 }, { QStringLiteral("width"), 100 }, { QStringLiteral("height"), 100 },
+            { QStringLiteral("workspace"),
+                QVariantMap{ { QStringLiteral("id"), 1 }, { QStringLiteral("uuid"), QStringLiteral("ws-1") } } } };
+        const QVariantMap second = { { QStringLiteral("address"), QStringLiteral("a2") },
+            { QStringLiteral("class"), QStringLiteral("org.kde.konsole") },
+            { QStringLiteral("output"), QStringLiteral("HDMI-1") }, { QStringLiteral("minimized"), false },
+            { QStringLiteral("maximized"), false }, { QStringLiteral("fullscreen"), false },
+            { QStringLiteral("x"), 200 }, { QStringLiteral("y"), 0 }, { QStringLiteral("width"), 100 },
+            { QStringLiteral("height"), 100 },
+            { QStringLiteral("workspace"),
+                QVariantMap{ { QStringLiteral("id"), 2 }, { QStringLiteral("uuid"), QStringLiteral("ws-2") } } } };
+        fake->activeWindowValue = first;
+        fake->lastActiveWindowValue = second;
+        fake->windowListValue = { first, second };
+        fake->workspaceWindowsValue = { first };
+
+        DesktopPort port(std::make_unique<FakeEffectsBackend>(), std::move(workspacesBackend),
+            std::move(monitorsBackend), std::move(windowsBackend), stateDir.path());
+        auto* windows = port.windows();
+        QVERIFY(windows);
+
+        QCOMPARE(windows->activeWindow().value(QStringLiteral("address")).toString(), QStringLiteral("a1"));
+        QCOMPARE(windows->lastActiveWindow().value(QStringLiteral("address")).toString(), QStringLiteral("a2"));
+        QCOMPARE(windows->windowList().size(), 2);
+        QCOMPARE(windows->windowsForWorkspace(QStringLiteral("ws-2"), false).size(), 1);
+        QCOMPARE(fake->lastWorkspaceValue.toString(), QStringLiteral("ws-2"));
+        QCOMPARE(fake->lastIncludeAll, false);
+
+        QVERIFY(windows->isWindowOnWorkspace(first, 1, true));
+        QVERIFY(!windows->isWindowOnWorkspace(first, 2, true));
+        QVERIFY(windows->isWindowOnWorkspace(first, QStringLiteral("ws-1"), true));
+        QVERIFY(windows->filterWindows(fake->windowListValue, 1, QStringLiteral("DP-1"), false).size() == 1);
+        QCOMPARE(windows->openedApp(QStringLiteral("DP-1")).toMap().value(QStringLiteral("address")).toString(),
+            QStringLiteral("a1"));
+
+        QVERIFY(windows->classNamesApp(QStringLiteral("firefox"), QStringList{ QStringLiteral("firefox.desktop") }));
+        QVERIFY(!windows->classNamesApp(QStringLiteral("steam_app_1"), QStringList{ QStringLiteral("steam_app_2") }));
+        QVERIFY(windows->windowMatchesApp(first, QStringList{ QStringLiteral("firefox") }));
+        QVERIFY(windows->isXwaylandVideoBridge(
+            QVariantMap{ { QStringLiteral("class"), QStringLiteral("org.kde.xwaylandvideobridge") } }));
+        QVERIFY(windows->isIgnoredWindow(
+            QVariantMap{ { QStringLiteral("class"), QStringLiteral("quickshell") } }, QVariant()));
+        QVERIFY(windows->isIgnoredWindow(QVariantMap{ { QStringLiteral("class"), QStringLiteral("foo") },
+                                             { QStringLiteral("tags"), QStringLiteral("hide_in_bar*") } },
+            QStringList{ QStringLiteral("hide_in_bar") }));
+
+        windows->focusWindow(QStringLiteral("a1"));
+        windows->closeWindow(QStringLiteral("a2"));
+        windows->minimizeWindow(QStringLiteral("a1"));
+        windows->maximizeWindow(QStringLiteral("a1"), true, false);
+        windows->raiseWindow(QStringLiteral("a2"));
+        windows->setWindowDesktop(QStringLiteral("a1"), 2);
+        windows->sendToOutput(QStringLiteral("a2"), QStringLiteral("DP-1"));
+        windows->setFullscreen(QStringLiteral("a1"), true);
+        windows->setMaximized(QStringLiteral("a2"), true);
+        windows->highlightWindow(QStringLiteral("a1"));
+        windows->clearHighlight();
+        windows->showAppMenu(QStringLiteral("svc"), QStringLiteral("/Menu"), 10, 20, 3);
+        windows->refreshWindows();
+
+        QCOMPARE(fake->lastFocus, QStringLiteral("a1"));
+        QCOMPARE(fake->lastClose, QStringLiteral("a2"));
+        QCOMPARE(fake->lastMinimize, QStringLiteral("a1"));
+        QCOMPARE(fake->lastRaise, QStringLiteral("a2"));
+        QCOMPARE(fake->lastDesktopAddress, QStringLiteral("a1"));
+        QCOMPARE(fake->lastDesktopId, 2);
+        QCOMPARE(fake->lastOutputAddress, QStringLiteral("a2"));
+        QCOMPARE(fake->lastOutputName, QStringLiteral("DP-1"));
+        QCOMPARE(fake->lastFullscreenAddress, QStringLiteral("a1"));
+        QCOMPARE(fake->lastFullscreen, true);
+        QCOMPARE(fake->lastMaximized, true);
+        QCOMPARE(fake->lastHighlight, QStringLiteral("a1"));
+        QCOMPARE(fake->clearHighlightCalls, 1);
+        QCOMPARE(fake->lastMenuService, QStringLiteral("svc"));
+        QCOMPARE(fake->lastMenuObject, QStringLiteral("/Menu"));
+        QCOMPARE(fake->lastMenuX, 10);
+        QCOMPARE(fake->lastMenuY, 20);
+        QCOMPARE(fake->lastMenuAction, 3);
+        QCOMPARE(fake->refreshCalls, 1);
     }
 };
 

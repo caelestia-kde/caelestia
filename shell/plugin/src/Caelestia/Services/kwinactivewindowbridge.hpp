@@ -28,6 +28,7 @@ class KWinActiveWindowBridge : public QObject {
 public:
     ~KWinActiveWindowBridge() override;
 
+    static KWinActiveWindowBridge* instance();
     static KWinActiveWindowBridge* create(QQmlEngine* engine, QJSEngine* jsEngine);
 
     QVariantMap activeWindow() const;

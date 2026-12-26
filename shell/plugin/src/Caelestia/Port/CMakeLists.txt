@@ -7,12 +7,21 @@ qml_module(caelestia-port
         desktopport.hpp
         effectsbackend.cpp
         effectsbackend.hpp
+        monitorsbackend.cpp
+        monitorsbackend.hpp
+        monitorsport.cpp
+        monitorsport.hpp
+        windowsbackend.cpp
+        windowsbackend.hpp
+        windowsport.cpp
+        windowsport.hpp
         workspacesbackend.cpp
         workspacesbackend.hpp
         workspacesport.cpp
         workspacesport.hpp
     LIBRARIES
         Qt::DBus
+        Qt::Gui
         KF6::ConfigCore
         caelestia-services
 )

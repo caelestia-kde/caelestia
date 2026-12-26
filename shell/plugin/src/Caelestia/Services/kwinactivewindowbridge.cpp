@@ -23,8 +23,11 @@ bool isShellSurface(const PlasmaWindowHandle* window) {
 
 } // namespace
 
+static KWinActiveWindowBridge* s_instance = nullptr;
+
 KWinActiveWindowBridge::KWinActiveWindowBridge(QObject* parent)
     : QObject(parent) {
+    s_instance = this;
 
     m_updateTimer.setSingleShot(true);
     m_updateTimer.setInterval(50);
@@ -44,26 +47,34 @@ KWinActiveWindowBridge::KWinActiveWindowBridge(QObject* parent)
     for (const QString& uuid : plasmaWindows->windowUuids())
         onWindowAdded(uuid);
 
+    m_workspaceState = KWinWorkspaceState::instance();
+    if (!m_workspaceState)
+        m_workspaceState = new KWinWorkspaceState;
+    for (const auto signal : { &KWinWorkspaceState::activeIdChanged, &KWinWorkspaceState::activeByOutputChanged,
+             &KWinWorkspaceState::workspacesChanged, &KWinWorkspaceState::showingDesktopChanged,
+             &KWinWorkspaceState::currentActivityChanged }) {
+        connect(m_workspaceState, signal, this, &KWinActiveWindowBridge::scheduleFullscreenUpdate);
+    }
+
     // Clear any stale highlight from a previous session or crash on startup
     clearHighlight();
 }
 
 KWinActiveWindowBridge::~KWinActiveWindowBridge() {
     clearHighlight();
+    if (s_instance == this)
+        s_instance = nullptr;
 }
 
-KWinActiveWindowBridge* KWinActiveWindowBridge::create(QQmlEngine* engine, QJSEngine*) {
-    auto* bridge = new KWinActiveWindowBridge;
-    auto* state = engine->singletonInstance<KWinWorkspaceState*>("Caelestia.Services", "KWinWorkspaceState");
-    if (state) {
-        bridge->m_workspaceState = state;
-        for (const auto signal : { &KWinWorkspaceState::activeIdChanged, &KWinWorkspaceState::activeByOutputChanged,
-                 &KWinWorkspaceState::workspacesChanged, &KWinWorkspaceState::showingDesktopChanged,
-                 &KWinWorkspaceState::currentActivityChanged }) {
-            connect(state, signal, bridge, &KWinActiveWindowBridge::scheduleFullscreenUpdate);
-        }
-    }
-    return bridge;
+KWinActiveWindowBridge* KWinActiveWindowBridge::instance() {
+    if (!s_instance)
+        new KWinActiveWindowBridge;
+    return s_instance;
+}
+
+KWinActiveWindowBridge* KWinActiveWindowBridge::create(QQmlEngine*, QJSEngine*) {
+    QQmlEngine::setObjectOwnership(instance(), QQmlEngine::CppOwnership);
+    return instance();
 }
 
 QVariantMap KWinActiveWindowBridge::activeWindow() const {
