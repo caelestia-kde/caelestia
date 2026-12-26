@@ -22,6 +22,8 @@ class WorkspacesPort : public QObject {
     Q_PROPERTY(double swipeOffset READ swipeOffset NOTIFY swipeOffsetChanged)
     Q_PROPERTY(QVariantMap swipeOffsetByOutput READ swipeOffsetByOutput NOTIFY swipeOffsetByOutputChanged)
     Q_PROPERTY(bool showingDesktop READ showingDesktop NOTIFY showingDesktopChanged)
+    Q_PROPERTY(QString trackerStatus READ trackerStatus NOTIFY trackerChanged)
+    Q_PROPERTY(QString trackerDetail READ trackerDetail NOTIFY trackerChanged)
     QML_ANONYMOUS
 
 public:
@@ -34,6 +36,8 @@ public:
     double swipeOffset() const;
     QVariantMap swipeOffsetByOutput() const;
     bool showingDesktop() const;
+    QString trackerStatus() const;
+    QString trackerDetail() const;
 
     Q_INVOKABLE int indexForId(const QString& id) const;
     Q_INVOKABLE QString uuidForIndex(int index) const;
@@ -48,6 +52,7 @@ public:
     Q_INVOKABLE void nextDesktop();
     Q_INVOKABLE void previousDesktop();
     Q_INVOKABLE void setShowingDesktop(bool showing);
+    Q_INVOKABLE void refreshTracker();
 
 signals:
     void listChanged();
@@ -56,6 +61,7 @@ signals:
     void swipeOffsetChanged();
     void swipeOffsetByOutputChanged();
     void showingDesktopChanged();
+    void trackerChanged();
 
 private:
     std::unique_ptr<WorkspacesBackend> m_backend;

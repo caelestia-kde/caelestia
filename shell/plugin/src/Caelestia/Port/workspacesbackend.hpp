@@ -32,6 +32,9 @@ public:
     virtual bool showingDesktop() = 0;
     virtual int indexForId(const QString& id) = 0;
     virtual QString uuidForIndex(int index) = 0;
+    virtual QString trackerStatus() = 0;
+    virtual QString trackerDetail() = 0;
+    virtual void refreshTracker() = 0;
 
     virtual void switchTo(const QString& id, const QString& output) = 0;
     virtual void createWorkspace(const QString& name) = 0;
@@ -43,9 +46,12 @@ public:
 
 signals:
     void changed();
+    void trackerChanged();
 
 protected:
     void notifyChanged() { Q_EMIT changed(); }
+
+    void notifyTrackerChanged() { Q_EMIT trackerChanged(); }
 };
 
 /// The KDE adapter, wrapping KWinWorkspaceState.
@@ -61,6 +67,9 @@ public:
     bool showingDesktop() override;
     int indexForId(const QString& id) override;
     QString uuidForIndex(int index) override;
+    QString trackerStatus() override;
+    QString trackerDetail() override;
+    void refreshTracker() override;
 
     void switchTo(const QString& id, const QString& output) override;
     void createWorkspace(const QString& name) override;
@@ -73,8 +82,12 @@ public:
 private:
     caelestia::services::KWinWorkspaceState* state();
     void attach();
+    bool trackerIntrospected() const;
+    void setTracker(const QString& status, const QString& detail);
 
     bool m_attached = false;
+    QString m_trackerStatus = QStringLiteral("unknown");
+    QString m_trackerDetail;
 };
 
 } // namespace caelestia::port

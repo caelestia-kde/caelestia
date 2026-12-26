@@ -84,6 +84,9 @@ public:
     double swipeOffsetValue = 0.0;
     QVariantMap swipeOffsetByOutputMap;
     bool showingDesktopValue = false;
+    QString trackerStatusValue = QStringLiteral("ok");
+    QString trackerDetailValue;
+    int trackerRefreshes = 0;
     QString lastSwitchId;
     QString lastSwitchOutput;
 
@@ -98,6 +101,19 @@ public:
     QVariantMap swipeOffsetByOutput() override { return swipeOffsetByOutputMap; }
 
     bool showingDesktop() override { return showingDesktopValue; }
+
+    QString trackerStatus() override { return trackerStatusValue; }
+
+    QString trackerDetail() override { return trackerDetailValue; }
+
+    void refreshTracker() override {
+        ++trackerRefreshes;
+        if (trackerStatusValue == lastTrackerStatus && trackerDetailValue == lastTrackerDetail)
+            return;
+        lastTrackerStatus = trackerStatusValue;
+        lastTrackerDetail = trackerDetailValue;
+        notifyTrackerChanged();
+    }
 
     int indexForId(const QString& id) override {
         for (int i = 0; i < workspacesList.size(); ++i) {
@@ -166,6 +182,9 @@ public:
     }
 
 private:
+    QString lastTrackerStatus = QStringLiteral("ok");
+    QString lastTrackerDetail;
+
     int resolve(const QString& id) {
         bool ok = false;
         const int numeric = id.toInt(&ok);
@@ -484,6 +503,34 @@ private slots:
 
         workspaces->removeWorkspace(QStringLiteral("ws-3"));
         QCOMPARE(workspaces->list().size(), 2);
+    }
+
+    void workspacesPortExposesTrackerStatus() {
+        QTemporaryDir stateDir;
+        QVERIFY(stateDir.isValid());
+
+        auto backend = std::make_unique<FakeWorkspacesBackend>();
+        auto* fake = backend.get();
+        fake->trackerStatusValue = QStringLiteral("missing");
+        fake->trackerDetailValue = QStringLiteral("not registered by KWin");
+        DesktopPort port(std::make_unique<FakeEffectsBackend>(), std::move(backend), stateDir.path());
+        auto* workspaces = port.workspaces();
+        QVERIFY(workspaces);
+
+        QCOMPARE(workspaces->trackerStatus(), QStringLiteral("missing"));
+        QCOMPARE(workspaces->trackerDetail(), QStringLiteral("not registered by KWin"));
+
+        QSignalSpy trackerSpy(workspaces, &WorkspacesPort::trackerChanged);
+        workspaces->refreshTracker();
+        QCOMPARE(fake->trackerRefreshes, 1);
+        QCOMPARE(trackerSpy.count(), 1);
+
+        fake->trackerStatusValue = QStringLiteral("ok");
+        fake->trackerDetailValue.clear();
+        workspaces->refreshTracker();
+        QCOMPARE(workspaces->trackerStatus(), QStringLiteral("ok"));
+        QVERIFY(workspaces->trackerDetail().isEmpty());
+        QCOMPARE(trackerSpy.count(), 2);
     }
 };
 

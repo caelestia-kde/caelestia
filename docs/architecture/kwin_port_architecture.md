@@ -49,7 +49,7 @@ Game Mode and Performance Presets use this interface, so no QML for those paths 
 
 ### WorkspacesPort
 
-The workspaces noun is `DesktopPort.workspaces`, a `WorkspacesPort` backed by a `WorkspacesBackend` adapter. It exposes the desktop list (`list`), the active desktop (`activeId`), per-output active desktops (`activeByOutput`), swipe offsets, showing-desktop state, and the id/index helpers. Actions are `switchTo`, `createWorkspace`, `removeWorkspace`, `setDesktop`, `nextDesktop`, `previousDesktop`, and `setShowingDesktop`; `activeWorkspaceFor`, `activeWorkspaceUuidFor`, and `workspaceOnOtherScreen` carry the per-screen rules.
+The workspaces noun is `DesktopPort.workspaces`, a `WorkspacesPort` backed by a `WorkspacesBackend` adapter. It exposes the desktop list (`list`), the active desktop (`activeId`), per-output active desktops (`activeByOutput`), swipe offsets, showing-desktop state, and the id/index helpers. Actions are `switchTo`, `createWorkspace`, `removeWorkspace`, `setDesktop`, `nextDesktop`, `previousDesktop`, and `setShowingDesktop`; `activeWorkspaceFor`, `activeWorkspaceUuidFor`, and `workspaceOnOtherScreen` carry the per-screen rules. `trackerStatus` (`ok`, `missing`, or `unknown`) and `trackerDetail` report whether the workspace-tracker effect is usable; `refreshTracker()` asks KWin and attempts to load the effect once. `WorkspaceTrackerGuard` polls that interface instead of running a shell script.
 
 `KwinWorkspacesBackend` wraps `KWinWorkspaceState`; `FakeWorkspacesBackend` drives the contract tests in `caelestia-port-test`. Workspace QML asks `DesktopPort.workspaces` instead of `Kwin`. Hyprland special workspaces (`special:`) are not part of this interface.
 

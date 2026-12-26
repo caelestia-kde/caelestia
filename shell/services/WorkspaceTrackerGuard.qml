@@ -2,17 +2,14 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Caelestia
-import qs.services
+import Caelestia.Port
 
 // The workspace-tracker effect is compiled against KWin's internals, so a KDE
 // update can leave the installed binary unloadable and the shell silently
 // without per-output desktops.
 Singleton {
     id: root
-
-    readonly property string checkScript: Quickshell.shellPath("scripts/check-workspace-tracker.sh")
 
     function report(detail: string): void {
         if (detail === memory.announced)
@@ -36,28 +33,17 @@ Singleton {
         interval: 5000
         running: true
 
-        onTriggered: check.running = true
-    }
-
-    Process {
-        id: check
-
-        readonly property string reason: String(out.text ?? "").trim()
-
-        command: ["bash", root.checkScript]
-        stdout: StdioCollector {
-            id: out
-        }
-
-        onExited: code => {
-            if (code !== 3) {
+        onTriggered: {
+            DesktopPort.workspaces.refreshTracker();
+            if (DesktopPort.workspaces.trackerStatus !== "missing") {
                 memory.announced = "";
                 return;
             }
 
-            const detail = check.reason.length > 0 ? check.reason : qsTr("no reason given");
-            console.warn(`[WorkspaceTrackerGuard] workspace tracker not loaded: ${detail}`);
-            root.report(detail);
+            const detail = String(DesktopPort.workspaces.trackerDetail ?? "").trim();
+            const reason = detail.length > 0 ? detail : qsTr("no reason given");
+            console.warn(`[WorkspaceTrackerGuard] workspace tracker not loaded: ${reason}`);
+            root.report(reason);
         }
     }
 }

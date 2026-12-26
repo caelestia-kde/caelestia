@@ -13,6 +13,7 @@ WorkspacesPort::WorkspacesPort(std::unique_ptr<WorkspacesBackend> backend, QObje
         Q_EMIT swipeOffsetByOutputChanged();
         Q_EMIT showingDesktopChanged();
     });
+    connect(m_backend.get(), &WorkspacesBackend::trackerChanged, this, &WorkspacesPort::trackerChanged);
 }
 
 WorkspacesPort::~WorkspacesPort() = default;
@@ -39,6 +40,14 @@ QVariantMap WorkspacesPort::swipeOffsetByOutput() const {
 
 bool WorkspacesPort::showingDesktop() const {
     return m_backend->showingDesktop();
+}
+
+QString WorkspacesPort::trackerStatus() const {
+    return m_backend->trackerStatus();
+}
+
+QString WorkspacesPort::trackerDetail() const {
+    return m_backend->trackerDetail();
 }
 
 int WorkspacesPort::indexForId(const QString& id) const {
@@ -102,6 +111,10 @@ void WorkspacesPort::previousDesktop() {
 
 void WorkspacesPort::setShowingDesktop(bool showing) {
     m_backend->setShowingDesktop(showing);
+}
+
+void WorkspacesPort::refreshTracker() {
+    m_backend->refreshTracker();
 }
 
 } // namespace caelestia::port

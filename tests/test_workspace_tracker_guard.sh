@@ -151,11 +151,14 @@ test_a_missing_effect_says_why_it_is_missing() {
     assert_contains "$out" "not registered by KWin" "the reason must survive with no plugin and no kwin_wayland to read"
 }
 
-test_the_guard_shows_what_the_script_said() {
+test_the_guard_asks_the_port_for_the_reason() {
     local guard="$REPO_ROOT/shell/services/WorkspaceTrackerGuard.qml"
-    assert_file_contains "$guard" 'StdioCollector {' "the reason has to be collected, or the message can only be generic"
-    assert_file_contains "$guard" 'check.reason' "the toast must carry the script's explanation"
+    assert_file_contains "$guard" 'DesktopPort.workspaces.refreshTracker()' "the guard must refresh through the port"
+    assert_file_contains "$guard" 'DesktopPort.workspaces.trackerStatus' "and read the port's verdict"
+    assert_file_contains "$guard" 'DesktopPort.workspaces.trackerDetail' "the toast must carry the port's explanation"
     assert_file_contains "$guard" '.arg(detail)' "and it must be interpolated into the sentence"
+    assert_file_not_contains "$guard" 'StdioCollector' "the guard must not run the shell script itself"
+    assert_file_not_contains "$guard" 'Process {' "the guard must not spawn processes"
 }
 
 test_the_toast_stays_short_enough_to_read() {
