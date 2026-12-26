@@ -276,9 +276,9 @@ BarIcon {
         MaterialIcon {
             text: {
                 if (!UPower.displayDevice.isLaptopBattery) {
-                    if (PowerProfiles.profile === PowerProfile.PowerSaver)
+                    if (PlatformProfile.profile === PowerProfile.PowerSaver)
                         return "energy_savings_leaf";
-                    if (PowerProfiles.profile === PowerProfile.Performance)
+                    if (PlatformProfile.profile === PowerProfile.Performance)
                         return "rocket_launch";
                     return "balance";
                 }
