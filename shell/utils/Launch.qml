@@ -1,6 +1,7 @@
 pragma Singleton
 
 import QtQuick
+import QtCore
 import Quickshell
 import Caelestia.Config
 import Caelestia.Images
@@ -21,12 +22,7 @@ Singleton {
     readonly property string app2unitSlices: root.app2unitSlicesOrDefault(Quickshell.env("APP2UNIT_SLICES") || "")
 
     function commandExists(name: string): bool {
-        if (!name)
-            return false;
-        if (name.includes("/"))
-            return IUtils.fileExists(name);
-        const path = Quickshell.env("PATH") || "/usr/local/bin:/usr/bin:/bin";
-        return path.split(":").some(dir => dir.length > 0 && IUtils.fileExists(`${dir}/${name}`));
+        return !!name && StandardPaths.findExecutable(name).toString() !== "";
     }
 
     function app2unitSlicesOrDefault(configured: string): string {
