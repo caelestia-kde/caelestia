@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Caelestia.Port
 import qs.services
 
 QtObject {
@@ -42,11 +43,11 @@ QtObject {
         if (active) {
             cancel();
             focusReturn = Kwin.activeWindow?.address ?? "";
-            workspaceReturn = Kwin.activeWsId;
+            workspaceReturn = DesktopPort.workspaces.activeId;
             return;
         }
 
-        if (!focusReturn || Kwin.pendingFocusAddress || (workspaceReturn !== -1 && Kwin.activeWsId !== workspaceReturn)) {
+        if (!focusReturn || Kwin.pendingFocusAddress || (workspaceReturn !== -1 && DesktopPort.workspaces.activeId !== workspaceReturn)) {
             cancel();
             return;
         }

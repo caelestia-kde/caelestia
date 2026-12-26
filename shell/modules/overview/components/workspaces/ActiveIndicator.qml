@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.components.effects
 import qs.services
@@ -24,7 +25,7 @@ StyledRect {
 
     property var currentItem: workspaces.count > 0 ? workspaces.itemAt(currentWsIdx) : null
     readonly property int indicatorSize: currentItem ? (currentItem as Workspace).indicatorSize : 40
-    property real rawSwipeOffset: Kwin.swipeOffsetByOutput?.[screenName] ?? Kwin.swipeOffset ?? 0.0
+    property real rawSwipeOffset: DesktopPort.workspaces.swipeOffsetByOutput?.[screenName] ?? DesktopPort.workspaces.swipeOffset ?? 0.0
     property bool isSwiping: false
     property real basePos: currentItem ? currentItem.x : 0
     property real baseSize: currentItem ? (currentItem as Workspace).size : 0

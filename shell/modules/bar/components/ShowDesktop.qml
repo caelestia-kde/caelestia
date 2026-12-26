@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.services
 import qs.utils
@@ -14,7 +15,7 @@ Item {
     property int thickness: Tokens.sizes.bar.innerWidth
 
     readonly property int desktopPageIdx: PageRegistry.indexForKey("desktop")
-    readonly property bool showing: Kwin.showingDesktop
+    readonly property bool showing: DesktopPort.workspaces.showingDesktop
 
     property bool hovered: false
 
@@ -69,7 +70,7 @@ Item {
                 });
                 return;
             }
-            Kwin.setShowingDesktop(!Kwin.showingDesktop);
+            DesktopPort.workspaces.setShowingDesktop(!DesktopPort.workspaces.showingDesktop);
         }
     }
 }

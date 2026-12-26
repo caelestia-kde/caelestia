@@ -994,12 +994,6 @@ QtObject {
             subPage: "barWorkspaces"
         },
         {
-            label: qsTr("Windows on special workspaces"),
-            section: qsTr("Workspaces"),
-            pageIdx: 2,
-            subPage: "barWorkspaces"
-        },
-        {
             label: qsTr("Max window icons"),
             section: qsTr("Workspaces"),
             pageIdx: 2,

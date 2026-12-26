@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.services
 
@@ -34,17 +35,17 @@ ColumnLayout {
         spacing: Tokens.spacing.small
 
         Repeater {
-            model: Kwin.workspaces.length
+            model: DesktopPort.workspaces.list.length
 
             Button {
                 required property int index
-                readonly property int wsId: Kwin.workspaces[index].index
+                readonly property int wsId: DesktopPort.workspaces.list[index].index
                 readonly property string wsName: wsId.toString()
                 readonly property bool isCurrent: root.client?.workspace?.id === wsId
 
                 onClicked: {
                     Kwin.setWindowDesktop(root.client?.address, wsId);
-                    Kwin.switchToWorkspace(wsId);
+                    DesktopPort.workspaces.switchTo(wsId);
 
                     Visibilities.setOverview(false);
                 }

@@ -9,6 +9,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Caelestia.Blobs
 import Caelestia.Config
+import Caelestia.Port
 import Caelestia.Services
 import qs.components
 import qs.components.containers
@@ -54,7 +55,6 @@ StyledWindow {
         || (actualFullscreen && fsTransitionProg < 1)
         || (fsTransitionProg > 0 && Config.general.showOverFullscreen)
         || (panels.notifications.visible && panels.notifications.height > 0 && GlobalConfig.notifs.fullscreen === "on")
-        || (((monitor?.lastIpcObject?.specialWorkspace?.name?.length ?? 0) > 0) && (monitor?.activeWorkspace?.toplevels?.values?.some(t => (t?.lastIpcObject?.fullscreen ?? 0) > 1) ?? false))
     // Panels fading out still need the surface mapped until their animations finish.
     readonly property bool visibleOverFullscreen: drawsOverFullscreen || wantsKeyboard
         || panels.notifications.implicitHeight > 0 || panels.toasts.hasToasts
@@ -85,7 +85,7 @@ StyledWindow {
         if (!monitor)
             return 0;
 
-        const wsId = Kwin.activeWorkspaceFor(monitor.name);
+        const wsId = DesktopPort.workspaces.activeWorkspaceFor(monitor.name);
         if (Kwin.filterWindows(Kwin.windowList, wsId, monitor.name, false).length > 0)
             return 0;
 

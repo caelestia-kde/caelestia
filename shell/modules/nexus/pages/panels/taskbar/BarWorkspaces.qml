@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Port
 import qs.components.controls
 import qs.services
 import qs.utils
@@ -35,21 +36,21 @@ PageBase {
 
         SettingsSection {
             Component.onCompleted: {
-                let len = Kwin.workspaces.length;
+                let len = DesktopPort.workspaces.list.length;
                 if (len > 0 && GlobalConfig.bar.workspaces.shown !== len) {
                     GlobalConfig.bar.workspaces.shown = len;
                 }
             }
 
             Connections {
-                function onWorkspacesChanged(): void {
-                    let len = Kwin.workspaces.length;
+                function onListChanged(): void {
+                    let len = DesktopPort.workspaces.list.length;
                     if (len > 0 && GlobalConfig.bar.workspaces.shown !== len) {
                         GlobalConfig.bar.workspaces.shown = len;
                     }
                 }
 
-                target: Kwin
+                target: DesktopPort.workspaces
             }
 
             StepperRow {
@@ -62,14 +63,14 @@ PageBase {
                 stepSize: 1
                 onMoved: v => {
                     GlobalConfig.bar.workspaces.shown = v;
-                    let d = Kwin.workspaces;
+                    let d = DesktopPort.workspaces.list;
                     let count = d.length;
                     while (count < v) {
-                        Kwin.createWorkspace("Desktop " + (count + 1));
+                        DesktopPort.workspaces.createWorkspace("Desktop " + (count + 1));
                         count++;
                     }
                     while (count > v) {
-                        Kwin.removeWorkspace(d[count - 1].id);
+                        DesktopPort.workspaces.removeWorkspace(d[count - 1].id);
                         count--;
                     }
                 }
@@ -121,13 +122,6 @@ PageBase {
                 reset: ({ node: GlobalConfig.bar.workspaces, setting: "showUnoccupied" })
                 checked: Config.bar.workspaces.showUnoccupied
                 onToggled: GlobalConfig.bar.workspaces.showUnoccupied = checked
-            }
-
-            ToggleRow {
-                text: qsTr("Windows on special workspaces")
-                reset: ({ node: GlobalConfig.bar.workspaces, setting: "showWindowsOnSpecialWorkspaces" })
-                checked: Config.bar.workspaces.showWindowsOnSpecialWorkspaces
-                onToggled: GlobalConfig.bar.workspaces.showWindowsOnSpecialWorkspaces = checked
             }
 
             StepperRow {

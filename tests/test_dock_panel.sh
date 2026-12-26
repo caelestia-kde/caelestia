@@ -523,8 +523,12 @@ test_all_monitors_decides_which_windows_a_dock_lists() {
     check_qml_function "all monitors widens the list, and current desktop still applies per monitor" \
         "$DOCK_MANAGER" _selectToplevels '
 const activeByOutput = {"DP-1": 1, "HDMI-1": 2};
+globalThis.DesktopPort = {
+    workspaces: {
+        activeWorkspaceFor: name => activeByOutput[name] || 1
+    }
+};
 globalThis.Kwin = {
-    activeWorkspaceFor: name => activeByOutput[name] || 1,
     isWindowOnWorkspace: (win, ws) => win.workspace === ws,
     filterWindows: (list, ws, screenName, includeAll) => list.filter(w => {
         if (ws !== undefined && ws !== null && !globalThis.Kwin.isWindowOnWorkspace(w, ws, includeAll))

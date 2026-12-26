@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Widgets
 import Caelestia.Config
 import Caelestia.Layouts
+import Caelestia.Port
 import qs.components
 import qs.components.controls
 import qs.components.images
@@ -26,10 +27,10 @@ Item {
     readonly property real indicatorSpace: indicatorContainer.height + (Tokens.padding.large * 2) * indicatorScale
     readonly property real verticalOffset: indicatorSpace - overviewBorderThickness
     readonly property int activeWsId: {
-        const perOutput = Kwin.activeByOutput[root.screen.name];
+        const perOutput = DesktopPort.workspaces.activeByOutput[root.screen.name];
         if (perOutput > 0)
             return perOutput;
-        return Kwin.activeWsId > 0 ? Kwin.activeWsId : 1;
+        return DesktopPort.workspaces.activeId > 0 ? DesktopPort.workspaces.activeId : 1;
     }
     property bool ignoreNextSwitch: false
     property bool _initialized: false
@@ -55,9 +56,9 @@ Item {
         // property read inside a function does not register as a dependency.
         const _winTrigger = Kwin.windowList;
         const _appFilter = Visibilities.overviewAppFilter;
-        if (listView.currentIndex < 0 || listView.currentIndex >= Kwin.workspaces.length)
+        if (listView.currentIndex < 0 || listView.currentIndex >= DesktopPort.workspaces.list.length)
             return [];
-        return root.gridWindows(Kwin.workspaces[listView.currentIndex].index);
+        return root.gridWindows(DesktopPort.workspaces.list[listView.currentIndex].index);
     }
 
     signal requestWindowInfo(var client)
@@ -100,13 +101,13 @@ Item {
             return;
                     Kwin.focusWindow(addr);
         if (listView.currentIndex >= 0)
-            Kwin.switchToWorkspace(Kwin.workspaces[listView.currentIndex].index, root.screen.name);
+            DesktopPort.workspaces.switchTo(DesktopPort.workspaces.list[listView.currentIndex].index, root.screen.name);
         root.requestClose();
     }
     function syncPage() {
         if (root.isDragging) return;
-        for (let i = 0; i < Kwin.workspaces.length; ++i) {
-            const wId = Kwin.workspaces[i].index;
+        for (let i = 0; i < DesktopPort.workspaces.list.length; ++i) {
+            const wId = DesktopPort.workspaces.list[i].index;
             if (wId === activeWsId) {
                 if (listView.currentIndex !== i) {
                     listView.currentIndex = i;
@@ -147,7 +148,7 @@ Item {
     }
     onActiveWsIdChanged: root.syncPage()
     Component.onCompleted: {
-        const count = Kwin.workspaces.length;
+        const count = DesktopPort.workspaces.list.length;
         for (let i = 0; i < count; ++i) {
             workspaceModel.append({});
         }
@@ -194,8 +195,8 @@ Item {
         id: workspaceModel
     }
     Connections {
-        function onWorkspacesChanged() {
-            const newCount = Kwin.workspaces.length;
+        function onListChanged() {
+            const newCount = DesktopPort.workspaces.list.length;
             while (workspaceModel.count < newCount) {
                 workspaceModel.append({});
             }
@@ -204,12 +205,12 @@ Item {
             }
         }
 
-        target: Kwin
+        target: DesktopPort.workspaces
     }
     ListView {
         id: listView
 
-        property real rawSwipeOffset: Kwin.swipeOffsetByOutput?.[root.screen.name] ?? Kwin.swipeOffset
+        property real rawSwipeOffset: DesktopPort.workspaces.swipeOffsetByOutput?.[root.screen.name] ?? DesktopPort.workspaces.swipeOffset
 
         property real targetContentX: (currentIndex + rawSwipeOffset) * width
 
@@ -235,8 +236,8 @@ Item {
             id: page
 
             required property int index
-            readonly property int wsId: Kwin.workspaces?.[index]?.index ?? index + 1
-            readonly property string wsName: Kwin.workspaces?.[index]?.name ?? wsId.toString()
+            readonly property int wsId: DesktopPort.workspaces.list?.[index]?.index ?? index + 1
+            readonly property string wsName: DesktopPort.workspaces.list?.[index]?.name ?? wsId.toString()
             property var wsWindows: []
             readonly property var _winTrigger: Kwin.windowList
             readonly property var _appFilter: Visibilities.overviewAppFilter
@@ -421,7 +422,7 @@ Item {
                                             return;
                                         }
 
-                                        const targetWsId = Kwin.workspaces[listView.currentIndex].index;
+                                        const targetWsId = DesktopPort.workspaces.list[listView.currentIndex].index;
                                         if (targetWsId !== page.wsId) {
                                             activeWin.visible = false;
                                             const addr = clientAddress;
@@ -588,7 +589,7 @@ Item {
                                 onClicked: {
                                     if (modelData.address) {
                                         Kwin.focusWindow(modelData.address);
-                                        Kwin.switchToWorkspace(page.wsId, root.screen.name);
+                                        DesktopPort.workspaces.switchTo(page.wsId, root.screen.name);
                                     }
                                     if (typeof Visibilities !== "undefined")
                                         Visibilities.setOverview(false);
@@ -672,10 +673,10 @@ Item {
 
             interval: 50
             onTriggered: {
-                if (Kwin.workspaces.length > listView.currentIndex) {
-                    const wId = Kwin.workspaces[listView.currentIndex].index;
+                if (DesktopPort.workspaces.list.length > listView.currentIndex) {
+                    const wId = DesktopPort.workspaces.list[listView.currentIndex].index;
                     if (root.activeWsId !== wId) {
-                        Kwin.switchToWorkspace(wId, root.screen.name);
+                        DesktopPort.workspaces.switchTo(wId, root.screen.name);
                     }
                 }
             }
@@ -735,7 +736,7 @@ Item {
             onWorkspaceReselected: root.requestClose()
             onCreateWorkspaceRequest: {
                 root.ignoreNextSwitch = true;
-                Kwin.createWorkspace();
+                DesktopPort.workspaces.createWorkspace();
                 ignoreTimer.restart();
             }
         }

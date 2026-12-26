@@ -9,6 +9,7 @@ import Quickshell
 import Quickshell.Widgets
 import Caelestia
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.components.controls
 import qs.components.effects
@@ -62,16 +63,16 @@ ColumnLayout {
     readonly property int currentWsId: {
         if (root.activeWindow?.workspace?.id !== undefined && root.activeWindow.workspace.id !== -1)
             return root.activeWindow.workspace.id;
-        return Kwin.activeWsId;
+        return DesktopPort.workspaces.activeId;
     }
     readonly property string workspaceLabel: {
         const id = root.currentWsId;
-        const wsObj = (Kwin.workspaces || []).find(w => w.index === id || w.id === id);
+        const wsObj = (DesktopPort.workspaces.list || []).find(w => w.index === id || w.id === id);
         if (wsObj && wsObj.name && isNaN(wsObj.name))
             return wsObj.name;
         return (id !== undefined && id > 0) ? qsTr("Workspace %1").arg(id) : qsTr("Workspace 1");
     }
-    readonly property var workspacesList: (Kwin.workspaces && Kwin.workspaces.length > 0) ? Kwin.workspaces : [{ id: "1", name: "1", index: 1, active: true }]
+    readonly property var workspacesList: (DesktopPort.workspaces.list && DesktopPort.workspaces.list.length > 0) ? DesktopPort.workspaces.list : [{ id: "1", name: "1", index: 1, active: true }]
 
     function requestIcon(): void {
         if (root.activeWindow && root.activeWindow.address)
@@ -99,7 +100,7 @@ ColumnLayout {
         if (root.hasActiveWindow) {
             Kwin.setWindowDesktop(root.activeWindow.address, wsId);
         }
-        Kwin.setDesktop(wsId);
+        DesktopPort.workspaces.setDesktop(wsId);
         root.wsMenuOpen = false;
         root.popouts.hasCurrent = false;
     }

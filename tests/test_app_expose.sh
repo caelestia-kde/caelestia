@@ -34,7 +34,7 @@ test_one_query_feeds_both_the_grid_and_the_selection() {
         "the grid must filter through the shared matcher"
     assert_contains "$grid" 'const filter = Visibilities.overviewAppFilter' \
         "the filter must be read inside the binding, or the grid never re-evaluates"
-    assert_contains "$grid" 'return root.gridWindows(Kwin.workspaces[listView.currentIndex].index)' \
+    assert_contains "$grid" 'return root.gridWindows(DesktopPort.workspaces.list[listView.currentIndex].index)' \
         "the selection must read the same query as the page, not its own copy"
     assert_contains "$grid" 'const arr = root.gridWindows(wsId)' \
         "the rendered cards must come from that query too"
@@ -80,7 +80,7 @@ test_the_dock_offers_show_all_windows() {
         "the dock context menu should open the overview for that application"
     assert_contains "$dock" 'Kwin.windowMatchesApp(w, root.appNames)' \
         "the entry should only appear when the application has windows"
-    assert_contains "$dock" 'Kwin.activeWsId' \
+    assert_contains "$dock" 'DesktopPort.workspaces.activeId' \
         "the overview opens on the active workspace, so windows elsewhere do not count"
     assert_contains "$dock" 'qsTr("Show all windows")' \
         "the action needs a label"

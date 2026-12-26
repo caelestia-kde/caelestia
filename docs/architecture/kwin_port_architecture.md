@@ -47,6 +47,12 @@ The shell's desktop-port entry point is the `DesktopPort` singleton in the `Cael
 
 Game Mode and Performance Presets use this interface, so no QML for those paths calls `kreadconfig6`, `kwriteconfig6`, or `qdbus6` for effects. The port adopts the legacy `$XDG_CACHE_HOME/caelestia/gamemode-state` and `$XDG_STATE_HOME/caelestia/performance-presets-kwin` snapshots into the effects directory on startup and removes them, so an update while either effect was applied still restores the previous KWin values. `KwinEffectsBackend` is the real KDE adapter; `caelestia-port-test` drives the contract tests against an in-memory backend.
 
+### WorkspacesPort
+
+The workspaces noun is `DesktopPort.workspaces`, a `WorkspacesPort` backed by a `WorkspacesBackend` adapter. It exposes the desktop list (`list`), the active desktop (`activeId`), per-output active desktops (`activeByOutput`), swipe offsets, showing-desktop state, and the id/index helpers. Actions are `switchTo`, `createWorkspace`, `removeWorkspace`, `setDesktop`, `nextDesktop`, `previousDesktop`, and `setShowingDesktop`; `activeWorkspaceFor`, `activeWorkspaceUuidFor`, and `workspaceOnOtherScreen` carry the per-screen rules.
+
+`KwinWorkspacesBackend` wraps `KWinWorkspaceState`; `FakeWorkspacesBackend` drives the contract tests in `caelestia-port-test`. Workspace QML asks `DesktopPort.workspaces` instead of `Kwin`. Hyprland special workspaces (`special:`) are not part of this interface.
+
 ### KWinActiveWindowBridge
 
 Real-time window, monitor and window-list state from Plasma Window Management.

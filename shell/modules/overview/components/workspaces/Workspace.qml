@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.components.images
 import qs.services
@@ -119,8 +120,8 @@ StyledRect {
                     p = p.parent;
                 }
             } else {
-                const wId = Kwin.workspaces[root.ws - 1]?.id || root.ws.toString();
-                Kwin.switchToWorkspace(wId, root.screenName);
+                const wId = DesktopPort.workspaces.list[root.ws - 1]?.id || root.ws.toString();
+                DesktopPort.workspaces.switchTo(wId, root.screenName);
                 selected();
             }
         }
@@ -149,9 +150,9 @@ StyledRect {
             anchors.fill: parent
             radius: Tokens.rounding.full
             onClicked: {
-                const wId = Kwin.workspaces[root.ws - 1].id;
+                const wId = DesktopPort.workspaces.list[root.ws - 1].id;
                 if (wId)
-                    Kwin.removeWorkspace(wId);
+                    DesktopPort.workspaces.removeWorkspace(wId);
             }
         }
         MaterialIcon {

@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.services
 
@@ -95,12 +96,11 @@ Item {
     StyledClippingRect {
         id: container
 
-        readonly property bool onSpecial: ((Config.bar.workspaces.perMonitor ? Kwin.monitorFor(root.screen) : Kwin.focusedMonitor)?.lastIpcObject?.specialWorkspace?.name ?? "") !== ""
         readonly property bool isHorizontal: root.bar.isHorizontal
         property var kwinWindowList: Kwin.windowList
 
-        readonly property int desktopCount: Math.max(1, Kwin.workspaces.length)
-        readonly property int activeWsId: Kwin.activeWorkspaceFor(root.screen.name)
+        readonly property int desktopCount: Math.max(1, DesktopPort.workspaces.list.length)
+        readonly property int activeWsId: DesktopPort.workspaces.activeWorkspaceFor(root.screen.name)
         readonly property int shown: Math.max(1, Config.bar.workspaces.shown)
         readonly property var occupied: {
             const occ = {};
@@ -167,11 +167,11 @@ Item {
         }
 
         Connections {
-            function onWorkspacesChanged() {
+            function onListChanged() {
                 Kwin.refreshWindows();
             }
 
-            target: Kwin
+            target: DesktopPort.workspaces
         }
         Item {
             anchors.fill: parent
@@ -279,40 +279,18 @@ Item {
                     if (!ws)
                         return;
                     if (container.activeWsId !== ws)
-                        Kwin.setDesktop(ws);
+                        DesktopPort.workspaces.setDesktop(ws);
                 }
                 onWheel: event => {
                     if (!Config.bar.scrollActions.workspaces) return;
 
                     if (event.angleDelta.y > 0 || event.angleDelta.x > 0) {
-                        Kwin.previousDesktop();
+                        DesktopPort.workspaces.previousDesktop();
                     } else if (event.angleDelta.y < 0 || event.angleDelta.x < 0) {
-                        Kwin.nextDesktop();
+                        DesktopPort.workspaces.nextDesktop();
                     }
                 }
             }
-            Behavior on scale {
-                Anim {}
-            }
-            Behavior on opacity {
-                Anim {
-                    type: Anim.DefaultEffects
-                }
-            }
-        }
-        Loader {
-            id: specialWs
-
-            asynchronous: true
-            anchors.fill: parent
-            anchors.margins: Tokens.padding.extraSmall
-            active: opacity > 0
-            scale: container.onSpecial ? 1 : 0.5
-            opacity: container.onSpecial ? 1 : 0
-            sourceComponent: SpecialWorkspaces {
-                screen: root.screen
-            }
-
             Behavior on scale {
                 Anim {}
             }
