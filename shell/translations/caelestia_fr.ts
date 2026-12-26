@@ -7288,7 +7288,7 @@ Cliquez pour continuer</translation>
   <context>
     <name>DockManager</name>
     <message>
-      <location filename="../services/DockManager.qml" line="+338"/>
+      <location filename="../services/DockManager.qml" line="+340"/>
       <source>Nexus</source>
       <translation>Nexus</translation>
     </message>
@@ -8495,29 +8495,19 @@ Cliquez pour continuer</translation>
   <context>
     <name>GameMode</name>
     <message>
-      <location filename="../services/GameMode.qml" line="+184"/>
+      <location filename="../services/GameMode.qml" line="+137"/>
       <source>Game mode enabled</source>
       <translation>Mode de jeu activé</translation>
     </message>
     <message>
-      <location line="+1"/>
-      <source>Disabled Hyprland animations, blur, gaps and shadows</source>
-      <translation>Désactive les animations Hyprland, le flou, les espacements et les ombres</translation>
-    </message>
-    <message>
-      <location line="+1"/>
+      <location line="+0"/>
       <source>Paused video wallpaper, disabled blur and animations</source>
       <translation>Fond d&apos;écran vidéo en pause, flou et animations désactivés</translation>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+2"/>
       <source>Game mode disabled</source>
       <translation>Mode de jeu désactivé</translation>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>Hyprland settings restored</source>
-      <translation>Paramètres Hyprland restaurés</translation>
     </message>
     <message>
       <location line="+0"/>
@@ -8528,7 +8518,7 @@ Cliquez pour continuer</translation>
   <context>
     <name>GameModePage</name>
     <message>
-      <location filename="../modules/nexus/pages/services/GameModePage.qml" line="+19"/>
+      <location filename="../modules/nexus/pages/services/GameModePage.qml" line="+18"/>
       <source>Game Mode</source>
       <translation>Mode de jeu</translation>
     </message>
@@ -8559,36 +8549,6 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <source>Hyprland overrides</source>
-      <translation>Remplacements Hyprland</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Disable animations</source>
-      <translation>Désactiver les animations</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable blur</source>
-      <translation>Désactiver le flou</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable gaps and rounding</source>
-      <translation>Désactiver les espacements et les arrondis</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable shadows</source>
-      <translation>Désactiver les ombres</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable window transparency</source>
-      <translation>Désactiver la transparence de la fenêtre</translation>
-    </message>
-    <message>
-      <location line="+8"/>
       <source>KDE desktop effects</source>
       <translation>Effets du bureau KDE</translation>
     </message>
@@ -8598,7 +8558,7 @@ Cliquez pour continuer</translation>
       <translation>Le mode jeu les désactive tant qu&apos;il est activé.</translation>
     </message>
     <message>
-      <location line="+5"/>
+      <location line="+4"/>
       <source>Animations</source>
       <translation>Animations</translation>
     </message>
@@ -9968,7 +9928,7 @@ Cliquez pour continuer</translation>
   <context>
     <name>Kwin</name>
     <message>
-      <location filename="../services/Kwin.qml" line="+591"/>
+      <location filename="../services/Kwin.qml" line="+583"/>
       <source>Caps lock enabled</source>
       <translation>Verrouillage des majuscules activé</translation>
     </message>
@@ -10016,11 +9976,6 @@ Cliquez pour continuer</translation>
       <location line="+0"/>
       <source>Layout changed to: %1</source>
       <translation>Disposition changée en : %1</translation>
-    </message>
-    <message>
-      <location line="+60"/>
-      <source>Reload devices</source>
-      <translation>Recharger les périphériques</translation>
     </message>
   </context>
   <context>
@@ -14518,12 +14473,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="-86"/>
-      <location line="+3260"/>
+      <location line="+3230"/>
       <source>Transparency</source>
       <translation>Transparence</translation>
     </message>
     <message>
-      <location line="-3259"/>
+      <location line="-3229"/>
       <source>Enable transparency across the shell</source>
       <translation>Activer la transparence sur le shell</translation>
     </message>
@@ -14574,12 +14529,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2571"/>
+      <location line="+2541"/>
       <source>Animation speed</source>
       <translation>Vitesse des animations</translation>
     </message>
     <message>
-      <location line="-2570"/>
+      <location line="-2540"/>
       <source>Multiplier applied to every animation duration</source>
       <translation>Multiplicateur appliqué à toutes les durées d&apos;animation</translation>
     </message>
@@ -14615,13 +14570,13 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+3495"/>
+      <location line="+3465"/>
       <location line="+6"/>
       <source>Window Corners</source>
       <translation>Coins des fenêtres</translation>
     </message>
     <message>
-      <location line="-3495"/>
+      <location line="-3465"/>
       <source>Blur deform</source>
       <translation>Déformation du flou</translation>
     </message>
@@ -14639,12 +14594,12 @@ Cliquez pour continuer</translation>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+1776"/>
+      <location line="+1746"/>
       <source>Apps</source>
       <translation>Applications</translation>
     </message>
     <message>
-      <location line="-1785"/>
+      <location line="-1755"/>
       <source>All apps</source>
       <translation>Toutes les applications</translation>
     </message>
@@ -14679,12 +14634,12 @@ Cliquez pour continuer</translation>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+2398"/>
+      <location line="+2368"/>
       <source>Discord Rich Presence</source>
       <translation>Discord Rich Presence</translation>
     </message>
     <message>
-      <location line="-2420"/>
+      <location line="-2390"/>
       <source>Auto-detect Steam games</source>
       <translation>Détection automatique des jeux Steam</translation>
     </message>
@@ -14757,7 +14712,7 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2491"/>
+      <location line="+2461"/>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -14772,7 +14727,7 @@ Cliquez pour continuer</translation>
       <translation>Sons</translation>
     </message>
     <message>
-      <location line="-2551"/>
+      <location line="-2521"/>
       <source>Notification and feedback sounds</source>
       <translation>Sons de notification et de retour</translation>
     </message>
@@ -14808,12 +14763,12 @@ Cliquez pour continuer</translation>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+287"/>
-      <location line="+2412"/>
+      <location line="+2382"/>
       <source>App menu</source>
       <translation>Menu des applications</translation>
     </message>
     <message>
-      <location line="-2743"/>
+      <location line="-2713"/>
       <source>Show application icon</source>
       <translation>Afficher l&apos;icône de l&apos;application</translation>
     </message>
@@ -14899,12 +14854,12 @@ Cliquez pour continuer</translation>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+279"/>
-      <location line="+2416"/>
+      <location line="+2386"/>
       <source>Clock</source>
       <translation>Horloge</translation>
     </message>
     <message>
-      <location line="-2716"/>
+      <location line="-2686"/>
       <source>Show date</source>
       <translation>Afficher la date</translation>
     </message>
@@ -14956,12 +14911,12 @@ Cliquez pour continuer</translation>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+1631"/>
+      <location line="+1601"/>
       <source>Dock</source>
       <translation>Ancrage</translation>
     </message>
     <message>
-      <location line="-2691"/>
+      <location line="-2661"/>
       <source>Component background</source>
       <translation>Arrière-plan du composant</translation>
     </message>
@@ -14973,12 +14928,12 @@ Cliquez pour continuer</translation>
     <message>
       <location line="+1"/>
       <location line="+278"/>
-      <location line="+2418"/>
+      <location line="+2388"/>
       <source>GitHub</source>
       <translation>GitHub</translation>
     </message>
     <message>
-      <location line="-2690"/>
+      <location line="-2660"/>
       <location line="+6"/>
       <location line="+7"/>
       <location line="+7"/>
@@ -15002,12 +14957,12 @@ Cliquez pour continuer</translation>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+89"/>
-      <location line="+2425"/>
+      <location line="+2395"/>
       <source>Greeter</source>
       <translation>Accueil</translation>
     </message>
     <message>
-      <location line="-2650"/>
+      <location line="-2620"/>
       <source>Inverted</source>
       <translation>Inversé</translation>
     </message>
@@ -15236,13 +15191,13 @@ Cliquez pour continuer</translation>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+1955"/>
+      <location line="+1925"/>
       <location line="+538"/>
       <source>Performance</source>
       <translation>Performances</translation>
     </message>
     <message>
-      <location line="-2509"/>
+      <location line="-2479"/>
       <source>Show values</source>
       <translation>Afficher les valeurs</translation>
     </message>
@@ -15324,7 +15279,7 @@ Cliquez pour continuer</translation>
     <message>
       <location line="+6"/>
       <location line="+361"/>
-      <location line="+1143"/>
+      <location line="+1113"/>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -15336,8 +15291,8 @@ Cliquez pour continuer</translation>
       <translation>Réseau</translation>
     </message>
     <message>
-      <location line="-1542"/>
-      <location line="+1647"/>
+      <location line="-1512"/>
+      <location line="+1617"/>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+6"/>
@@ -15345,7 +15300,7 @@ Cliquez pour continuer</translation>
       <translation>Notifications</translation>
     </message>
     <message>
-      <location line="-1661"/>
+      <location line="-1631"/>
       <source>Peripheral battery</source>
       <translation>Batterie périphérique</translation>
     </message>
@@ -15361,13 +15316,13 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2383"/>
+      <location line="+2353"/>
       <location line="+202"/>
       <source>Now playing</source>
       <translation>En cours de lecture</translation>
     </message>
     <message>
-      <location line="-2579"/>
+      <location line="-2549"/>
       <source>Show screenshot buttons</source>
       <translation>Afficher les boutons de capture d&apos;écran</translation>
     </message>
@@ -15380,12 +15335,12 @@ Cliquez pour continuer</translation>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+2753"/>
+      <location line="+2723"/>
       <source>Screen Capture</source>
       <translation>Capture d&apos;écran</translation>
     </message>
     <message>
-      <location line="-2762"/>
+      <location line="-2732"/>
       <source>Show recording buttons</source>
       <translation>Afficher les boutons d&apos;enregistrement</translation>
     </message>
@@ -15417,18 +15372,18 @@ Cliquez pour continuer</translation>
     <message>
       <location line="+1"/>
       <location line="+7"/>
-      <location line="+2319"/>
+      <location line="+2289"/>
       <source>Status icons</source>
       <translation>Icônes d&apos;état</translation>
     </message>
     <message>
-      <location line="-2321"/>
-      <location line="+1439"/>
+      <location line="-2291"/>
+      <location line="+1409"/>
       <source>Wi-Fi</source>
       <translation>Wi-Fi</translation>
     </message>
     <message>
-      <location line="-1438"/>
+      <location line="-1408"/>
       <source>Show the Wi-Fi icon alongside the network icon</source>
       <translation>Afficher l&apos;icône Wi-Fi à côté de l&apos;icône réseau</translation>
     </message>
@@ -15448,12 +15403,12 @@ Cliquez pour continuer</translation>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+6"/>
-      <location line="+2279"/>
+      <location line="+2249"/>
       <source>Tray</source>
       <translation>Zone de notification</translation>
     </message>
     <message>
-      <location line="-2300"/>
+      <location line="-2270"/>
       <source>Collapse extra icons into the box</source>
       <translation>Regrouper les icônes supplémentaires dans la boîte</translation>
     </message>
@@ -15486,7 +15441,7 @@ Cliquez pour continuer</translation>
     <message>
       <location line="+1"/>
       <location line="+7"/>
-      <location line="+2322"/>
+      <location line="+2292"/>
       <location line="+312"/>
       <location line="+6"/>
       <location line="+7"/>
@@ -15495,7 +15450,7 @@ Cliquez pour continuer</translation>
       <translation>Mises à jour</translation>
     </message>
     <message>
-      <location line="-2656"/>
+      <location line="-2626"/>
       <source>Turn on update checking</source>
       <translation>Activer la vérification des mises à jour</translation>
     </message>
@@ -15506,26 +15461,26 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1008"/>
+      <location line="+978"/>
       <source>Temperature</source>
       <translation>Température</translation>
     </message>
     <message>
-      <location line="-1007"/>
-      <location line="+1008"/>
+      <location line="-977"/>
+      <location line="+978"/>
       <source>Units for weather temperatures</source>
       <translation>Unités pour températures météorologiques</translation>
     </message>
     <message>
-      <location line="-1007"/>
+      <location line="-977"/>
       <location line="+7"/>
       <location line="+269"/>
-      <location line="+2025"/>
+      <location line="+1995"/>
       <source>Weather</source>
       <translation>Météo</translation>
     </message>
     <message>
-      <location line="-2296"/>
+      <location line="-2266"/>
       <source>Location</source>
       <translation>Lieu</translation>
     </message>
@@ -15555,13 +15510,13 @@ Cliquez pour continuer</translation>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+2166"/>
+      <location line="+2136"/>
       <location line="+194"/>
       <source>Workspaces</source>
       <translation>Espaces de travail</translation>
     </message>
     <message>
-      <location line="-2413"/>
+      <location line="-2383"/>
       <source>Active indicator</source>
       <translation>Indicateur actif</translation>
     </message>
@@ -15627,12 +15582,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+12"/>
-      <location line="+1698"/>
+      <location line="+1668"/>
       <source>Discoverable</source>
       <translation>Découvrable</translation>
     </message>
     <message>
-      <location line="-1697"/>
+      <location line="-1667"/>
       <source>Allow nearby devices to find this one</source>
       <translation>Autoriser les appareils à proximité à trouver celui-ci</translation>
     </message>
@@ -15764,12 +15719,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="-86"/>
-      <location line="+1157"/>
+      <location line="+1127"/>
       <source>Profile picture shape</source>
       <translation>Forme de l&apos;image de profil</translation>
     </message>
     <message>
-      <location line="-1151"/>
+      <location line="-1121"/>
       <source>Show clock seconds</source>
       <translation>Afficher les secondes de l&apos;horloge</translation>
     </message>
@@ -15815,12 +15770,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+12"/>
-      <location line="+1647"/>
+      <location line="+1617"/>
       <source>GPU</source>
       <translation>GPU</translation>
     </message>
     <message>
-      <location line="-1641"/>
+      <location line="-1611"/>
       <source>CPU</source>
       <translation>UC</translation>
     </message>
@@ -15831,13 +15786,13 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1803"/>
+      <location line="+1773"/>
       <source>Storage</source>
       <translation>Stockage</translation>
     </message>
     <message>
-      <location line="-1791"/>
-      <location line="+851"/>
+      <location line="-1761"/>
+      <location line="+821"/>
       <location line="+523"/>
       <location line="+27"/>
       <location line="+287"/>
@@ -15847,14 +15802,14 @@ Cliquez pour continuer</translation>
       <translation>Afficher au survol</translation>
     </message>
     <message>
-      <location line="-2409"/>
-      <location line="+851"/>
+      <location line="-2379"/>
+      <location line="+821"/>
       <location line="+1559"/>
       <source>Reveal when the cursor reaches the screen edge</source>
       <translation>Révéler lorsque le curseur atteint le bord de l&apos;écran</translation>
     </message>
     <message>
-      <location line="-2409"/>
+      <location line="-2379"/>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
@@ -15866,32 +15821,32 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="-34"/>
-      <location line="+898"/>
+      <location line="+868"/>
       <location line="+1512"/>
       <source>Hover trigger depth</source>
       <translation>Profondeur de la zone de survol</translation>
     </message>
     <message>
-      <location line="-2409"/>
+      <location line="-2379"/>
       <source>Distance in from the screen edge that opens the dashboard</source>
       <translation>Distance depuis le bord de l&apos;écran qui ouvre le tableau de bord</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+898"/>
+      <location line="+868"/>
       <location line="+1512"/>
       <source>Hover trigger width</source>
       <translation>Largeur de la zone de survol</translation>
     </message>
     <message>
-      <location line="-2409"/>
+      <location line="-2379"/>
       <source>How much of the top edge opens the dashboard, as a percentage of its width</source>
       <translation>Part du bord supérieur qui ouvre le tableau de bord, en pourcentage de sa largeur</translation>
     </message>
     <message>
       <location line="+6"/>
       <location line="+434"/>
-      <location line="+464"/>
+      <location line="+434"/>
       <location line="+496"/>
       <location line="+287"/>
       <location line="+729"/>
@@ -15899,7 +15854,7 @@ Cliquez pour continuer</translation>
       <translation>Seuil de glissement</translation>
     </message>
     <message>
-      <location line="-2409"/>
+      <location line="-2379"/>
       <source>Pixels dragged before the dashboard opens</source>
       <translation>Pixels déplacés avant l&apos;ouverture du tableau de bord</translation>
     </message>
@@ -16173,7 +16128,7 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+583"/>
+      <location line="+553"/>
       <location line="+539"/>
       <location line="+335"/>
       <location line="+21"/>
@@ -16182,7 +16137,7 @@ Cliquez pour continuer</translation>
       <translation>Activé</translation>
     </message>
     <message>
-      <location line="-2195"/>
+      <location line="-2165"/>
       <source>Resolution &amp; refresh rate</source>
       <translation>Résolution et taux de rafraîchissement</translation>
     </message>
@@ -16293,12 +16248,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1602"/>
+      <location line="+1572"/>
       <source>Filter by current desktop</source>
       <translation>Filtrer par bureau actuel</translation>
     </message>
     <message>
-      <location line="-1596"/>
+      <location line="-1566"/>
       <source>Show apps from all monitors</source>
       <translation>Afficher les applications de tous les écrans</translation>
     </message>
@@ -16309,12 +16264,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1564"/>
+      <location line="+1534"/>
       <source>Preview window on desktop</source>
       <translation>Prévisualiser la fenêtre sur le bureau</translation>
     </message>
     <message>
-      <location line="-1558"/>
+      <location line="-1528"/>
       <source>Icon size</source>
       <translation>Taille des icônes</translation>
     </message>
@@ -16390,12 +16345,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1709"/>
+      <location line="+1679"/>
       <source>Screen edge</source>
       <translation>Bord de l&apos;écran</translation>
     </message>
     <message>
-      <location line="-1708"/>
+      <location line="-1678"/>
       <source>Position of the floating dock on the screen</source>
       <translation>Position du dock flottant à l&apos;écran</translation>
     </message>
@@ -16446,12 +16401,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1674"/>
+      <location line="+1644"/>
       <source>Dodge focused window only</source>
       <translation>Esquiver uniquement la fenêtre focalisée</translation>
     </message>
     <message>
-      <location line="-1673"/>
+      <location line="-1643"/>
       <source>Only hide when the focused window overlaps the dock</source>
       <translation>Ne masquer que lorsque la fenêtre active chevauche le dock</translation>
     </message>
@@ -16492,12 +16447,12 @@ Cliquez pour continuer</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1612"/>
+      <location line="+1582"/>
       <source>Island mode</source>
       <translation>Mode îlot</translation>
     </message>
     <message>
-      <location line="-1611"/>
+      <location line="-1581"/>
       <source>Detach the dock from screen edges into a floating island pill</source>
       <translation>Détacher le dock des bords de l&apos;écran pour en faire une pilule flottante</translation>
     </message>
@@ -16575,12 +16530,12 @@ Cliquez pour continuer</translation>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+6"/>
-      <location line="+772"/>
+      <location line="+742"/>
       <source>Focus Sessions</source>
       <translation>Sessions de concentration</translation>
     </message>
     <message>
-      <location line="-780"/>
+      <location line="-750"/>
       <source>Follow the calendar</source>
       <translation>Suivre le calendrier</translation>
     </message>
@@ -16606,16 +16561,11 @@ Cliquez pour continuer</translation>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
-      <location line="+6"/>
-      <location line="+6"/>
-      <location line="+6"/>
-      <location line="+6"/>
-      <location line="+6"/>
       <source>Game Mode</source>
       <translation>Mode de jeu</translation>
     </message>
     <message>
-      <location line="-56"/>
+      <location line="-26"/>
       <source>Target windows</source>
       <translation>Fenêtres cibles</translation>
     </message>
@@ -16623,31 +16573,6 @@ Cliquez pour continuer</translation>
       <location line="+1"/>
       <source>Add or remove auto-enable targets</source>
       <translation>Ajouter ou supprimer des cibles d&apos;activation automatique</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable animations</source>
-      <translation>Désactiver les animations</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable blur</source>
-      <translation>Désactiver le flou</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable gaps and rounding</source>
-      <translation>Désactiver les espacements et les arrondis</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable shadows</source>
-      <translation>Désactiver les ombres</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable window transparency</source>
-      <translation>Désactiver la transparence de la fenêtre</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -19443,7 +19368,7 @@ Cliquez pour continuer</translation>
   <context>
     <name>PerformancePresets</name>
     <message>
-      <location filename="../services/PerformancePresets.qml" line="+139"/>
+      <location filename="../services/PerformancePresets.qml" line="+115"/>
       <source>Quality</source>
       <translation>Qualité</translation>
     </message>
