@@ -954,8 +954,8 @@ class MetadataConsistencyTests(unittest.TestCase):
 class VersionConsistencyTests(unittest.TestCase):
     def test_cmake_has_no_hardcoded_version(self) -> None:
         """version.env is the single source of truth - CMakeLists derives from it."""
-        env_text = (ROOT / ".github" / "version.env").read_text(encoding="utf-8").strip()
-        env_match = re.match(r"^VERSION=(v[\d.]+)$", env_text)
+        env_text = (ROOT / ".github" / "version.env").read_text(encoding="utf-8")
+        env_match = re.search(r"^VERSION=(v[\d.]+)$", env_text, re.MULTILINE)
         self.assertIsNotNone(env_match, f"Invalid version.env format: {env_text!r}")
 
         cmake_text = (ROOT / "shell" / "CMakeLists.txt").read_text(encoding="utf-8")
@@ -970,13 +970,26 @@ class VersionConsistencyTests(unittest.TestCase):
         )
 
     def test_version_format_valid(self) -> None:
-        """Version must follow semver-like vX.Y.Z format."""
-        env_text = (ROOT / ".github" / "version.env").read_text(encoding="utf-8").strip()
-        env_match = re.match(r"^VERSION=(v\d+\.\d+\.\d+)$", env_text)
-        self.assertIsNotNone(
-            env_match,
-            f"version.env must contain VERSION=vX.Y.Z, got: {env_text!r}"
-        )
+        """version.env must define VERSION=vX.Y.Z and RECOVERY=vX.Y.Z only."""
+        env_text = (ROOT / ".github" / "version.env").read_text(encoding="utf-8")
+        entries: dict[str, str] = {}
+        for line in env_text.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            self.assertIn("=", stripped, f"Invalid version.env line: {line!r}")
+            key, value = stripped.split("=", 1)
+            self.assertIn(key, {"VERSION", "RECOVERY"}, f"Unexpected key in version.env: {key!r}")
+            self.assertNotIn(key, entries, f"Duplicate key in version.env: {key!r}")
+            entries[key] = value
+
+        for key in ("VERSION", "RECOVERY"):
+            self.assertIn(key, entries, f"version.env must define {key}=vX.Y.Z")
+            self.assertRegex(
+                entries[key],
+                r"^v\d+\.\d+\.\d+$",
+                f"version.env {key} must match vX.Y.Z, got: {entries[key]!r}",
+            )
 
     def test_updater_records_the_installed_revision_through_the_shared_helper(self) -> None:
         """Update scripts must record the installed commit for delta checks.

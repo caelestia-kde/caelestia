@@ -14,6 +14,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/pinned-source.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/kwin-effect.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/toolchain.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/update-state.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/recovery.sh"
 
 export BUNDLE_DIR="${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 SOURCE_DIR="${CAELESTIA_SOURCE_DIR:-$BUNDLE_DIR}"
@@ -523,6 +524,8 @@ else
 
     prune_deployed_shell build/install_manifest.txt "$(dirname -- "$(install_shell_config)")"
 fi
+
+install_recovery_app
 
 WS_STAMP="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/workspace-tracker.installed"
 

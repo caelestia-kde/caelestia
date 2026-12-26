@@ -125,6 +125,7 @@ done
 
 report_uninstaller "$caelestia_dir"
 report_uninstaller "$recorded" verified
+report_uninstaller "$home/caelestia" verified
 report_uninstaller "$home/caelestia-kde" verified
 report_uninstaller "$home/.config/caelestia-update/repo" verified
 report_uninstaller "$home/.cache/caelestia-update-repo" verified

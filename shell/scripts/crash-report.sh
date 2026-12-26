@@ -14,7 +14,13 @@ crash_report_version() {
     local file version=""
     file="$(shell_health_install_dir)/.current_version"
     if [ -r "$file" ]; then
-        version="$(tr -d '[:space:]' < "$file" 2>/dev/null)"
+        version="$(sed -nE 's/\r$//; s/^[[:space:]]*VERSION[[:space:]]*=[[:space:]]*([A-Za-z0-9._-]+)[[:space:]]*$/\1/p' "$file" | head -n 1)"
+        if [ -z "$version" ]; then
+            version="$(head -n 1 "$file" 2>/dev/null | tr -d '[:space:]')"
+            case "$version" in
+                *=*) version="" ;;
+            esac
+        fi
     fi
     if [ -n "$version" ]; then
         printf 'v%s' "${version#v}"
