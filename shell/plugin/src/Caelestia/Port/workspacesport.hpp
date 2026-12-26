@@ -22,8 +22,6 @@ class WorkspacesPort : public QObject {
     Q_PROPERTY(double swipeOffset READ swipeOffset NOTIFY swipeOffsetChanged)
     Q_PROPERTY(QVariantMap swipeOffsetByOutput READ swipeOffsetByOutput NOTIFY swipeOffsetByOutputChanged)
     Q_PROPERTY(bool showingDesktop READ showingDesktop NOTIFY showingDesktopChanged)
-    Q_PROPERTY(QString currentActivity READ currentActivity NOTIFY currentActivityChanged)
-    Q_PROPERTY(uint rows READ rows NOTIFY rowsChanged)
     QML_ANONYMOUS
 
 public:
@@ -36,8 +34,6 @@ public:
     double swipeOffset() const;
     QVariantMap swipeOffsetByOutput() const;
     bool showingDesktop() const;
-    QString currentActivity() const;
-    uint rows() const;
 
     Q_INVOKABLE int indexForId(const QString& id) const;
     Q_INVOKABLE QString uuidForIndex(int index) const;
@@ -60,8 +56,6 @@ signals:
     void swipeOffsetChanged();
     void swipeOffsetByOutputChanged();
     void showingDesktopChanged();
-    void currentActivityChanged();
-    void rowsChanged();
 
 private:
     std::unique_ptr<WorkspacesBackend> m_backend;

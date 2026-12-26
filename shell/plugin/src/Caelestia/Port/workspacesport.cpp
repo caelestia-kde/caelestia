@@ -12,8 +12,6 @@ WorkspacesPort::WorkspacesPort(std::unique_ptr<WorkspacesBackend> backend, QObje
         Q_EMIT swipeOffsetChanged();
         Q_EMIT swipeOffsetByOutputChanged();
         Q_EMIT showingDesktopChanged();
-        Q_EMIT currentActivityChanged();
-        Q_EMIT rowsChanged();
     });
 }
 
@@ -41,14 +39,6 @@ QVariantMap WorkspacesPort::swipeOffsetByOutput() const {
 
 bool WorkspacesPort::showingDesktop() const {
     return m_backend->showingDesktop();
-}
-
-QString WorkspacesPort::currentActivity() const {
-    return m_backend->currentActivity();
-}
-
-uint WorkspacesPort::rows() const {
-    return m_backend->rows();
 }
 
 int WorkspacesPort::indexForId(const QString& id) const {

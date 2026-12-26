@@ -35,6 +35,12 @@ KWinWorkspaceState* KWinWorkspaceState::instance() {
     return s_instance;
 }
 
+KWinWorkspaceState* KWinWorkspaceState::create(QQmlEngine*, QJSEngine*) {
+    if (s_instance)
+        return s_instance;
+    return new KWinWorkspaceState;
+}
+
 int KWinWorkspaceState::indexForId(const QString& id) const {
     for (int i = 0; i < m_desktops.size(); ++i) {
         if (m_desktops[i].id == id) {

@@ -117,7 +117,7 @@ DesktopPort::DesktopPort(QObject* parent)
 }
 
 DesktopPort::DesktopPort(std::unique_ptr<EffectsBackend> effectsBackend, QString stateDir, QObject* parent)
-    : DesktopPort(std::move(effectsBackend), std::make_unique<FakeWorkspacesBackend>(), std::move(stateDir), parent) {}
+    : DesktopPort(std::move(effectsBackend), std::make_unique<KwinWorkspacesBackend>(), std::move(stateDir), parent) {}
 
 DesktopPort::DesktopPort(std::unique_ptr<EffectsBackend> effectsBackend,
     std::unique_ptr<WorkspacesBackend> workspacesBackend, QString stateDir, QObject* parent)
