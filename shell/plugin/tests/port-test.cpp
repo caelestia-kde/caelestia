@@ -20,6 +20,7 @@ public:
         , m_previous(qgetenv(name)) {
         qputenv(name, value);
     }
+
     ~ScopedEnvironmentVariable() {
         if (m_hadValue)
             qputenv(m_name, m_previous);
@@ -192,10 +193,8 @@ private slots:
         ScopedEnvironmentVariable stateHome("XDG_STATE_HOME", stateDir.path().toUtf8());
         ScopedEnvironmentVariable cacheHome("XDG_CACHE_HOME", cacheDir.path().toUtf8());
 
-        const QString gameLegacy =
-            cacheDir.path() + QStringLiteral("/caelestia/gamemode-state");
-        const QString presetLegacy =
-            stateDir.path() + QStringLiteral("/caelestia/performance-presets-kwin");
+        const QString gameLegacy = cacheDir.path() + QStringLiteral("/caelestia/gamemode-state");
+        const QString presetLegacy = stateDir.path() + QStringLiteral("/caelestia/performance-presets-kwin");
         writeFile(gameLegacy, QByteArrayLiteral("true\n0.25\n"));
         writeFile(presetLegacy, QByteArrayLiteral("false\n0.5\n"));
 

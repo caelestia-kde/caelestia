@@ -109,8 +109,8 @@ void migrateLegacySnapshot(const QString& path, const QString& legacyPath) {
 
 DesktopPort::DesktopPort(QObject* parent)
     : DesktopPort(std::make_unique<KwinEffectsBackend>(), defaultStateDir(), parent) {
-    migrateLegacySnapshot(snapshotPath(QStringLiteral("gamemode")),
-        defaultCacheDir() + QStringLiteral("/gamemode-state"));
+    migrateLegacySnapshot(
+        snapshotPath(QStringLiteral("gamemode")), defaultCacheDir() + QStringLiteral("/gamemode-state"));
     migrateLegacySnapshot(snapshotPath(QStringLiteral("performance")),
         QFileInfo(m_stateDir).dir().filePath(QStringLiteral("performance-presets-kwin")));
 }
