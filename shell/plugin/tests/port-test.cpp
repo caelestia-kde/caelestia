@@ -312,6 +312,57 @@ private slots:
 
         QVERIFY(!backend.write({ false, 0.0 }));
     }
+
+    void workspacesPortExposesStateAndActions() {
+        QTemporaryDir stateDir;
+        QVERIFY(stateDir.isValid());
+
+        auto backend = std::make_unique<FakeWorkspacesBackend>();
+        auto* fake = backend.get();
+        fake->workspacesList = {
+            QVariantMap{ { QStringLiteral("id"), QStringLiteral("ws-1") },
+                { QStringLiteral("name"), QStringLiteral("1") }, { QStringLiteral("index"), 1 },
+                { QStringLiteral("active"), true } },
+            QVariantMap{ { QStringLiteral("id"), QStringLiteral("ws-2") },
+                { QStringLiteral("name"), QStringLiteral("2") }, { QStringLiteral("index"), 2 },
+                { QStringLiteral("active"), false } },
+        };
+        fake->activeIdValue = 1;
+        DesktopPort port(std::make_unique<FakeEffectsBackend>(), std::move(backend), stateDir.path());
+        auto* workspaces = port.workspaces();
+        QVERIFY(workspaces);
+
+        QCOMPARE(workspaces->list().size(), 2);
+        QCOMPARE(workspaces->activeId(), 1);
+        QCOMPARE(workspaces->activeWorkspaceFor(QStringLiteral("HDMI-1")), 1);
+        QCOMPARE(workspaces->activeWorkspaceUuidFor(QStringLiteral("HDMI-1")), QStringLiteral("ws-1"));
+
+        QSignalSpy activeSpy(workspaces, &WorkspacesPort::activeIdChanged);
+        QSignalSpy listSpy(workspaces, &WorkspacesPort::listChanged);
+        workspaces->switchTo(QStringLiteral("ws-2"), QStringLiteral("HDMI-1"));
+        QCOMPARE(fake->lastSwitchId, QStringLiteral("ws-2"));
+        QCOMPARE(fake->lastSwitchOutput, QStringLiteral("HDMI-1"));
+        QCOMPARE(workspaces->activeId(), 2);
+        QCOMPARE(workspaces->activeWorkspaceFor(QStringLiteral("HDMI-1")), 2);
+        QVERIFY(workspaces->workspaceOnOtherScreen(2, QStringLiteral("DP-1")));
+        QVERIFY(activeSpy.count() >= 1);
+        QVERIFY(listSpy.count() >= 1);
+
+        workspaces->createWorkspace(QStringLiteral("Work"));
+        QCOMPARE(workspaces->list().size(), 3);
+        QCOMPARE(workspaces->indexForId(QStringLiteral("ws-3")), 3);
+        QCOMPARE(workspaces->uuidForIndex(3), QStringLiteral("ws-3"));
+
+        workspaces->setShowingDesktop(true);
+        QVERIFY(workspaces->showingDesktop());
+        workspaces->nextDesktop();
+        QCOMPARE(workspaces->activeId(), 3);
+        workspaces->previousDesktop();
+        QCOMPARE(workspaces->activeId(), 2);
+
+        workspaces->removeWorkspace(QStringLiteral("ws-3"));
+        QCOMPARE(workspaces->list().size(), 2);
+    }
 };
 
 } // namespace caelestia::port

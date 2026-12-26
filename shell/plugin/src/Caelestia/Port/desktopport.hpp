@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "effectsbackend.hpp"
+#include "workspacesport.hpp"
 
 namespace caelestia::port {
 
@@ -16,13 +17,18 @@ namespace caelestia::port {
 class DesktopPort : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantMap effects READ effects NOTIFY effectsChanged)
+    Q_PROPERTY(WorkspacesPort* workspaces READ workspaces CONSTANT)
     QML_ELEMENT
     QML_SINGLETON
 
 public:
     explicit DesktopPort(QObject* parent = nullptr);
-    DesktopPort(std::unique_ptr<EffectsBackend> backend, QString stateDir, QObject* parent = nullptr);
+    DesktopPort(std::unique_ptr<EffectsBackend> effectsBackend, QString stateDir, QObject* parent = nullptr);
+    DesktopPort(std::unique_ptr<EffectsBackend> effectsBackend, std::unique_ptr<WorkspacesBackend> workspacesBackend,
+        QString stateDir, QObject* parent = nullptr);
     ~DesktopPort() override;
+
+    WorkspacesPort* workspaces() const { return m_workspaces; }
 
     Q_INVOKABLE bool applyEffects(const QString& token, const QVariantMap& values);
     Q_INVOKABLE bool restoreEffects(const QString& token);
@@ -37,6 +43,7 @@ private:
 
     std::unique_ptr<EffectsBackend> m_backend;
     QString m_stateDir;
+    WorkspacesPort* m_workspaces = nullptr;
 };
 
 } // namespace caelestia::port
