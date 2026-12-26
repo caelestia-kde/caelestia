@@ -80,4 +80,24 @@ test_an_install_without_a_revision_is_skipped() {
     assert_contains "$record" "skipped|no-commit" "the record says why nothing was checked"
 }
 
+test_a_missing_shell_process_helper_fails_the_liveness_check() {
+    local tmp status record isolated
+    tmp="$(new_tmpdir)"
+    make_home "$tmp/home" "abc1234def567890" "abc1234def567890"
+    : > "$tmp/home/.local/lib/caelestia/shell-process.sh"
+    isolated="$tmp/isolated/bin"
+    mkdir -p "$isolated"
+    cp "$HELPER" "$isolated/caelestia-verify-install"
+
+    HOME="$tmp/home" XDG_STATE_HOME="$tmp/home/state" \
+        CAELESTIA_DATA_DIR="$tmp/home/.local/lib/caelestia" \
+        CAELESTIA_LIB_DIR="$tmp/home/.local/lib/caelestia" \
+        bash "$isolated/caelestia-verify-install" >/dev/null 2>&1
+    status=$?
+
+    assert_status 1 "$status" "a liveness check without the process helper must not verify"
+    record="$(cat "$tmp/home/state/caelestia/verify" 2>/dev/null)"
+    assert_contains "$record" "failed|shell" "the record says the shell check failed"
+}
+
 run_tests

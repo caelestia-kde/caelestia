@@ -1,9 +1,9 @@
 # ShellCheck configuration for Caelestia
 # https://www.shellcheck.net/wiki/
 
-# check_shell_quality.sh runs ShellCheck at info severity so the quality gate covers
-# diagnostics beyond warnings. The exclusions below are the known high-volume style and
-# shell-version suggestions that are not actionable in this repository.
+# check_shell_quality.sh reports at warning severity and above, so the style-level
+# suggestions these turn on only surface when running shellcheck by hand. This includes
+# SC2310/SC2311/SC2312, which must stay enabled to keep set -e pitfalls visible.
 enable=all
 
 # Paths to source (for source= directives)
@@ -22,7 +22,7 @@ source-path=SCRIPTDIR
 # installer/distro/* run without `set -e`, where an unguarded cd silently retargets
 # everything after it.
 
-disable=SC1090,SC1091,SC2034,SC2154,SC2155,SC2250,SC2016,SC2249,SC2292,SC2310,SC2311,SC2312,SC2329,SC1003
+disable=SC1090,SC1091,SC2034,SC2154,SC2155,SC2250
 
 # Extended analysis
 extended-analysis=true

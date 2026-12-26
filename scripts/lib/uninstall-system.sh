@@ -5,19 +5,13 @@ if [[ -z "${CAELESTIA_UNINSTALL_SYSTEM_SOURCED:-}" ]]; then
 CAELESTIA_UNINSTALL_SYSTEM_SOURCED=1
 
 package_owns_path() {
-    local path="$1" owner=""
+    local path="$1"
     case "${BASE_DISTRO:-}" in
-        arch)
-            owner="$(pacman -Qo -- "$path" 2>/dev/null || true)"
-            ;;
-        fedora)
-            owner="$(rpm -qf -- "$path" 2>/dev/null || true)"
-            ;;
-        debian)
-            owner="$(dpkg -S -- "$path" 2>/dev/null || true)"
-            ;;
+        arch) pacman -Qo -- "$path" >/dev/null 2>&1 ;;
+        fedora) rpm -qf -- "$path" >/dev/null 2>&1 ;;
+        debian) dpkg -S -- "$path" >/dev/null 2>&1 ;;
+        *) return 1 ;;
     esac
-    [[ "$owner" == *caelestia* ]]
 }
 
 system_path_contains() {
@@ -101,7 +95,7 @@ PYEOF
 remove_system_files() {
     if [[ -f /etc/keyd/quickshell.conf ]]; then
         remove_system_file /etc/keyd/quickshell.conf
-        caelestia_run_root_helper remove /etc/keyd 1 2>/dev/null || true
+        caelestia_run_root_helper rmdir-if-empty /etc/keyd 2>/dev/null || true
     fi
 
     local uinput_rule

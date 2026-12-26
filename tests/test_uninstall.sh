@@ -953,9 +953,10 @@ test_the_uninstaller_leaves_system_files_owned_by_a_package() {
 }
 
 test_the_uninstaller_does_not_run_file_tools_directly_as_root() {
-    local script helper
+    local script helper system
     script="$(cat "$UNINSTALL_SCRIPT")"
     helper="$(cat "$REPO_ROOT/scripts/lib/privileged-remove-path.sh")"
+    system="$(cat "$REPO_ROOT/scripts/lib/uninstall-system.sh")"
 
     assert_not_contains "$script" 'caelestia_sudo rm ' "rm must go through the cleanup helper"
     assert_not_contains "$script" 'caelestia_sudo rmdir ' "rmdir must go through the cleanup helper"
@@ -963,6 +964,12 @@ test_the_uninstaller_does_not_run_file_tools_directly_as_root() {
     assert_not_contains "$script" 'caelestia_sudo sed ' "sed must go through the cleanup helper"
     assert_contains "$helper" 'grep -Fqx' \
         "the mediated helper owns the content check, not a sudo grep in the uninstaller"
+    assert_contains "$system" 'caelestia_run_root_helper rmdir-if-empty /etc/keyd' \
+        "the keyd directory may only be removed when it is empty"
+    assert_not_contains "$system" 'caelestia_run_root_helper remove /etc/keyd 1' \
+        "the keyd directory must not be removed recursively"
+    assert_contains "$helper" 'rmdir --ignore-fail-on-non-empty' \
+        "the helper owns the empty-directory cleanup"
 }
 
 test_remove_system_file_keeps_a_path_the_package_manager_owns() {
@@ -987,6 +994,55 @@ test_remove_system_file_keeps_a_path_the_package_manager_owns() {
     assert_status 0 "$status" "a package-owned file should be reported as kept, not an error"
     assert_not_contains "$(cat "$log" 2>/dev/null)" "helper-ran" \
         "the root helper must not be invoked for a file a package still owns"
+}
+
+test_remove_system_file_keeps_a_path_owned_by_another_package() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'printf "/usr/share/kwin/shaders/shapecorners.frag is owned by kwin-effect-rounded-corners 1.0\n"'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { printf 'skip:%s\n' "$*"; }
+        warn() { :; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf 'helper-ran\n' >> "$log"; }
+        remove_system_file /usr/share/kwin/shaders/shapecorners.frag
+    )
+    status=$?
+
+    assert_status 0 "$status" "a file owned by another package should be reported as kept"
+    assert_not_contains "$(cat "$log" 2>/dev/null)" "helper-ran" \
+        "another package's file must not reach the root helper"
+}
+
+test_remove_system_file_removes_an_unowned_path_named_caelestia() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'printf "error: No package owns /usr/share/fonts/caelestia\n" >&2; exit 1'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { :; }
+        warn() { :; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf '%s %s\n' "$1" "$2" >> "$log"; }
+        remove_system_tree /usr/share/fonts/caelestia
+    )
+    status=$?
+
+    assert_status 0 "$status" "an unowned path should be removed through the helper"
+    assert_contains "$(cat "$log" 2>/dev/null)" \
+        "remove /usr/share/fonts/caelestia" \
+        "the package manager's error text must not make an unowned path look owned"
 }
 
 test_remove_system_file_delegates_an_unowned_path_to_the_root_helper() {

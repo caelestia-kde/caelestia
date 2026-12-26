@@ -91,11 +91,12 @@ shopt -u nullglob
 [ "${#PLUGINS[@]}" -gt 0 ] || fail plugin
 
 if [ "$LIVENESS" -eq 1 ]; then
-    if declare -F shell_process_running >/dev/null; then
-        shell_process_running /etc/xdg/quickshell/caelestia/shell.qml ||
-            shell_process_running "$HOME/.config/quickshell/caelestia/shell.qml" ||
-            fail shell
+    if ! declare -F shell_process_running >/dev/null; then
+        fail shell
     fi
+    shell_process_running /etc/xdg/quickshell/caelestia/shell.qml ||
+        shell_process_running "$HOME/.config/quickshell/caelestia/shell.qml" ||
+        fail shell
 fi
 
 record ok "all"

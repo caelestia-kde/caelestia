@@ -41,6 +41,9 @@ caelestia_run_root_helper() {
             path="${1:-}"
             recursive="${2:-0}"
             ;;
+        rmdir-if-empty)
+            path="${1:-}"
+            ;;
         contains)
             needle="${1:-}"
             path="${2:-}"

@@ -21,8 +21,26 @@ shell_process_read_pid_argv() {
     SHELL_PROCESS_ARGV=("${raw[@]}")
 }
 
-# Accepts exactly the command line shape both launches use: quickshell <options>
-# -p <config>. A config path is compared as one argument, never as a regex.
+# quickshell accepts either a config file, the directory holding shell.qml, or a
+# config name that resolves under the XDG quickshell directory. A path is compared as
+# one argument, never as a regex.
+shell_process_path_matches_config() {
+    local value="${1%/}" config="${2%/}" config_dir
+    [[ -n "$config" ]] || return 1
+    [[ "$value" == "$config" ]] && return 0
+    config_dir="${config%/*}"
+    [[ -n "$config_dir" && "$value" == "$config_dir" ]]
+}
+
+shell_process_name_matches_config() {
+    local name="$1" config="${2%/}" config_dir
+    [[ -n "$name" ]] || return 1
+    config_dir="${config%/*}"
+    [[ -n "$config_dir" && "${config_dir##*/}" == "$name" ]]
+}
+
+# Matches the accepted shapes: quickshell <options> -p <config|config dir> and
+# quickshell <options> -c <config name>.
 shell_process_argv_matches_config() {
     local config="$1" pid="${2:-0}" arg option="" i=0 found=0
     shift 2
@@ -37,16 +55,27 @@ shell_process_argv_matches_config() {
     shell_process_is_quickshell "${argv[0]}" || return 1
     for ((i = 1; i < ${#argv[@]}; i++)); do
         arg="${argv[i]}"
-        if [[ "$option" == "-p" || "$option" == "--path" ]]; then
-            [[ "$arg" == "$config" ]] && found=1
-            option=""
-        elif [[ "$arg" == "-p" || "$arg" == "--path" ]]; then
-            option="$arg"
-        elif [[ "$arg" == -p?* ]]; then
-            [[ "${arg#-p}" == "$config" ]] && found=1
-        elif [[ "$arg" == --path=* ]]; then
-            [[ "${arg#--path=}" == "$config" ]] && found=1
-        fi
+        case "$option" in
+            -p|--path)
+                shell_process_path_matches_config "$arg" "$config" && found=1
+                option=""
+                continue
+                ;;
+            -c|--config)
+                shell_process_name_matches_config "$arg" "$config" && found=1
+                option=""
+                continue
+                ;;
+        esac
+        case "$arg" in
+            --) break ;;
+            -p|--path|-c|--config) option="$arg" ;;
+            -p?*) shell_process_path_matches_config "${arg#-p}" "$config" && found=1 ;;
+            --path=*) shell_process_path_matches_config "${arg#--path=}" "$config" && found=1 ;;
+            -c?*) shell_process_name_matches_config "${arg#-c}" "$config" && found=1 ;;
+            --config=*) shell_process_name_matches_config "${arg#--config=}" "$config" && found=1 ;;
+            *) ;;
+        esac
     done
     ((found == 1))
 }

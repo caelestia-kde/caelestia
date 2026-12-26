@@ -5,6 +5,7 @@ set -euo pipefail
 # this allowlist is the single policy for root-side cleanup.
 #
 #   privileged-remove-path.sh --mode remove [--recursive] -- <path>
+#   privileged-remove-path.sh --mode rmdir-if-empty -- <path>
 #   privileged-remove-path.sh --mode contains --needle <line> -- <path>
 #   privileged-remove-path.sh --mode edit-ccache -- <path>
 
@@ -21,7 +22,7 @@ done
 (($# == 1)) || exit 1
 path="$1"
 
-[[ "$mode" == remove || "$mode" == contains || "$mode" == edit-ccache ]] || exit 1
+[[ "$mode" == remove || "$mode" == rmdir-if-empty || "$mode" == contains || "$mode" == edit-ccache ]] || exit 1
 case "$path" in
     ""|/|*/.|*/..|*/./*|*/../*|*//*) exit 1 ;;
 esac
@@ -78,18 +79,21 @@ path_is_allowed() {
     return 1
 }
 
-if ! path_is_allowed "$path"; then
-    exit 1
-fi
+path_is_allowed_for_mode() {
+    local candidate="$1" candidate_mode="$2"
+    if [[ "$candidate_mode" == edit-ccache ]]; then
+        [[ "$candidate" == /etc/makepkg.conf ]]
+    else
+        path_is_allowed "$candidate"
+    fi
+}
 
-# /etc/makepkg.conf is the one file the helper edits rather than deletes.
-if [[ "$mode" == edit-ccache ]]; then
-    [[ "$path" == /etc/makepkg.conf ]] || exit 1
-fi
+path_is_allowed_for_mode "$path" "$mode" || exit 1
 
-# The path's parent components must be real, non-symlinked directories so a planted link
-# cannot retarget the operation outside what the allowlist accepted.
-path_components_are_safe() {
+# The parent chain may contain distribution symlinks (e.g. /usr/lib64 -> lib on Arch),
+# but the chain must be directories and the resolved location must still be allowlisted,
+# so a planted link cannot retarget the operation somewhere the allowlist never accepted.
+parent_components_are_directories() {
     local target="$1" part prefix="" parts=()
     [[ "$target" == /* && "$target" != *//* && "$target" != */. && "$target" != */.. ]] || return 1
     IFS=/ read -ra parts <<< "$target"
@@ -97,16 +101,17 @@ path_components_are_safe() {
         [[ -n "$part" ]] || continue
         [[ "$part" != "." && "$part" != ".." ]] || return 1
         prefix="$prefix/$part"
-        [[ "$prefix" == "$target" ]] && return 0
-        [[ -L "$prefix" ]] && return 1
         [[ -d "$prefix" ]] || return 1
     done
-    return 1
+    return 0
 }
 
 parent="${path%/*}"
 [[ -n "$parent" ]] || exit 1
-path_components_are_safe "$parent" || exit 1
+parent_components_are_directories "$parent" || exit 1
+resolved_parent="$(realpath -e -- "$parent" 2>/dev/null)" || exit 1
+[[ -d "$resolved_parent" ]] || exit 1
+path_is_allowed_for_mode "$resolved_parent/${path##*/}" "$mode" || exit 1
 
 if [[ "$mode" == contains ]]; then
     [[ -n "$needle" && -f "$path" && ! -L "$path" ]] || exit 1
@@ -127,15 +132,24 @@ if [[ "$mode" == edit-ccache ]]; then
     exit 0
 fi
 
+if [[ "$mode" == rmdir-if-empty ]]; then
+    [[ ! -L "$path" ]] || exit 1
+    if [[ ! -e "$path" ]]; then
+        exit 0
+    fi
+    [[ -d "$path" ]] || exit 1
+    rmdir --ignore-fail-on-non-empty -- "$path" 2>/dev/null
+    exit $?
+fi
+
 if [[ ! -e "$path" && ! -L "$path" ]]; then
     exit 0
 fi
-[[ ! -L "$path" ]] || exit 1
 if [[ "$recursive" -eq 1 ]]; then
-    [[ -d "$path" ]] || exit 1
+    [[ ! -L "$path" && -d "$path" ]] || exit 1
     [[ -z "$(find "$path" -type l -print -quit 2>/dev/null)" ]] || exit 1
     rm -rf --one-file-system -- "$path"
 else
-    [[ -f "$path" ]] || exit 1
+    [[ -f "$path" || -L "$path" ]] || exit 1
     rm -f -- "$path"
 fi
