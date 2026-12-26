@@ -35,7 +35,9 @@ KWinWorkspaceState* KWinWorkspaceState::instance() {
     return s_instance;
 }
 
-KWinWorkspaceState* KWinWorkspaceState::create(QQmlEngine*, QJSEngine*) {
+KWinWorkspaceState* KWinWorkspaceState::create(QQmlEngine* engine, QJSEngine* jsEngine) {
+    Q_UNUSED(engine)
+    Q_UNUSED(jsEngine)
     if (!s_instance)
         s_instance = new KWinWorkspaceState;
     QQmlEngine::setObjectOwnership(s_instance, QQmlEngine::CppOwnership);
@@ -281,6 +283,7 @@ void KWinWorkspaceState::fetchInitialState() {
         call->deleteLater();
     });
 
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): the watcher is parented to this object.
     updateActiveId();
 }
 

@@ -1,10 +1,13 @@
 ﻿#include "workspacesbackend.hpp"
 
+#include <qdbusconnection.h>
+#include <qdbusmessage.h>
+#include <qdbuspendingcall.h>
+#include <qtimer.h>
+
+#include <KConfig>
+#include <KConfigGroup>
 #include <KSharedConfig>
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCallWatcher>
-#include <QTimer>
 #include <algorithm>
 
 #include "kwinworkspacestate.hpp"
@@ -32,21 +35,23 @@ caelestia::services::KWinWorkspaceState* KwinWorkspacesBackend::state() {
 }
 
 void KwinWorkspacesBackend::attach() {
-    auto* state = caelestia::services::KWinWorkspaceState::instance();
+    const auto* state = caelestia::services::KWinWorkspaceState::instance();
     if (m_attached || !state)
         return;
     m_attached = true;
-    for (const auto signal : { &caelestia::services::KWinWorkspaceState::activeIdChanged,
+    for (const auto signal : {
+             &caelestia::services::KWinWorkspaceState::activeIdChanged,
              &caelestia::services::KWinWorkspaceState::activeByOutputChanged,
              &caelestia::services::KWinWorkspaceState::workspacesChanged,
              &caelestia::services::KWinWorkspaceState::swipeOffsetChanged,
              &caelestia::services::KWinWorkspaceState::swipeOffsetByOutputChanged,
-             &caelestia::services::KWinWorkspaceState::showingDesktopChanged }) {
-        connect(state, signal, this, [this]() {
+             &caelestia::services::KWinWorkspaceState::showingDesktopChanged,
+         }) {
+        connect(state, signal, this, [this] {
             notifyChanged();
         });
     }
-    connect(state, &QObject::destroyed, this, [this]() {
+    connect(state, &QObject::destroyed, this, [this] {
         m_attached = false;
     });
 }
@@ -111,7 +116,7 @@ void KwinWorkspacesBackend::probeTracker(bool tryLoad) {
     const QDBusMessage probe =
         QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Caelestia/Workspaces"),
             QStringLiteral("org.freedesktop.DBus.Introspectable"), QStringLiteral("Introspect"));
-    auto* watcher =
+    const auto* const watcher =
         new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(probe, kTrackerCallTimeout), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, tryLoad](QDBusPendingCallWatcher* call) {
         call->deleteLater();
@@ -132,13 +137,14 @@ void KwinWorkspacesBackend::probeTracker(bool tryLoad) {
         m_trackerRefreshing = false;
         setTracker(QStringLiteral("missing"), QStringLiteral("not registered by KWin"));
     });
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): the watcher is parented to this object.
 }
 
 void KwinWorkspacesBackend::loadTrackerEffect() {
     QDBusMessage load = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Effects"),
         QStringLiteral("org.kde.kwin.Effects"), QStringLiteral("loadEffect"));
     load << QStringLiteral("kwin_workspace_tracker");
-    auto* watcher =
+    const auto* const watcher =
         new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(load, kTrackerCallTimeout), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* call) {
         call->deleteLater();
@@ -149,13 +155,14 @@ void KwinWorkspacesBackend::loadTrackerEffect() {
         }
         probeTracker(false);
     });
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): the watcher is parented to this object.
 }
 
 void KwinWorkspacesBackend::refreshTracker() {
     if (m_trackerRefreshing)
         return;
 
-    auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
+    const auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
     config->reparseConfiguration();
     if (!config->group(QStringLiteral("Plugins")).readEntry(QStringLiteral("kwin_workspace_trackerEnabled"), false)) {
         setTracker(QStringLiteral("ok"), QString());

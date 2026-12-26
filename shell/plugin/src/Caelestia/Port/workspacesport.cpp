@@ -5,7 +5,7 @@ namespace caelestia::port {
 WorkspacesPort::WorkspacesPort(std::unique_ptr<WorkspacesBackend> backend, QObject* parent)
     : QObject(parent)
     , m_backend(std::move(backend)) {
-    connect(m_backend.get(), &WorkspacesBackend::changed, this, [this]() {
+    connect(m_backend.get(), &WorkspacesBackend::changed, this, [this] {
         Q_EMIT listChanged();
         Q_EMIT activeIdChanged();
         Q_EMIT activeByOutputChanged();
