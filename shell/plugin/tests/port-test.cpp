@@ -53,7 +53,7 @@ public:
     bool failWrite = false;
     int reloads = 0;
 
-    bool read(EffectsState& out) override {
+    bool read(EffectsState& out) const override {
         if (failRead)
             return false;
         out = state;
