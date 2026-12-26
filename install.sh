@@ -1,0 +1,87 @@
+#!/bin/sh
+
+set -eu
+
+{
+if [ ! -t 0 ]; then
+    REAL_TTY=""
+    if [ -t 1 ]; then
+        REAL_TTY=$(tty 0>&1 2>/dev/null || true)
+    elif [ -t 2 ]; then
+        REAL_TTY=$(tty 0>&2 2>/dev/null || true)
+    fi
+
+    if [ -z "$REAL_TTY" ] || [ "$REAL_TTY" = "not a tty" ]; then
+        _CTTY=$(ps -p $$ -o tty= 2>/dev/null | awk '{print $1}' || true)
+        if [ -n "$_CTTY" ] && [ "$_CTTY" != "?" ]; then
+            case "$_CTTY" in
+                /*) REAL_TTY="$_CTTY" ;;
+                *)  REAL_TTY="/dev/$_CTTY" ;;
+            esac
+        fi
+    fi
+
+    if [ -n "$REAL_TTY" ] && [ "$REAL_TTY" != "not a tty" ] && [ -c "$REAL_TTY" ]; then
+        exec 0<>"$REAL_TTY" 1<>"$REAL_TTY" 2<>"$REAL_TTY"
+    elif [ -c /dev/tty ]; then
+        exec 0<>/dev/tty
+    else
+        echo "  [ERR]   stdin is not a terminal and no TTY is available." >&2
+        echo "  [INFO]  Please run the installer directly: bash install.sh" >&2
+        exit 1
+    fi
+fi
+
+REPO="${CAELESTIA_REPO:-https://github.com/caelestia-kde/caelestia.git}"
+BRANCH="${CAELESTIA_BRANCH:-main}"
+if [ -z "${CAELESTIA_DIR:-}" ]; then
+    if [ -d "$HOME/caelestia/.git" ] || [ ! -d "$HOME/caelestia-kde/.git" ]; then
+        DEST="$HOME/caelestia"
+    else
+        DEST="$HOME/caelestia-kde"
+    fi
+else
+    DEST="$CAELESTIA_DIR"
+fi
+
+if ! command -v git >/dev/null 2>&1; then
+    echo "  [ERR]   git is required but not installed." >&2
+    exit 1
+fi
+
+unset CDPATH
+
+# Runs the bundled setup with a controlling terminal when stdin was piped in, so the
+# prompt-driven steps still see the terminal.
+exec_setup() {
+    setup="$1/scripts/setup.sh"
+    shift
+    if [ ! -t 0 ] && [ -c /dev/tty ]; then
+        exec bash "$setup" "$@" </dev/tty
+    fi
+    exec bash "$setup" "$@"
+}
+
+SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" && pwd)
+if [ -f "$SCRIPT_DIR/scripts/setup.sh" ]; then
+    exec_setup "$SCRIPT_DIR" "$@"
+fi
+
+if [ -d "$DEST/.git" ]; then
+    echo "  [INFO]  Updating existing checkout at $DEST"
+    git -C "$DEST" pull --ff-only --recurse-submodules || {
+        echo "  [ERR]   Could not update the checkout at $DEST from origin." >&2
+        echo "  [INFO]  If that checkout has commits of its own, rebase it onto the branch and re-run." >&2
+        echo "  [INFO]  Otherwise move it aside and this script will clone a fresh copy." >&2
+        exit 1
+    }
+elif [ -e "$DEST" ]; then
+    echo "  [ERR]   $DEST already exists and is not a git checkout; aborting." >&2
+    exit 1
+else
+    echo "  [INFO]  Cloning $REPO ($BRANCH) into $DEST"
+    git clone -b "$BRANCH" --single-branch --depth 1 --recurse-submodules "$REPO" "$DEST"
+fi
+
+exec_setup "$DEST" "$@"
+}

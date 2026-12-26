@@ -3,7 +3,11 @@
 set -uo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileges.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/install-fs.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/root-helper.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/prebuilt-shell.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/shell-process.sh"
 
 make_fixture() {
     local tmp="$1"
@@ -416,6 +420,166 @@ make_stage_fixture() {
     printf 'data\n' > "$tmp/stage/usr/share/app/data.txt"
 }
 
+test_install_prebuilt_archive_keeps_the_old_install_when_staging_fails() {
+    local tmp status archive listing
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/home/.local/bin" "$tmp/home/.local/lib/caelestia" \
+        "$tmp/home/.config/quickshell/caelestia" "$tmp/archive/bin" \
+        "$tmp/archive/lib/caelestia" "$tmp/archive/quickshell/caelestia"
+    printf 'old-cli\n' > "$tmp/home/.local/bin/caelestia"
+    printf 'old-data\n' > "$tmp/home/.local/lib/caelestia/version"
+    printf 'old-config\n' > "$tmp/home/.config/quickshell/caelestia/shell.qml"
+    printf 'new-cli\n' > "$tmp/archive/bin/caelestia"
+    printf 'new-data\n' > "$tmp/archive/lib/caelestia/version"
+    printf 'new-config\n' > "$tmp/archive/quickshell/caelestia/shell.qml"
+    archive="$tmp/prebuilt.tar.gz"
+    tar -C "$tmp/archive" -czf "$archive" bin lib quickshell
+    listing="$tmp/listing.txt"
+    tar -tzf "$archive" > "$listing"
+
+    # A mover that fails after the archive is staged must not leave a half-installed home.
+    local fail_mover="$tmp/fail-mover.sh"
+    cat > "$fail_mover" <<'EOF'
+#!/usr/bin/env bash
+printf 'mover=%s %s\n' "$1" "$2" >> "$MOVED_LOG"
+exit 1
+EOF
+    chmod +x "$fail_mover"
+
+    MOVED_LOG="$tmp/mover.log" \
+        install_prebuilt_archive "$archive" "$listing" "$tmp/home" "$tmp/archive-helper" "$fail_mover"
+    status=$?
+
+    assert_status 1 "$status" "a failed prebuilt install should be reported"
+    assert_contains "$(cat "$tmp/mover.log" 2>/dev/null)" "mover=$tmp/archive-helper $tmp/home" \
+        "the mover should receive the staging directory and the home it replaces"
+    assert_eq "old-cli" "$(cat "$tmp/home/.local/bin/caelestia")" \
+        "a failed mover must not remove the previous install"
+    rm -rf "$tmp"
+}
+
+test_prebuilt_install_rolls_back_every_swapped_entry_on_failure() {
+    local tmp home status archive listing
+    tmp="$(new_tmpdir)"
+    home="$tmp/home"
+    mkdir -p "$home/.local/bin" "$home/.local/lib/caelestia" \
+        "$home/.config/quickshell/caelestia" "$tmp/archive/bin" \
+        "$tmp/archive/lib/caelestia" "$tmp/archive/lib/qt6/qml/Caelestia" \
+        "$tmp/archive/quickshell/caelestia"
+    printf 'old-cli\n' > "$home/.local/bin/caelestia"
+    printf 'old-tool\n' > "$home/.local/bin/myTool"
+    printf 'old-data\n' > "$home/.local/lib/caelestia/version"
+    printf 'old-config\n' > "$home/.config/quickshell/caelestia/shell.qml"
+    printf 'new-cli\n' > "$tmp/archive/bin/caelestia"
+    printf 'new-data\n' > "$tmp/archive/lib/caelestia/version"
+    printf 'new-qml\n' > "$tmp/archive/lib/qt6/qml/Caelestia/qmldir"
+    printf 'new-config\n' > "$tmp/archive/quickshell/caelestia/theme.qml"
+    archive="$tmp/prebuilt.tar.gz"
+    tar -C "$tmp/archive" -czf "$archive" bin lib quickshell
+    listing="$tmp/listing.txt"
+    tar -tzf "$archive" > "$listing"
+    # A regular file where the QML module's parent directory should be makes the third
+    # swap fail after the CLI and data entries have already been replaced.
+    printf 'not-a-directory\n' > "$home/.local/lib/qt6"
+
+    install_prebuilt_archive "$archive" "$listing" "$home"
+    status=$?
+
+    assert_status 1 "$status" "a failed prebuilt install should be reported"
+    assert_eq "old-cli" "$(cat "$home/.local/bin/caelestia")" \
+        "rolling back must restore the previous CLI entry"
+    assert_eq "old-tool" "$(cat "$home/.local/bin/myTool")" \
+        "rolling back must keep unrelated CLI entries"
+    assert_eq "old-data" "$(cat "$home/.local/lib/caelestia/version")" \
+        "rolling back must restore the previous data tree"
+    assert_eq "old-config" "$(cat "$home/.config/quickshell/caelestia/shell.qml")" \
+        "the shell config that was not reached yet must be untouched"
+    rm -rf "$tmp"
+}
+
+test_prebuilt_install_preserves_files_caelestia_does_not_own() {
+    local tmp status archive listing
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/home/.local/bin" "$tmp/home/.local/lib/caelestia" \
+        "$tmp/home/.local/lib/other" "$tmp/home/.local/lib/qt6/qml/Other" \
+        "$tmp/home/.config/quickshell/caelestia" \
+        "$tmp/home/.config/quickshell/otherShell" "$tmp/archive/bin" \
+        "$tmp/archive/lib/caelestia" "$tmp/archive/lib/qt6/qml/Caelestia" \
+        "$tmp/archive/lib/qt6/qml/M3Shapes" "$tmp/archive/quickshell/caelestia"
+    printf 'old-cli\n' > "$tmp/home/.local/bin/caelestia"
+    printf 'tool\n' > "$tmp/home/.local/bin/myTool"
+    printf 'old-data\n' > "$tmp/home/.local/lib/caelestia/version"
+    printf 'other-lib\n' > "$tmp/home/.local/lib/other/libother.so"
+    printf 'other-qml\n' > "$tmp/home/.local/lib/qt6/qml/Other/qmldir"
+    printf 'old-config\n' > "$tmp/home/.config/quickshell/caelestia/shell.qml"
+    printf 'other-shell\n' > "$tmp/home/.config/quickshell/otherShell/shell.qml"
+    printf 'new-cli\n' > "$tmp/archive/bin/caelestia"
+    printf 'new-data\n' > "$tmp/archive/lib/caelestia/version"
+    printf 'new-qml\n' > "$tmp/archive/lib/qt6/qml/Caelestia/qmldir"
+    printf 'new-shapes\n' > "$tmp/archive/lib/qt6/qml/M3Shapes/qmldir"
+    printf 'new-config\n' > "$tmp/archive/quickshell/caelestia/theme.qml"
+    archive="$tmp/prebuilt.tar.gz"
+    tar -C "$tmp/archive" -czf "$archive" bin lib quickshell
+    listing="$tmp/listing.txt"
+    tar -tzf "$archive" > "$listing"
+
+    install_prebuilt_archive "$archive" "$listing" "$tmp/home"
+    status=$?
+
+    assert_status 0 "$status" "a complete prebuilt extract should install"
+    assert_eq "new-cli" "$(cat "$tmp/home/.local/bin/caelestia")" "the shipped CLI entry should be replaced"
+    assert_eq "tool" "$(cat "$tmp/home/.local/bin/myTool")" "an unrelated CLI entry must survive"
+    assert_eq "other-lib" "$(cat "$tmp/home/.local/lib/other/libother.so")" \
+        "an unrelated library must survive"
+    assert_eq "other-qml" "$(cat "$tmp/home/.local/lib/qt6/qml/Other/qmldir")" \
+        "an unrelated QML module must survive"
+    assert_eq "new-qml" "$(cat "$tmp/home/.local/lib/qt6/qml/Caelestia/qmldir")" \
+        "the Caelestia QML module should be replaced"
+    assert_eq "new-shapes" "$(cat "$tmp/home/.local/lib/qt6/qml/M3Shapes/qmldir")" \
+        "the M3Shapes QML module should be installed"
+    assert_eq "other-shell" "$(cat "$tmp/home/.config/quickshell/otherShell/shell.qml")" \
+        "another quickshell config must survive"
+    assert_eq "new-config" "$(cat "$tmp/home/.config/quickshell/caelestia/theme.qml")" \
+        "the Caelestia shell config should be replaced"
+    assert_file_missing "$tmp/home/.config/quickshell/caelestia/shell.qml" \
+        "a file absent from the new shell config must not survive"
+    rm -rf "$tmp"
+}
+
+test_install_prebuilt_archive_replaces_all_trees_and_keeps_state() {
+    local tmp status archive listing
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/home/.local/bin" "$tmp/home/.local/lib/caelestia" \
+        "$tmp/home/.config/quickshell/caelestia" "$tmp/archive/bin" \
+        "$tmp/archive/lib/caelestia" "$tmp/archive/quickshell/caelestia"
+    printf 'old-cli\n' > "$tmp/home/.local/bin/caelestia"
+    printf 'old-data\n' > "$tmp/home/.local/lib/caelestia/version"
+    printf 'old-config\n' > "$tmp/home/.config/quickshell/caelestia/shell.qml"
+    printf 'old-setting\n' > "$tmp/home/.config/quickshell/caelestia/shell.json"
+    printf 'new-setting\n' > "$tmp/archive/quickshell/caelestia/shell.json"
+    printf 'new-cli\n' > "$tmp/archive/bin/caelestia"
+    printf 'new-data\n' > "$tmp/archive/lib/caelestia/version"
+    printf 'new-config\n' > "$tmp/archive/quickshell/caelestia/theme.qml"
+    archive="$tmp/prebuilt.tar.gz"
+    tar -C "$tmp/archive" -czf "$archive" bin lib quickshell
+    listing="$tmp/listing.txt"
+    tar -tzf "$archive" > "$listing"
+
+    install_prebuilt_archive "$archive" "$listing" "$tmp/home" "$tmp/archive-helper"
+    status=$?
+
+    assert_status 0 "$status" "a complete prebuilt extract should install"
+    assert_eq "new-cli" "$(cat "$tmp/home/.local/bin/caelestia")" "the new CLI should be installed"
+    assert_eq "new-data" "$(cat "$tmp/home/.local/lib/caelestia/version")" "the new data should be installed"
+    assert_eq "new-config" "$(cat "$tmp/home/.config/quickshell/caelestia/theme.qml")" \
+        "the new config tree should be installed"
+    assert_file_missing "$tmp/home/.config/quickshell/caelestia/shell.qml" \
+        "a file absent from the new archive must not survive the replacement"
+    assert_eq "new-setting" "$(cat "$tmp/home/.config/quickshell/caelestia/shell.json")" \
+        "the release's shell settings must replace the old tree"
+    rm -rf "$tmp"
+}
+
 test_privileged_copy_file_copies_the_source_with_the_requested_mode() {
     local tmp status
     tmp="$(new_tmpdir)"
@@ -570,6 +734,41 @@ test_privileged_copy_tree_requires_an_exact_binary_path_in_the_allowlist() {
     assert_file_missing "$tmp/dest/usr/bin/sudo"
 }
 
+test_path_policy_allows_prefix_entries_but_never_replaces_binaries() {
+    # The policy the root-side copy applies is the same path_matches_allowlist the host
+    # checks against, so it is exercised directly rather than by slicing the heredoc.
+    path_matches_allowlist usr/share/locale/fr/LC_MESSAGES/kcmcorners.mo 1 usr/share/locale/
+    assert_status 0 "$?" "a prefix allowlist entry must permit replacing its own files on reinstall"
+
+    path_matches_allowlist usr/bin/tool 1 usr/bin/
+    assert_status 1 "$?" "binaries stay refused on a prefix allowlist even when root-owned"
+
+    path_matches_allowlist usr/share/app/file.conf 1 usr/share/app/file.conf
+    assert_status 0 "$?" "an exact allowlist entry stays accepted"
+
+    path_matches_allowlist usr/share/app/other.conf 1 usr/share/app/file.conf
+    assert_status 1 "$?" "an exact allowlist entry does not cover a sibling file"
+
+    path_matches_allowlist etc/pam.d/login 1 etc/pam.d/
+    assert_status 1 "$?" "a sensitive path stays refused even inside a prefix allowlist"
+}
+
+test_overwriting_an_existing_root_owned_file_honours_prefix_allowlists() {
+    local tmp status
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/stage/usr/share/app" "$tmp/dest/usr/share/app"
+    printf 'new\n' > "$tmp/stage/usr/share/app/file.conf"
+    printf 'old\n' > "$tmp/dest/usr/share/app/file.conf"
+    # The destination tree must be owned by the invoking user for the copy to proceed
+    # here; the root-owned path is covered by path_matches_allowlist above.
+    privileged_copy_tree "$tmp/stage" "$tmp/dest" prefix usr/share/app/
+    status=$?
+
+    assert_status 0 "$status" "a prefix allowlist entry must permit replacing its own file"
+    assert_eq "new" "$(cat "$tmp/dest/usr/share/app/file.conf")" \
+        "the replaced file should hold the new content"
+}
+
 test_privileged_copy_tree_refuses_a_stage_that_reaches_outside_the_install_prefixes() {
     local tmp status
     tmp="$(new_tmpdir)"
@@ -701,6 +900,172 @@ test_privileged_copy_file_refuses_a_symlinked_parent() {
     assert_file_missing "$tmp/dest/source.ttf"
 }
 
+test_privileged_helper_script_stays_inside_the_bundle() {
+    local tmp script
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/scripts/lib"
+    : > "$tmp/scripts/lib/privileged-remove-path.sh"
+    script="$(BUNDLE_DIR="$tmp" privileged_helper_script)"
+    assert_eq "$tmp/scripts/lib/privileged-remove-path.sh" "$script" \
+        "the root helper must be resolved from the trusted bundle, not PATH"
+}
+
+test_caelestia_run_root_helper_uses_the_mediated_step_wrapper() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/mediated.log"
+    mkdir -p "$tmp/scripts/lib" "$tmp/bin"
+    : > "$tmp/scripts/lib/privileged-remove-path.sh"
+    stub_bin "$tmp/bin" step "
+printf 'argv=%s\n' \"\$*\" >> '$log'
+printf 'fd9=%s\n' \"\$(cat <&9)\" >> '$log'
+exit 0"
+    stub_bin "$tmp/bin" sudo 'exit 0'
+
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper remove /etc/example 0
+    )
+    status=$?
+
+    assert_status 0 "$status" "a mediated helper call should succeed"
+    assert_contains "$(cat "$log")" \
+        "argv=$tmp/scripts/lib/privileged-remove-path.sh --mode remove -- /etc/example" \
+        "the helper script must be handed to the trusted chain with its mode and path"
+    assert_contains "$(cat "$log")" "fd9=entry-token" \
+        "the mediated entry token must reach the trusted chain"
+}
+
+test_caelestia_run_root_helper_maps_modes_to_the_helper_argv() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/mediated.log"
+    mkdir -p "$tmp/scripts/lib" "$tmp/bin"
+    : > "$tmp/scripts/lib/privileged-remove-path.sh"
+    stub_bin "$tmp/bin" step "printf '%s\n' \"\$*\" >> '$log'"
+    stub_bin "$tmp/bin" sudo 'exit 0'
+
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper remove /usr/share/fonts/caelestia 1
+    )
+    status=$?
+    assert_status 0 "$status" "the recursive remove should succeed"
+    assert_contains "$(cat "$log")" \
+        "--mode remove --recursive -- /usr/share/fonts/caelestia" \
+        "a recursive remove keeps its mode and path"
+
+    : > "$log"
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper contains need /etc/ssh/sshd_config
+    )
+    status=$?
+    assert_status 0 "$status" "a content check should succeed"
+    assert_contains "$(cat "$log")" \
+        "--mode contains --needle need -- /etc/ssh/sshd_config" \
+        "the content check carries the needle and its path"
+
+    : > "$log"
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper edit-ccache /etc/makepkg.conf
+    )
+    status=$?
+    assert_status 0 "$status" "the ccache edit should succeed"
+    assert_contains "$(cat "$log")" \
+        "--mode edit-ccache -- /etc/makepkg.conf" \
+        "the ccache edit names its mode and file"
+
+    : > "$log"
+    (
+        BUNDLE_DIR="$tmp"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_root_helper rmdir-if-empty /etc/keyd
+    )
+    status=$?
+    assert_status 0 "$status" "removing an empty directory should succeed"
+    assert_contains "$(cat "$log")" \
+        "--mode rmdir-if-empty -- /etc/keyd" \
+        "the empty-directory mode names its path"
+}
+
+test_shell_process_matches_only_an_exact_quickshell_config_argument() {
+    local tmp config status
+    tmp="$(new_tmpdir)"
+    config="$tmp/missing-config.qml"
+    shell_process_argv_matches_config "$config" 0 quickshell -n -p "$config"
+    status=$?
+    assert_status 0 "$status" "quickshell -p <exact path> should match"
+    shell_process_argv_matches_config "$config" 0 /usr/bin/quickshell --path="$config"
+    status=$?
+    assert_status 0 "$status" "the long --path form should match"
+    shell_process_argv_matches_config "$config" 0 quickshell -n -p "$config.bak"
+    status=$?
+    assert_status 1 "$status" "a longer path with the target as a prefix must not match"
+    shell_process_argv_matches_config "$config" 0 bash -c "quickshell -p $config"
+    status=$?
+    assert_status 1 "$status" "a shell command line mentioning the config must not match"
+}
+
+test_shell_process_matches_config_directories_and_names() {
+    local tmp config config_dir status
+    tmp="$(new_tmpdir)"
+    config="$tmp/.config/quickshell/caelestia/shell.qml"
+    config_dir="${config%/*}"
+
+    shell_process_argv_matches_config "$config" 0 quickshell -p "$config_dir"
+    status=$?
+    assert_status 0 "$status" "quickshell -p <config directory> should match"
+    shell_process_argv_matches_config "$config" 0 quickshell --path="$config_dir/"
+    status=$?
+    assert_status 0 "$status" "the long --path form with a trailing slash should match"
+    shell_process_argv_matches_config "$config" 0 quickshell -c caelestia
+    status=$?
+    assert_status 0 "$status" "quickshell -c <config name> should match"
+    shell_process_argv_matches_config "$config" 0 quickshell --config=caelestia
+    status=$?
+    assert_status 0 "$status" "the long --config form should match"
+    shell_process_argv_matches_config "$config" 0 quickshell -ccaelestia
+    status=$?
+    assert_status 0 "$status" "the attached -c form should match"
+    shell_process_argv_matches_config "$config" 0 quickshell -c other
+    status=$?
+    assert_status 1 "$status" "a different config name must not match"
+    shell_process_argv_matches_config "$config" 0 quickshell -p "$config_dir-other"
+    status=$?
+    assert_status 1 "$status" "a sibling directory must not match"
+}
+
+test_process_file_matching_reads_exact_cmdline_arguments() {
+    local tmp config status
+    tmp="$(new_tmpdir)"
+    config="$tmp/cfg/shell.qml"
+    mkdir -p "$tmp/proc/4242" "$tmp/proc/4243" "$tmp/cfg"
+    : > "$config"
+    printf '%s\0' quickshell -n -p "$config.bak" > "$tmp/proc/4242/cmdline"
+    printf '%s\0' quickshell -n -p "$config" > "$tmp/proc/4243/cmdline"
+    CAELESTIA_PROC_ROOT="$tmp/proc" shell_process_matches_config 4242 "$config"
+    status=$?
+    assert_status 1 "$status" "the decoy process should not match"
+    CAELESTIA_PROC_ROOT="$tmp/proc" shell_process_pids "$config" > "$tmp/pids"
+    assert_eq "4243" "$(cat "$tmp/pids")" "only the exact process should be reported"
+}
+
 test_privileged_write_file_writes_content_without_a_source_path() {
     local tmp status
     tmp="$(new_tmpdir)"
@@ -712,6 +1077,68 @@ test_privileged_write_file_writes_content_without_a_source_path() {
     assert_status 0 "$status" "a generated file should be written"
     assert_eq "$(printf 'a\nb')" "$(cat "$tmp/dest/file.conf")" "with the supplied content"
     assert_eq "644" "$(stat -c %a "$tmp/dest/file.conf")" "and the requested mode"
+}
+
+test_privileged_remove_helper_refuses_what_is_outside_its_allowlist() {
+    local helper tmp
+    helper="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileged-remove-path.sh"
+    tmp="$(new_tmpdir)"
+
+    bash "$helper" --mode remove -- /var/tmp/owned 2>/dev/null
+    assert_status 1 "$?" "a path outside every allowed prefix must be refused"
+
+    bash "$helper" --mode remove -- /etc/passwd 2>/dev/null
+    assert_status 1 "$?" "an allowlist wildcard must not reach a system account file"
+
+    bash "$helper" --mode remove -- /etc/shadow 2>/dev/null
+    assert_status 1 "$?" "an allowlist wildcard must not reach the shadow file"
+
+    bash "$helper" --mode remove -- /usr/bin/sudo 2>/dev/null
+    assert_status 1 "$?" "an allowlist wildcard must not reach a system binary"
+
+    bash "$helper" --mode remove -- /etc/../etc/passwd 2>/dev/null
+    assert_status 1 "$?" "a traversal path must be refused"
+
+    bash "$helper" --mode bogus -- /etc/keyd/quickshell.conf 2>/dev/null
+    assert_status 1 "$?" "an unknown mode must be refused"
+
+    bash "$helper" --mode remove -- 2>/dev/null
+    assert_status 1 "$?" "a missing path must be refused"
+
+    bash "$helper" --mode edit-ccache -- /etc/keyd/quickshell.conf 2>/dev/null
+    assert_status 1 "$?" "an edit is only allowed for the one file it edits"
+
+    rm -rf "$tmp"
+}
+
+# A path the uninstaller names must be accepted by the helper -- the allowlist and the
+# call sites are one contract. This runs the helper's own check without touching the host.
+test_privileged_remove_helper_accepts_the_paths_the_uninstaller_names() {
+    local helper path
+    helper="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileged-remove-path.sh"
+
+    for path in \
+        /usr/share/fonts/caelestia \
+        /usr/lib/caelestia \
+        /etc/pam.d/kde-face \
+        /etc/udev/rules.d/70-uinput.rules; do
+        # The path need not exist, but its parents have to: a missing allowlisted path is
+        # a no-op success, and the helper only walks real parent directories.
+        bash "$helper" --mode remove -- "$path" 2>/dev/null
+        assert_status 0 "$?" "the helper must accept the uninstaller's path: $path"
+    done
+}
+
+test_privileged_remove_helper_handles_symlinks_inside_the_allowlist() {
+    local helper
+    helper="$(cat "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/privileged-remove-path.sh")"
+
+    assert_contains "$helper" '[[ -f "$path" || -L "$path" ]]' \
+        "a symlink the uninstaller lists must be removable itself"
+    assert_contains "$helper" 'realpath -e -- "$parent"' \
+        "system symlinked parents such as /usr/lib64 must resolve before the allowlist recheck"
+    assert_not_contains "$helper" '[[ -L "$prefix" ]] && return 1' \
+        "a distribution symlinked parent must not be rejected outright"
 }
 
 run_tests

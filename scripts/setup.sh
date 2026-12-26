@@ -325,10 +325,11 @@ else
             echo "[FATAL] Failed to copy the compiled Caelestia installer to $BIN." >&2
             exit 1
         }
-        echo "$(tui_version)" > "$STAMP"
+        tui_version > "$STAMP"
     fi
 fi
 
+# shellcheck disable=SC2317
 cleanup_install_state() {
     stty sane 2>/dev/null || true
     kill "${SPINNER_PID:-}" 2>/dev/null || true
@@ -422,4 +423,4 @@ if [[ $_exit_code -ne 0 ]]; then
     fi
 fi
 
-exit $_exit_code
+exit "$_exit_code"

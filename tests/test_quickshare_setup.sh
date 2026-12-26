@@ -304,7 +304,9 @@ run_configure_quick_share() {
     local bundle="$1" packaged_status="$2" log="${3:-/dev/null}" sudo_status="${4:-0}"
     env BUNDLE_DIR="$bundle" CONFIGURE_LOG="$log" PACKAGED="$packaged_status" SUDO_STATUS="$sudo_status" \
         INSTALL_FS="$REPO_ROOT/scripts/lib/install-fs.sh" \
+        ROOT_HELPER="$REPO_ROOT/scripts/lib/root-helper.sh" \
         bash -c 'source "$INSTALL_FS"
+source "$ROOT_HELPER"
 install_is_packaged() { return "$PACKAGED"; }
 skip() { printf "SKIP %s\n" "$*"; }
 warn() { printf "WARN %s\n" "$*"; }

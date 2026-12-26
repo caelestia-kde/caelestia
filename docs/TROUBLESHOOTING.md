@@ -1710,7 +1710,7 @@ all depends on what the artifact is for:
 
 | Artifact | No published checksum | On mismatch |
 |---|---|---|
-| Prebuilt shell tarball (`08-build-shell.sh`, extracted over `$HOME`) | Warns and extracts | Builds the shell locally instead |
+| Prebuilt shell tarball (`08-build-shell.sh`, installed over `$HOME`) | Warns and extracts | Builds the shell locally instead |
 | Prebuilt installer binary (executed straight away) | Compiles the installer locally instead | Same |
 | Prebuilt CAVA SDK (unpacked into `/usr` as root) | Warns and unpacks | Not unpacked; `libcava` comes from the repositories instead |
 
@@ -1779,7 +1779,7 @@ If the `.knsv` archive is corrupted or konsave can't be installed:
 
 ### 9.4 Shell RC Files Not Cleaned
 
-The uninstaller uses state files (`shellrc/bashrc.state`, etc.) to determine whether to restore or remove shell config files. If these are missing (older installer version), a fallback `sed` cleanup removes `QML2_IMPORT_PATH` and `CAELESTIA_LIB_DIR` lines.
+The uninstaller uses state files (`shellrc/bashrc.state`, etc.) to determine whether to restore or remove shell config files. If these are missing (older installer version), a fallback `sed` cleanup removes `QML2_IMPORT_PATH` and `CAELESTIA_LIB_DIR` lines. When a `[caelestia state]` backup is selected, the rc files are still taken from the pre-install snapshot, not from the themed one.
 
 ### 9.5 The Login Shell Is Not Changed Back
 
@@ -1819,6 +1819,8 @@ user's own:
   `stolen-screen-edges.json` are removed: they are crash recovery that only the
   running shell can act on, and with the shell gone they would strand the KDE
   shortcuts it took.
+- System files still owned by an installed package, including package-provided `/usr`
+  trees and files. The package manager remains responsible for removing them.
 - `~/.config/caelestia-update/` and `~/.cache/caelestia-update-repo`: the updater's
   checkout and cache. Remove them yourself with the command in [10.1](#101-fixing-caelestia-updater-recommended).
 

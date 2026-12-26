@@ -6,21 +6,27 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/log.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/download.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/privileges.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/checksum.sh"
 
 BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR not set}"
 SRC_DIR="$BUNDLE_DIR/src"
 DOTS_DIR="$SRC_DIR/dots"
 EXTRA_DIR="$SRC_DIR/dots-extra"
+DEPLOYED_DIR="$(deployed_cache_dir)"
 
 echo
 echo "  Optional Components"
 echo ""
 
 deploy_file() {
-    local src="$1" dst="$2"
+    local src="$1" dst="$2" label stamp
     if [[ -f "$src" ]]; then
         mkdir -p "$(dirname "$dst")"
         cp "$src" "$dst"
+        label="$(optional_label "$dst")"
+        stamp="$(deployed_stamp_path "$label")"
+        mkdir -p "$DEPLOYED_DIR"
+        config_checksum "$dst" > "$stamp"
         echo "    Deployed: $dst"
     else
         echo "    [WARN] Missing optional file: $src"

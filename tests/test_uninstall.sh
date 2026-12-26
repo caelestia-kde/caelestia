@@ -121,7 +121,57 @@ run_uninstall_with_answers() {
 run_uninstall_in_sandbox() {
     local tmp="$1"
     shift
-    run_uninstall_with_answers "$tmp" 'y\nn\nn\nn\n' "$@"
+    run_uninstall_with_answers "$tmp" 'y\nn\nn\nn\nn\n' "$@"
+}
+
+# Runs a copy of the uninstaller from its own bundle, so the checkout it runs from
+# can differ from the one that installed the shell.
+run_uninstall_from_bundle() {
+    local tmp="$1" bundle="$2"
+    local home="$tmp/home" bin="$tmp/bin"
+
+    (
+        cd "$bundle" || exit 1
+        printf 'y\nn\nn\nn\n' \
+            | env -i \
+                HOME="$home" \
+                PATH="$bin:/usr/bin:/bin" \
+                TMPDIR="$tmp" \
+                CAELESTIA_SUDO_PRIMED=1 \
+                CAELESTIA_SUDO_BIN="$bin/sudo" \
+                CAELESTIA_SUDO_MEDIATED=1 \
+                CAELESTIA_SUDO_SHIM="$bin/sudo" \
+                bash "$bundle/uninstall.sh" >"$tmp/uninstall.log" 2>&1
+    )
+    printf '%s\n' "$?"
+}
+
+make_uninstall_bundle() {
+    local root="$1"
+    mkdir -p "$root/scripts/lib" "$root/src/bin"
+    cp "$UNINSTALL_SCRIPT" "$root/uninstall.sh"
+    cp "$REPO_ROOT"/scripts/lib/*.sh "$root/scripts/lib/"
+}
+
+# Runs the uninstaller with --yes and no stdin at all, the way the TUI's
+# non-interactive path does.
+run_uninstall_yes() {
+    local tmp="$1"
+    local home="$tmp/home" bin="$tmp/bin"
+
+    (
+        cd "$REPO_ROOT" || exit 1
+        env -i \
+            HOME="$home" \
+            PATH="$bin:/usr/bin:/bin" \
+            TMPDIR="$tmp" \
+            CAELESTIA_SUDO_PRIMED=1 \
+            CAELESTIA_SUDO_BIN="$bin/sudo" \
+            CAELESTIA_SUDO_MEDIATED=1 \
+            CAELESTIA_SUDO_SHIM="$bin/sudo" \
+            bash "$UNINSTALL_SCRIPT" --yes </dev/null >"$tmp/uninstall.log" 2>&1
+    )
+    printf '%s\n' "$?"
 }
 
 test_the_uninstaller_removes_stranded_shortcut_recovery_files() {
@@ -451,6 +501,32 @@ test_the_uninstaller_defaults_to_a_clean_backup_over_a_themed_one() {
         "the default selection must not land on the themed backup"
 }
 
+test_the_uninstaller_restores_the_shell_rc_from_the_undo_backup_not_the_themed_one() {
+    local tmp status home clean themed
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    clean="$home/caelestia-kde/backups/20260101_000000"
+    themed="$home/caelestia-kde/backups/20260202_000000"
+    mkdir -p "$clean/shellrc" "$clean/.config" "$themed/shellrc" "$themed/.config"
+    printf 'install\n' > "$clean/install-backup"
+    printf '/bin/sh\n' > "$clean/previous_shell.txt"
+    printf 'present\n' > "$clean/shellrc/bashrc.state"
+    printf '# original pre-install bashrc\n' > "$clean/shellrc/bashrc"
+    printf 'install\n' > "$themed/install-backup"
+    printf 'present\n' > "$themed/shellrc/bashrc.state"
+    printf '# caelestia bashrc from the themed backup\n' > "$themed/shellrc/bashrc"
+    printf '[org.kde.kdecoration2]\nlibrary=org.kde.darkly\ntheme=@darkly\n' > "$themed/.config/kwinrc"
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n1\ny\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_contains "$home/.bashrc" "# original pre-install bashrc" \
+        "a themed backup must not put Caelestia's own shell rc back"
+    assert_file_not_contains "$home/.bashrc" "# caelestia bashrc from the themed backup" \
+        "the undo backup is the pre-install snapshot, not the themed one"
+}
+
 test_the_uninstaller_reapplies_stolen_shortcuts_after_a_backup_restore() {
     local tmp status home backup
     tmp="$(new_tmpdir)"
@@ -695,6 +771,523 @@ test_the_uninstaller_leaves_konsole_files_alone_without_any_record() {
         "a konsolerc with no install record behind it must not be treated as installer output"
     assert_file_exists "$home/.local/share/konsole/Profile 1.profile" \
         "the same goes for a Konsole profile"
+}
+
+test_the_uninstaller_keeps_a_locally_modified_starship_config_without_a_backup() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.cache/caelestia-kde/deployed"
+    printf 'modified by the user\n' > "$home/.config/starship.toml"
+    printf 'not-the-starship-checksum\n' > "$home/.cache/caelestia-kde/deployed/starship.toml.sha256"
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_exists "$home/.config/starship.toml" \
+        "a starship.toml the user changed must survive an uninstall with no backup"
+    assert_contains "$(cat "$home/.config/starship.toml")" "modified by the user"
+}
+
+test_the_uninstaller_removes_an_unmodified_starship_config_without_a_backup() {
+    local tmp status home stamp
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.cache/caelestia-kde/deployed"
+    printf 'clean\n' > "$home/.config/starship.toml"
+    stamp="$(printf 'clean\n' | sha256sum | awk '{print $1}')"
+    printf '%s\n' "$stamp" > "$home/.cache/caelestia-kde/deployed/starship.toml.sha256"
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_missing "$home/.config/starship.toml" \
+        "a starship.toml the installer wrote and nobody changed should be removed"
+}
+
+test_the_uninstaller_yes_flag_takes_the_confirmation_default() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+
+    status="$(run_uninstall_yes "$tmp")"
+    assert_status 0 "$status" "uninstall.sh --yes must run without a terminal"
+    assert_file_missing "$home/.config/quickshell/caelestia" \
+        "--yes must actually uninstall the shell"
+    assert_not_contains "$(cat "$tmp/uninstall.log")" "Uninstall cancelled"
+}
+
+test_the_uninstaller_yes_flag_keeps_the_installer_cache_by_default() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.cache/caelestia-kde"
+    printf 'cached\n' > "$home/.cache/caelestia-kde/marker"
+
+    status="$(run_uninstall_yes "$tmp")"
+    assert_status 0 "$status" "uninstall.sh --yes must complete"
+    assert_file_exists "$home/.cache/caelestia-kde/marker" \
+        "--yes takes the prompt default: the installer cache is kept"
+}
+
+test_the_uninstaller_asks_about_the_cache_before_mutating_anything() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.cache/caelestia-kde"
+    printf 'cached\n' > "$home/.cache/caelestia-kde/marker"
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\ny\nn\nn\n')"
+    assert_status 0 "$status" "answering yes to cache removal should complete"
+    assert_file_missing "$home/.cache/caelestia-kde" \
+        "the cache decision must take effect"
+    assert_contains "$(cat "$tmp/uninstall.log")" "Removed installer cache" \
+        "the cache decision must be reported"
+}
+
+test_the_uninstaller_yes_flag_picks_the_clean_preinstall_backup() {
+    local tmp status home clean themed
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    clean="$home/caelestia-kde/backups/20260101_000000"
+    themed="$home/caelestia-kde/backups/20260202_000000"
+    mkdir -p "$clean/.config" "$themed/.config"
+    printf 'install\n' > "$clean/install-backup"
+    printf 'install\n' > "$themed/install-backup"
+    printf '[KDE]\nwidgetStyle=Darkly\n' > "$themed/.config/kdeglobals"
+    printf '[General]\nColorScheme=BreezeLight\n' > "$clean/.config/kdeglobals"
+
+    status="$(run_uninstall_yes "$tmp")"
+    assert_status 0 "$status" "uninstall.sh --yes must complete"
+    assert_file_contains "$home/.config/kdeglobals" "ColorScheme=BreezeLight" \
+        "--yes restores the clean pre-install snapshot, not the themed one"
+}
+
+test_the_uninstaller_yes_flag_can_be_enabled_by_environment() {
+    local tmp status home
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+
+    status="$(
+        cd "$REPO_ROOT" || exit 1
+        env -i \
+            HOME="$home" \
+            PATH="$tmp/bin:/usr/bin:/bin" \
+            TMPDIR="$tmp" \
+            CAELESTIA_SUDO_PRIMED=1 \
+            CAELESTIA_SUDO_BIN="$tmp/bin/sudo" \
+            CAELESTIA_SUDO_MEDIATED=1 \
+            CAELESTIA_SUDO_SHIM="$tmp/bin/sudo" \
+            CAELESTIA_ASSUME_YES=1 \
+            bash "$UNINSTALL_SCRIPT" </dev/null >"$tmp/uninstall.log" 2>&1
+        printf '%s\n' "$?"
+    )"
+    assert_status 0 "$status" "CAELESTIA_ASSUME_YES=1 must run without a terminal"
+    assert_file_missing "$home/.config/quickshell/caelestia"
+}
+
+test_the_uninstaller_help_documents_yes() {
+    local out=""
+    out="$(bash "$UNINSTALL_SCRIPT" --help 2>&1)"
+    assert_status 0 "$?" "uninstall.sh --help should succeed"
+    assert_contains "$out" "--yes" "the help should document --yes"
+}
+
+test_the_uninstaller_removes_the_login_screen_fonts() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { :; }
+        warn() { :; }
+        caelestia_run_root_helper() { printf '%s %s\n' "$1" "$2" >> "$log"; }
+        remove_system_tree /usr/share/fonts/caelestia
+    )
+    status=$?
+
+    assert_status 0 "$status" "removing the login screen fonts should succeed"
+    assert_contains "$(cat "$log" 2>/dev/null)" \
+        "remove /usr/share/fonts/caelestia" \
+        "the system-wide login screen fonts the installer mirrors must be removed"
+    rm -rf "$tmp"
+}
+
+test_the_uninstaller_leaves_system_files_owned_by_a_package() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'printf "/usr/share/fonts/ttf-rubik-vf/owned.ttf is owned by caelestia-shell 1.0\n"'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { printf 'skip:%s\n' "$*"; }
+        warn() { :; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf 'helper-ran\n' >> "$log"; }
+        remove_system_file /usr/share/fonts/ttf-rubik-vf/owned.ttf
+        remove_system_tree /usr/share/fonts/ttf-rubik-vf
+    ) > "$tmp/out" 2>&1
+    status=$?
+
+    assert_status 0 "$status" "a package-managed file and directory should be reported as kept"
+    assert_contains "$(cat "$tmp/out")" "Kept package-managed file:" \
+        "a package-managed file must be named in the reason it was kept"
+    assert_contains "$(cat "$tmp/out")" "Kept package-managed directory:" \
+        "a package-managed directory must be named in the reason it was kept"
+    assert_not_contains "$(cat "$log" 2>/dev/null)" "helper-ran" \
+        "neither a package-owned file nor directory may reach the root helper"
+    rm -rf "$tmp"
+}
+
+test_the_uninstaller_does_not_run_file_tools_directly_as_root() {
+    local script helper system
+    script="$(cat "$UNINSTALL_SCRIPT")"
+    helper="$(cat "$REPO_ROOT/scripts/lib/privileged-remove-path.sh")"
+    system="$(cat "$REPO_ROOT/scripts/lib/uninstall-system.sh")"
+
+    assert_not_contains "$script" 'caelestia_sudo rm ' "rm must go through the cleanup helper"
+    assert_not_contains "$script" 'caelestia_sudo rmdir ' "rmdir must go through the cleanup helper"
+    assert_not_contains "$script" 'caelestia_sudo grep ' "grep must go through the cleanup helper"
+    assert_not_contains "$script" 'caelestia_sudo sed ' "sed must go through the cleanup helper"
+    assert_contains "$helper" 'grep -Fqx' \
+        "the mediated helper owns the content check, not a sudo grep in the uninstaller"
+    assert_contains "$system" 'caelestia_run_root_helper rmdir-if-empty /etc/keyd' \
+        "the keyd directory may only be removed when it is empty"
+    assert_not_contains "$system" 'caelestia_run_root_helper remove /etc/keyd 1' \
+        "the keyd directory must not be removed recursively"
+    assert_contains "$helper" 'rmdir --ignore-fail-on-non-empty' \
+        "the helper owns the empty-directory cleanup"
+}
+
+test_remove_system_file_keeps_a_path_the_package_manager_owns() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'printf "/usr/share/fonts/ttf-rubik-vf/owned.ttf is owned by caelestia-shell 1.0\n"'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { printf 'ok:%s\n' "$*"; }
+        skip() { printf 'skip:%s\n' "$*"; }
+        warn() { printf 'warn:%s\n' "$*"; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf 'helper-ran\n' >> "$log"; }
+        remove_system_file /usr/share/fonts/ttf-rubik-vf/owned.ttf
+    )
+    status=$?
+
+    assert_status 0 "$status" "a package-owned file should be reported as kept, not an error"
+    assert_not_contains "$(cat "$log" 2>/dev/null)" "helper-ran" \
+        "the root helper must not be invoked for a file a package still owns"
+}
+
+test_remove_system_file_keeps_a_path_owned_by_another_package() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'printf "/usr/share/kwin/shaders/shapecorners.frag is owned by kwin-effect-rounded-corners 1.0\n"'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { printf 'skip:%s\n' "$*"; }
+        warn() { :; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf 'helper-ran\n' >> "$log"; }
+        remove_system_file /usr/share/kwin/shaders/shapecorners.frag
+    )
+    status=$?
+
+    assert_status 0 "$status" "a file owned by another package should be reported as kept"
+    assert_not_contains "$(cat "$log" 2>/dev/null)" "helper-ran" \
+        "another package's file must not reach the root helper"
+}
+
+test_remove_system_file_removes_an_unowned_path_named_caelestia() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'printf "error: No package owns /usr/share/fonts/caelestia\n" >&2; exit 1'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { :; }
+        warn() { :; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf '%s %s\n' "$1" "$2" >> "$log"; }
+        remove_system_tree /usr/share/fonts/caelestia
+    )
+    status=$?
+
+    assert_status 0 "$status" "an unowned path should be removed through the helper"
+    assert_contains "$(cat "$log" 2>/dev/null)" \
+        "remove /usr/share/fonts/caelestia" \
+        "the package manager's error text must not make an unowned path look owned"
+}
+
+test_remove_system_file_delegates_an_unowned_path_to_the_root_helper() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/helper.log"
+    mkdir -p "$tmp/bin"
+    stub_bin "$tmp/bin" pacman 'exit 1'
+
+    (
+        source "$REPO_ROOT/scripts/lib/uninstall-system.sh"
+        ok() { :; }
+        skip() { :; }
+        warn() { :; }
+        BASE_DISTRO=arch
+        PATH="$tmp/bin:$PATH"
+        caelestia_run_root_helper() { printf '%s %s\n' "$1" "$2" >> "$log"; }
+        remove_system_file /usr/share/fonts/ttf-rubik-vf/unowned.ttf
+    )
+    status=$?
+
+    assert_status 0 "$status" "an unowned file should be removed through the helper"
+    assert_contains "$(cat "$log" 2>/dev/null)" \
+        "remove /usr/share/fonts/ttf-rubik-vf/unowned.ttf" \
+        "the root helper is handed the unowned path"
+}
+
+test_mediated_root_helpers_keep_shell_script_trust() {
+    local tmp log status
+    tmp="$(new_tmpdir)"
+    log="$tmp/step.log"
+    mkdir -p "$tmp/bin"
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/helper.sh"
+    stub_bin "$tmp/bin" step "printf 'argv=%s\n' \"\$*\" >> '$log'
+printf 'token=%s\n' \"\$(cat <&9)\" >> '$log'
+exit 0"
+    stub_bin "$tmp/bin" sudo 'exit 0'
+
+    (
+        source "$REPO_ROOT/scripts/lib/privileges.sh"
+        CAELESTIA_SUDO_MEDIATED=1
+        CAELESTIA_SUDO_SHIM="$tmp/bin/sudo"
+        CAELESTIA_SUDO_ENTRY_TOKEN=entry-token
+        caelestia_run_trusted_script "$tmp/helper.sh" --mode remove
+    )
+    status=$?
+
+    assert_status 0 "$status" "a mediated trusted script should run through the step chain"
+    assert_contains "$(cat "$log")" "argv=$tmp/helper.sh --mode remove" \
+        "the helper runs with its arguments through the trusted chain"
+    assert_contains "$(cat "$log")" "token=entry-token" \
+        "the mediated token must be passed to that trusted chain"
+    rm -rf "$tmp"
+}
+
+test_the_uninstaller_stops_only_shell_processes_for_its_config() {
+    local tmp status home config
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    config="$home/.config/quickshell/caelestia/shell.qml"
+    : > "$config"
+
+    status="$(run_uninstall_in_sandbox "$tmp" CAELESTIA_PROC_ROOT="$tmp/proc")"
+    assert_status 0 "$status" "a plain uninstall should complete with a process tree"
+    assert_not_contains "$(cat "$UNINSTALL_SCRIPT")" 'pkill -f "caelestia shell"' \
+        "the uninstaller must not kill every process whose command mentions caelestia shell"
+    assert_not_contains "$(cat "$UNINSTALL_SCRIPT")" 'pkill -f "quickshell.*caelestia"' \
+        "or every quickshell command with caelestia somewhere on it"
+    assert_not_contains "$(cat "$UNINSTALL_SCRIPT")" 'pgrep -f' \
+        "shell status checks must also use exact argv matching"
+}
+
+test_the_uninstaller_removes_optional_files_it_left_unmodified() {
+    local tmp status home stamp
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    mkdir -p "$home/.config/Code/User" "$home/.config/zed" "$home/.local/bin"
+    printf '{"editor.fontFamily": "Rubik"}\n' > "$home/.config/Code/User/settings.json"
+    printf '{"theme": "caelestia"}\n' > "$home/.config/zed/settings.json"
+    printf 'appimage\n' > "$home/.local/bin/todoist.AppImage"
+    mkdir -p "$home/.cache/caelestia-kde/deployed"
+    stamp="$(printf '{"editor.fontFamily": "Rubik"}\n' | sha256sum | awk '{print $1}')"
+    printf '%s\n' "$stamp" > "$home/.cache/caelestia-kde/deployed/optional_.config_Code_User_settings.json.sha256"
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_missing "$home/.config/Code/User/settings.json" \
+        "an optional file the installer left unmodified must be removed"
+    assert_file_exists "$home/.config/zed/settings.json" \
+        "an optional file with no install record must be left alone"
+    assert_file_missing "$home/.local/bin/todoist.AppImage" \
+        "the AppImage the installer downloaded must be removed"
+}
+
+test_the_uninstaller_restores_a_backup_with_its_symlinks_and_mode() {
+    local tmp status home backup
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    backup="$home/caelestia-kde/backups/20260101_000000"
+    mkdir -p "$backup/.config/kitty" "$home/.config/kitty"
+    printf 'install\n' > "$backup/install-backup"
+    printf 'kitty conf\n' > "$backup/.config/kitty/kitty.conf"
+    chmod 600 "$backup/.config/kitty/kitty.conf"
+    touch -d "2020-01-01 00:00:00" "$backup/.config/kitty/kitty.conf"
+    ln -s kitty.conf "$backup/.config/kitty/current.conf"
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_eq "600" "$(stat -c %a "$home/.config/kitty/kitty.conf" 2>/dev/null)" \
+        "restoring from backup must keep the file's mode"
+    assert_eq "$(stat -c '%Y' "$backup/.config/kitty/kitty.conf")" \
+        "$(stat -c '%Y' "$home/.config/kitty/kitty.conf" 2>/dev/null)" \
+        "restoring from backup must keep the file's timestamp, like the install did"
+    [[ -L "$home/.config/kitty/current.conf" ]] ||
+        fail "restoring from backup must keep symlinks as symlinks"
+}
+
+test_the_uninstaller_removes_the_konsave_venv_it_created_for_the_restore() {
+    local tmp status home backup venv
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    backup="$home/caelestia-kde/backups/20260101_000000"
+    venv="$home/.cache/caelestia-kde/konsave-venv"
+    mkdir -p "$backup"
+    printf 'install\n' > "$backup/install-backup"
+    printf 'knsv\n' > "$backup/caelestia-preinstall.knsv"
+
+    # No konsave on PATH: the uninstaller builds its own throwaway venv for the restore.
+    stub_bin "$tmp/bin" python3 '
+if [[ "$1" == "-m" && "$2" == "venv" ]]; then
+    mkdir -p "$3/bin"
+    printf "#!/bin/bash\nexit 0\n" > "$3/bin/konsave"
+    printf "#!/bin/bash\nexit 0\n" > "$3/bin/python"
+    chmod +x "$3/bin/konsave" "$3/bin/python"
+fi
+exit 0'
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_file_missing "$venv" \
+        "the konsave venv created for one restore must not be left in the cache"
+}
+
+test_the_uninstaller_strips_rcs_that_were_not_restored_from_backup() {
+    local tmp status home backup
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    backup="$home/caelestia-kde/backups/20260101_000000"
+    mkdir -p "$backup/shellrc"
+    printf 'install\n' > "$backup/install-backup"
+    printf 'present\n' > "$backup/shellrc/bashrc.state"
+    printf '# original bashrc\n' > "$backup/shellrc/bashrc"
+    printf 'missing\n' > "$backup/shellrc/zshrc.state"
+    cat > "$home/.zshrc" <<'EOF'
+export PATH="$HOME/.local/bin:$PATH"
+export CAELESTIA_LIB_DIR="$HOME/.local/lib/caelestia"
+EOF
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_contains "$(cat "$home/.bashrc")" "# original bashrc" \
+        "the restored bashrc must come back exactly from backup"
+    assert_not_contains "$(cat "$home/.zshrc")" "CAELESTIA_LIB_DIR" \
+        "a zshrc that was not restored still needs the installer's env line removed"
+}
+
+test_the_uninstaller_removes_commands_the_running_checkout_does_not_list() {
+    local tmp status home bundle
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    bundle="$tmp/other-checkout"
+    make_uninstall_bundle "$bundle"
+    printf '#!/bin/sh\n' > "$home/.local/bin/caelestia-color"
+    printf '#!/bin/sh\n' > "$home/.local/bin/caelestia-verify-install"
+
+    status="$(run_uninstall_from_bundle "$tmp" "$bundle")"
+    assert_status 0 "$status" "the uninstall should complete from another checkout"
+
+    assert_file_missing "$home/.local/bin/caelestia-color" \
+        "a command the installing checkout deployed must still be removed"
+    assert_file_missing "$home/.local/bin/caelestia-verify-install" \
+        "the running checkout's src/bin listing must not decide what is removed"
+}
+
+test_the_uninstaller_resets_every_desktop_shortcut_the_services_step_cleared() {
+    local tmp status home backup writes i
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+    home="$tmp/home"
+    backup="$home/caelestia-kde/backups/20260101_000000"
+    mkdir -p "$backup/.config"
+    printf 'install\n' > "$backup/install-backup"
+
+    status="$(run_uninstall_with_answers "$tmp" 'y\nn\n\nn\n')"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    writes="$(cat "$tmp/kwriteconfig.log" 2>/dev/null)"
+    for i in $(seq 1 10); do
+        assert_contains "$writes" \
+            "--file kglobalshortcutsrc --group kwin --key Switch to Desktop $i none,none,Switch to Desktop $i" \
+            "06-services.sh clears Switch to Desktop $i; the revert has to reset it"
+    done
+}
+
+test_the_uninstaller_clears_the_login_screen_wallpaper_image_it_set() {
+    local tmp status
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    assert_contains "$(cat "$tmp/kwriteconfig.log" 2>/dev/null)" \
+        "--file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image --delete" \
+        "the image path 04-deploy-kde.sh wrote must not outlive the uninstall"
+}
+
+test_the_uninstaller_clears_the_face_auth_and_terminal_keys_the_installer_set() {
+    local tmp status writes
+    tmp="$(new_tmpdir)"
+    make_uninstall_sandbox "$tmp" >/dev/null
+
+    status="$(run_uninstall_in_sandbox "$tmp")"
+    assert_status 0 "$status" "the uninstall should complete"
+
+    writes="$(cat "$tmp/kwriteconfig.log" 2>/dev/null)"
+    assert_contains "$writes" \
+        "--file kscreenlockerrc --group Authenticators --key Face --delete" \
+        "08-build-shell.sh can force Face authentication on; the uninstall must clear it"
+    assert_contains "$writes" \
+        "--file kdeglobals --group General --key TerminalApplication --delete" \
+        "09-system-tweaks.sh sets Konsole as the default terminal; the uninstall must clear it"
+    assert_contains "$writes" \
+        "--file kdeglobals --group General --key TerminalService --delete" \
+        "the terminal service key is set with the terminal application and must be cleared too"
 }
 
 run_tests

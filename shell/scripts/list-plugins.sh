@@ -40,7 +40,11 @@ for source_type in bundled user; do
         path="${p%/}"
         manifest=""
         [ -f "${p}metadata.json" ] && manifest="$(<"${p}metadata.json")"
-        [ $first -eq 1 ] && first=0 || printf ","
+        if [ "$first" -eq 1 ]; then
+            first=0
+        else
+            printf ","
+        fi
         printf '\n  {"id":"%s","path":"%s","source":"%s","manifest":"%s"}' \
             "$(json_string "$name")" "$(json_string "$path")" "$(json_string "$source_type")" "$(json_string "$manifest")"
     done

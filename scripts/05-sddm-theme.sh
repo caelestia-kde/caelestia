@@ -436,9 +436,11 @@ if command -v kwriteconfig6 >/dev/null 2>&1; then
         PREVIOUS_CURRENT="$(kreadconfig6 --file /etc/sddm.conf --group Theme --key Current 2>/dev/null || true)"
         printf '%s\n' "${PREVIOUS_CURRENT:-#none}" > "$SDDM_CONF_BACKUP"
     fi
-    caelestia_sudo kwriteconfig6 --file /etc/sddm.conf --group Theme --key Current "$THEME_NAME" 2>/dev/null \
-        && ok "Theme selected in /etc/sddm.conf as well." \
-        || warn "Could not write to /etc/sddm.conf; the drop-in is the only selection."
+    if caelestia_sudo kwriteconfig6 --file /etc/sddm.conf --group Theme --key Current "$THEME_NAME" 2>/dev/null; then
+        ok "Theme selected in /etc/sddm.conf as well."
+    else
+        warn "Could not write to /etc/sddm.conf; the drop-in is the only selection."
+    fi
 fi
 fi
 

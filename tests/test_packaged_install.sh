@@ -143,8 +143,8 @@ test_shared_runtime_files_have_one_cmake_owner() {
         "prebuilt installs should require the CMake-owned CLI tree"
     assert_contains "$build_script" "grep -q '^lib/caelestia/' \"\$listing\"" \
         "prebuilt installs should require the source data tree"
-    assert_contains "$build_script" 'tar -C "$HOME/.local" -xzf "$tmp_archive" lib bin' \
-        "prebuilt installs should extract the CMake-owned CLI tree"
+    assert_contains "$build_script" 'install_prebuilt_archive "$tmp_archive" "$listing" "$HOME"' \
+        "prebuilt installs should replace the CMake-owned trees transactionally"
     assert_not_contains "$build_script" 'bin share' \
         "prebuilt installs should not introduce a second data layout"
     assert_contains "$build_script" 'falling back to a local build' \

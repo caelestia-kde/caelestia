@@ -13,6 +13,7 @@ fi
 module="pam_${provider}.so"
 if [ -n "${CAELESTIA_FACE_PAM_FILES:-}" ]; then
     set -f
+    # shellcheck disable=SC2086
     set -- $CAELESTIA_FACE_PAM_FILES
 else
     set -- /etc/pam.d/kde-face /usr/lib/pam.d/kde-face /usr/lib64/pam.d/kde-face
