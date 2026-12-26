@@ -7287,7 +7287,7 @@ Click to continue</source>
   <context>
     <name>DockManager</name>
     <message>
-      <location filename="../services/DockManager.qml" line="+338"/>
+      <location filename="../services/DockManager.qml" line="+340"/>
       <source>Nexus</source>
       <translation type="unfinished"/>
     </message>
@@ -8494,29 +8494,19 @@ Click to continue</source>
   <context>
     <name>GameMode</name>
     <message>
-      <location filename="../services/GameMode.qml" line="+184"/>
+      <location filename="../services/GameMode.qml" line="+137"/>
       <source>Game mode enabled</source>
       <translation>Mod de joc activat</translation>
     </message>
     <message>
-      <location line="+1"/>
-      <source>Disabled Hyprland animations, blur, gaps and shadows</source>
-      <translation>Animații hidrice dezactivate, încețoșate, lacune și umbre</translation>
-    </message>
-    <message>
-      <location line="+1"/>
+      <location line="+0"/>
       <source>Paused video wallpaper, disabled blur and animations</source>
       <translation>Imaginea video oprită, blur și animații dezactivate</translation>
     </message>
     <message>
-      <location line="+8"/>
+      <location line="+2"/>
       <source>Game mode disabled</source>
       <translation>Mod de joc dezactivat</translation>
-    </message>
-    <message>
-      <location line="+1"/>
-      <source>Hyprland settings restored</source>
-      <translation>Setări Hyprland restaurate</translation>
     </message>
     <message>
       <location line="+0"/>
@@ -8527,7 +8517,7 @@ Click to continue</source>
   <context>
     <name>GameModePage</name>
     <message>
-      <location filename="../modules/nexus/pages/services/GameModePage.qml" line="+19"/>
+      <location filename="../modules/nexus/pages/services/GameModePage.qml" line="+18"/>
       <source>Game Mode</source>
       <translation type="unfinished"/>
     </message>
@@ -8558,36 +8548,6 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <source>Hyprland overrides</source>
-      <translation>Suprascrieri de hidrați</translation>
-    </message>
-    <message>
-      <location line="+4"/>
-      <source>Disable animations</source>
-      <translation>Dezactivează animațiile</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable blur</source>
-      <translation>Dezactivează blur</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable gaps and rounding</source>
-      <translation>Dezactivează golurile și rotunjește</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable shadows</source>
-      <translation>Dezactivează umbre</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable window transparency</source>
-      <translation>Dezactivează transparența ferestrei</translation>
-    </message>
-    <message>
-      <location line="+8"/>
       <source>KDE desktop effects</source>
       <translation type="unfinished"/>
     </message>
@@ -8597,7 +8557,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="+5"/>
+      <location line="+4"/>
       <source>Animations</source>
       <translation>Animații</translation>
     </message>
@@ -9967,7 +9927,7 @@ Click to continue</source>
   <context>
     <name>Kwin</name>
     <message>
-      <location filename="../services/Kwin.qml" line="+591"/>
+      <location filename="../services/Kwin.qml" line="+583"/>
       <source>Caps lock enabled</source>
       <translation>Caps Location activat</translation>
     </message>
@@ -10015,11 +9975,6 @@ Click to continue</source>
       <location line="+0"/>
       <source>Layout changed to: %1</source>
       <translation>Layout schimbat la: %1</translation>
-    </message>
-    <message>
-      <location line="+60"/>
-      <source>Reload devices</source>
-      <translation>Reîncarcă dispozitivele</translation>
     </message>
   </context>
   <context>
@@ -14517,12 +14472,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="-86"/>
-      <location line="+3260"/>
+      <location line="+3230"/>
       <source>Transparency</source>
       <translation>Transparență</translation>
     </message>
     <message>
-      <location line="-3259"/>
+      <location line="-3229"/>
       <source>Enable transparency across the shell</source>
       <translation>Activează transparența pe întregul caroserie</translation>
     </message>
@@ -14573,12 +14528,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2571"/>
+      <location line="+2541"/>
       <source>Animation speed</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2570"/>
+      <location line="-2540"/>
       <source>Multiplier applied to every animation duration</source>
       <translation type="unfinished"/>
     </message>
@@ -14614,13 +14569,13 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+3495"/>
+      <location line="+3465"/>
       <location line="+6"/>
       <source>Window Corners</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-3495"/>
+      <location line="-3465"/>
       <source>Blur deform</source>
       <translation>Deformare Blur</translation>
     </message>
@@ -14638,12 +14593,12 @@ Click to continue</source>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+1776"/>
+      <location line="+1746"/>
       <source>Apps</source>
       <translation>Aplicații</translation>
     </message>
     <message>
-      <location line="-1785"/>
+      <location line="-1755"/>
       <source>All apps</source>
       <translation>Toate aplicațiile</translation>
     </message>
@@ -14678,12 +14633,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+2398"/>
+      <location line="+2368"/>
       <source>Discord Rich Presence</source>
       <translation>Prezență Discord Rich</translation>
     </message>
     <message>
-      <location line="-2420"/>
+      <location line="-2390"/>
       <source>Auto-detect Steam games</source>
       <translation>Auto detectare jocuri Steam</translation>
     </message>
@@ -14756,7 +14711,7 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2491"/>
+      <location line="+2461"/>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -14771,7 +14726,7 @@ Click to continue</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2551"/>
+      <location line="-2521"/>
       <source>Notification and feedback sounds</source>
       <translation type="unfinished"/>
     </message>
@@ -14807,12 +14762,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+287"/>
-      <location line="+2412"/>
+      <location line="+2382"/>
       <source>App menu</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2743"/>
+      <location line="-2713"/>
       <source>Show application icon</source>
       <translation type="unfinished"/>
     </message>
@@ -14898,12 +14853,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+279"/>
-      <location line="+2416"/>
+      <location line="+2386"/>
       <source>Clock</source>
       <translation>Ceas</translation>
     </message>
     <message>
-      <location line="-2716"/>
+      <location line="-2686"/>
       <source>Show date</source>
       <translation>Arată data</translation>
     </message>
@@ -14955,12 +14910,12 @@ Click to continue</source>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+1631"/>
+      <location line="+1601"/>
       <source>Dock</source>
       <translation>Andocare</translation>
     </message>
     <message>
-      <location line="-2691"/>
+      <location line="-2661"/>
       <source>Component background</source>
       <translation>Fundal componentă</translation>
     </message>
@@ -14972,12 +14927,12 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <location line="+278"/>
-      <location line="+2418"/>
+      <location line="+2388"/>
       <source>GitHub</source>
       <translation>GitHub</translation>
     </message>
     <message>
-      <location line="-2690"/>
+      <location line="-2660"/>
       <location line="+6"/>
       <location line="+7"/>
       <location line="+7"/>
@@ -15001,12 +14956,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+89"/>
-      <location line="+2425"/>
+      <location line="+2395"/>
       <source>Greeter</source>
       <translation>Salutor</translation>
     </message>
     <message>
-      <location line="-2650"/>
+      <location line="-2620"/>
       <source>Inverted</source>
       <translation>Inversat</translation>
     </message>
@@ -15235,13 +15190,13 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+1955"/>
+      <location line="+1925"/>
       <location line="+538"/>
       <source>Performance</source>
       <translation>Performanță</translation>
     </message>
     <message>
-      <location line="-2509"/>
+      <location line="-2479"/>
       <source>Show values</source>
       <translation>Arată valorile</translation>
     </message>
@@ -15323,7 +15278,7 @@ Click to continue</source>
     <message>
       <location line="+6"/>
       <location line="+361"/>
-      <location line="+1143"/>
+      <location line="+1113"/>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
@@ -15335,8 +15290,8 @@ Click to continue</source>
       <translation>Rețea</translation>
     </message>
     <message>
-      <location line="-1542"/>
-      <location line="+1647"/>
+      <location line="-1512"/>
+      <location line="+1617"/>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+6"/>
@@ -15344,7 +15299,7 @@ Click to continue</source>
       <translation>Notificări</translation>
     </message>
     <message>
-      <location line="-1661"/>
+      <location line="-1631"/>
       <source>Peripheral battery</source>
       <translation>Baterie periferică</translation>
     </message>
@@ -15360,13 +15315,13 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+2383"/>
+      <location line="+2353"/>
       <location line="+202"/>
       <source>Now playing</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2579"/>
+      <location line="-2549"/>
       <source>Show screenshot buttons</source>
       <translation>Afișare butoane captură ecran</translation>
     </message>
@@ -15379,12 +15334,12 @@ Click to continue</source>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+7"/>
-      <location line="+2753"/>
+      <location line="+2723"/>
       <source>Screen Capture</source>
       <translation>Captură de ecran</translation>
     </message>
     <message>
-      <location line="-2762"/>
+      <location line="-2732"/>
       <source>Show recording buttons</source>
       <translation>Afișare butoane de înregistrare</translation>
     </message>
@@ -15416,18 +15371,18 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <location line="+7"/>
-      <location line="+2319"/>
+      <location line="+2289"/>
       <source>Status icons</source>
       <translation>Pictograme de stare</translation>
     </message>
     <message>
-      <location line="-2321"/>
-      <location line="+1439"/>
+      <location line="-2291"/>
+      <location line="+1409"/>
       <source>Wi-Fi</source>
       <translation>Wi-Fi</translation>
     </message>
     <message>
-      <location line="-1438"/>
+      <location line="-1408"/>
       <source>Show the Wi-Fi icon alongside the network icon</source>
       <translation>Afișează pictograma Wi-Fi alături de pictograma rețelei</translation>
     </message>
@@ -15447,12 +15402,12 @@ Click to continue</source>
       <location line="+7"/>
       <location line="+6"/>
       <location line="+6"/>
-      <location line="+2279"/>
+      <location line="+2249"/>
       <source>Tray</source>
       <translation>Tavă</translation>
     </message>
     <message>
-      <location line="-2300"/>
+      <location line="-2270"/>
       <source>Collapse extra icons into the box</source>
       <translation type="unfinished"/>
     </message>
@@ -15485,7 +15440,7 @@ Click to continue</source>
     <message>
       <location line="+1"/>
       <location line="+7"/>
-      <location line="+2322"/>
+      <location line="+2292"/>
       <location line="+312"/>
       <location line="+6"/>
       <location line="+7"/>
@@ -15494,7 +15449,7 @@ Click to continue</source>
       <translation>Actualizări</translation>
     </message>
     <message>
-      <location line="-2656"/>
+      <location line="-2626"/>
       <source>Turn on update checking</source>
       <translation type="unfinished"/>
     </message>
@@ -15505,26 +15460,26 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1008"/>
+      <location line="+978"/>
       <source>Temperature</source>
       <translation>Temperatură</translation>
     </message>
     <message>
-      <location line="-1007"/>
-      <location line="+1008"/>
+      <location line="-977"/>
+      <location line="+978"/>
       <source>Units for weather temperatures</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1007"/>
+      <location line="-977"/>
       <location line="+7"/>
       <location line="+269"/>
-      <location line="+2025"/>
+      <location line="+1995"/>
       <source>Weather</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-2296"/>
+      <location line="-2266"/>
       <source>Location</source>
       <translation>Locație</translation>
     </message>
@@ -15554,13 +15509,13 @@ Click to continue</source>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+7"/>
-      <location line="+2166"/>
+      <location line="+2136"/>
       <location line="+194"/>
       <source>Workspaces</source>
       <translation>Spaţii de lucru</translation>
     </message>
     <message>
-      <location line="-2413"/>
+      <location line="-2383"/>
       <source>Active indicator</source>
       <translation>Indicator activ</translation>
     </message>
@@ -15626,12 +15581,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+12"/>
-      <location line="+1698"/>
+      <location line="+1668"/>
       <source>Discoverable</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1697"/>
+      <location line="-1667"/>
       <source>Allow nearby devices to find this one</source>
       <translation>Permite dispozitivelor din apropiere să le găsească pe acestea</translation>
     </message>
@@ -15763,12 +15718,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="-86"/>
-      <location line="+1157"/>
+      <location line="+1127"/>
       <source>Profile picture shape</source>
       <translation>Forma imaginii de profil</translation>
     </message>
     <message>
-      <location line="-1151"/>
+      <location line="-1121"/>
       <source>Show clock seconds</source>
       <translation>Arată secunde ceas</translation>
     </message>
@@ -15814,12 +15769,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+12"/>
-      <location line="+1647"/>
+      <location line="+1617"/>
       <source>GPU</source>
       <translation>GPU</translation>
     </message>
     <message>
-      <location line="-1641"/>
+      <location line="-1611"/>
       <source>CPU</source>
       <translation type="unfinished"/>
     </message>
@@ -15830,13 +15785,13 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1803"/>
+      <location line="+1773"/>
       <source>Storage</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1791"/>
-      <location line="+851"/>
+      <location line="-1761"/>
+      <location line="+821"/>
       <location line="+523"/>
       <location line="+27"/>
       <location line="+287"/>
@@ -15846,14 +15801,14 @@ Click to continue</source>
       <translation>Arată în cursor</translation>
     </message>
     <message>
-      <location line="-2409"/>
-      <location line="+851"/>
+      <location line="-2379"/>
+      <location line="+821"/>
       <location line="+1559"/>
       <source>Reveal when the cursor reaches the screen edge</source>
       <translation>Arată când cursorul ajunge la marginea ecranului</translation>
     </message>
     <message>
-      <location line="-2409"/>
+      <location line="-2379"/>
       <location line="+7"/>
       <location line="+7"/>
       <location line="+7"/>
@@ -15865,32 +15820,32 @@ Click to continue</source>
     </message>
     <message>
       <location line="-34"/>
-      <location line="+898"/>
+      <location line="+868"/>
       <location line="+1512"/>
       <source>Hover trigger depth</source>
       <translation>Adâncimea de declanșare la trecerea cursorului</translation>
     </message>
     <message>
-      <location line="-2409"/>
+      <location line="-2379"/>
       <source>Distance in from the screen edge that opens the dashboard</source>
       <translation>Distanța de la marginea ecranului care deschide tabloul de bord</translation>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+898"/>
+      <location line="+868"/>
       <location line="+1512"/>
       <source>Hover trigger width</source>
       <translation>Lățimea declanșatorului la trecerea cursorului</translation>
     </message>
     <message>
-      <location line="-2409"/>
+      <location line="-2379"/>
       <source>How much of the top edge opens the dashboard, as a percentage of its width</source>
       <translation>Cât din marginea de sus deschide tabloul de bord, ca procent din lățimea sa</translation>
     </message>
     <message>
       <location line="+6"/>
       <location line="+434"/>
-      <location line="+464"/>
+      <location line="+434"/>
       <location line="+496"/>
       <location line="+287"/>
       <location line="+729"/>
@@ -15898,7 +15853,7 @@ Click to continue</source>
       <translation>Prag de tragere</translation>
     </message>
     <message>
-      <location line="-2409"/>
+      <location line="-2379"/>
       <source>Pixels dragged before the dashboard opens</source>
       <translation>Pixeli trăgaţi înainte de deschiderea tabloului de bord</translation>
     </message>
@@ -16172,7 +16127,7 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+583"/>
+      <location line="+553"/>
       <location line="+539"/>
       <location line="+335"/>
       <location line="+21"/>
@@ -16181,7 +16136,7 @@ Click to continue</source>
       <translation>Activat</translation>
     </message>
     <message>
-      <location line="-2195"/>
+      <location line="-2165"/>
       <source>Resolution &amp; refresh rate</source>
       <translation type="unfinished"/>
     </message>
@@ -16292,12 +16247,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1602"/>
+      <location line="+1572"/>
       <source>Filter by current desktop</source>
       <translation>Filtrează după desktop-ul curent</translation>
     </message>
     <message>
-      <location line="-1596"/>
+      <location line="-1566"/>
       <source>Show apps from all monitors</source>
       <translation type="unfinished"/>
     </message>
@@ -16308,12 +16263,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1564"/>
+      <location line="+1534"/>
       <source>Preview window on desktop</source>
       <translation>Previzualizare fereastră pe desktop</translation>
     </message>
     <message>
-      <location line="-1558"/>
+      <location line="-1528"/>
       <source>Icon size</source>
       <translation>Dimensiune pictogramă</translation>
     </message>
@@ -16389,12 +16344,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1709"/>
+      <location line="+1679"/>
       <source>Screen edge</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1708"/>
+      <location line="-1678"/>
       <source>Position of the floating dock on the screen</source>
       <translation type="unfinished"/>
     </message>
@@ -16445,12 +16400,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1674"/>
+      <location line="+1644"/>
       <source>Dodge focused window only</source>
       <translation>Doar fereastra focalizată</translation>
     </message>
     <message>
-      <location line="-1673"/>
+      <location line="-1643"/>
       <source>Only hide when the focused window overlaps the dock</source>
       <translation type="unfinished"/>
     </message>
@@ -16491,12 +16446,12 @@ Click to continue</source>
     </message>
     <message>
       <location line="+6"/>
-      <location line="+1612"/>
+      <location line="+1582"/>
       <source>Island mode</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-1611"/>
+      <location line="-1581"/>
       <source>Detach the dock from screen edges into a floating island pill</source>
       <translation type="unfinished"/>
     </message>
@@ -16574,12 +16529,12 @@ Click to continue</source>
       <location line="+1"/>
       <location line="+7"/>
       <location line="+6"/>
-      <location line="+772"/>
+      <location line="+742"/>
       <source>Focus Sessions</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-780"/>
+      <location line="-750"/>
       <source>Follow the calendar</source>
       <translation type="unfinished"/>
     </message>
@@ -16605,16 +16560,11 @@ Click to continue</source>
       <location line="+6"/>
       <location line="+6"/>
       <location line="+6"/>
-      <location line="+6"/>
-      <location line="+6"/>
-      <location line="+6"/>
-      <location line="+6"/>
-      <location line="+6"/>
       <source>Game Mode</source>
       <translation type="unfinished"/>
     </message>
     <message>
-      <location line="-56"/>
+      <location line="-26"/>
       <source>Target windows</source>
       <translation>Ferestre țintă</translation>
     </message>
@@ -16622,31 +16572,6 @@ Click to continue</source>
       <location line="+1"/>
       <source>Add or remove auto-enable targets</source>
       <translation>Adaugă sau elimină obiective auto-activare</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable animations</source>
-      <translation>Dezactivează animațiile</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable blur</source>
-      <translation>Dezactivează blur</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable gaps and rounding</source>
-      <translation>Dezactivează golurile și rotunjește</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable shadows</source>
-      <translation>Dezactivează umbre</translation>
-    </message>
-    <message>
-      <location line="+6"/>
-      <source>Disable window transparency</source>
-      <translation>Dezactivează transparența ferestrei</translation>
     </message>
     <message>
       <location line="+6"/>
@@ -19442,7 +19367,7 @@ Click to continue</source>
   <context>
     <name>PerformancePresets</name>
     <message>
-      <location filename="../services/PerformancePresets.qml" line="+139"/>
+      <location filename="../services/PerformancePresets.qml" line="+115"/>
       <source>Quality</source>
       <translation type="unfinished"/>
     </message>
