@@ -1,4 +1,5 @@
 import QtQuick
+import Caelestia.Port
 import qs.services
 
 QtObject {
@@ -24,7 +25,7 @@ QtObject {
 
     property Connections _focusWatch: Connections {
         function onActiveWindowChanged(): void {
-            if (root.hasCurrent && root.staysOpen && Kwin.activeWindow?.class)
+            if (root.hasCurrent && root.staysOpen && DesktopPort.windows.activeWindow?.class)
                 root.hasCurrent = false;
         }
 

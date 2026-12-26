@@ -54,9 +54,9 @@ test_notif_data_uses_shared_action_policy() {
         "app resolution must live in the shared helper"
     assert_contains "$content" 'NotifApp.matchingWindows(' \
         "window matching must live in the shared helper"
-    assert_contains "$content" 'Kwin.focusWindow(address);' \
+    assert_contains "$content" 'DesktopPort.windows.focusWindow(address);' \
         "an existing app window must be focused before launching another instance"
-    assert_not_contains "$content" 'Kwin.raiseWindow' \
+    assert_not_contains "$content" 'DesktopPort.windows.raiseWindow' \
         "focusWindow already raises the window"
 }
 
@@ -235,11 +235,13 @@ globalThis.DesktopEntries = {
     heuristicLookup: id => (id === 'org.telegram.desktop' ? telegram : null),
     applications: { values: [telegram, files] }
 };
-globalThis.Kwin = {
-    classNamesApp: match,
-    windowList: [],
-    activeWindow: null,
-    focusWindow: address => { focused.push(address); }
+globalThis.DesktopPort = {
+    windows: {
+        classNamesApp: match,
+        windowList: [],
+        activeWindow: null,
+        focusWindow: address => { focused.push(address); }
+    }
 };
 globalThis.shellRaised = false;
 globalThis.hints = {};
@@ -249,13 +251,13 @@ globalThis.appName = 'Telegram Desktop';
 assert.strictEqual(activateApp(), true);
 assert.deepStrictEqual(launched, ['org.telegram.desktop.desktop']);
 assert.deepStrictEqual(focused, []);
-globalThis.Kwin.windowList = [{ address: '0x11', class: 'org.telegram.desktop', minimized: false, focused: false }];
-globalThis.Kwin.activeWindow = null;
+globalThis.DesktopPort.windows.windowList = [{ address: '0x11', class: 'org.telegram.desktop', minimized: false, focused: false }];
+globalThis.DesktopPort.windows.activeWindow = null;
 launched.length = 0;
 assert.strictEqual(activateApp(), true);
 assert.deepStrictEqual(focused, ['0x11']);
 assert.deepStrictEqual(launched, []);
-globalThis.Kwin.windowList = [];
+globalThis.DesktopPort.windows.windowList = [];
 focused.length = 0;
 launched.length = 0;
 globalThis.desktopEntry = '';

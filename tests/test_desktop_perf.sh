@@ -180,11 +180,7 @@ test_desktop_widget_activity_follows_the_setting_and_overlays() {
 function setup({ edit = false, widgetEdit = false, overview = false, rename = false } = {}) {
     globalThis.ContextMenuStore = { editMode: edit };
     globalThis.WidgetEditor = { active: widgetEdit };
-    globalThis.Kwin = {
-        screenForName: name => ({ name }),
-        monitorFor: screen => "monitor:" + screen.name,
-    };
-    globalThis.Visibilities = { screens: new Map([["monitor:eDP-1", { overview }]]) };
+    globalThis.Visibilities = { screens: new Map([["eDP-1", { overview }]]) };
     globalThis.DesktopLayout = { controllerFor: () => ({ renameActive: rename }) };
 }
 setup();
@@ -200,8 +196,10 @@ assert.strictEqual(interactive("eDP-1"), true, "renaming is interactive");'
     check_qml_function "widget activity follows the setting, coverage, and overlay state" "$visibility" widgetsActive '
 function setup({ enabled = true, covered = true, overlay = false } = {}) {
     globalThis.GlobalConfig = { forScreen: () => ({ background: { onlyRunWidgetsWhenVisible: enabled } }) };
-    globalThis.Kwin = {
-        windowHidesDesktopWidgets: () => covered,
+    globalThis.DesktopPort = {
+        windows: {
+            windowHidesDesktopWidgets: () => covered,
+        },
     };
     globalThis.root = { interactive: () => overlay };
 }

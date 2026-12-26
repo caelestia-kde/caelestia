@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Caelestia
+import Caelestia.Port
 import Caelestia.Config
 import qs.components
 import qs.components.containers
@@ -50,7 +51,7 @@ PopupRow {
 
                     function updateModel(): void {
                         let toplevels = [];
-                        for (const toplevel of Kwin.windowList) {
+                        for (const toplevel of DesktopPort.windows.windowList) {
                             if (toplevel.title || toplevel.class) {
                                 toplevels.push(toplevel);
                             }

@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Caelestia
+import Caelestia.Port
 import Caelestia.Config
 import qs.components
 import qs.services
@@ -96,9 +97,9 @@ Singleton {
 
             function raise(): void {
                 const pageTitles = PageRegistry.pages.map(p => p.label);
-                const target = Kwin.windowList.find(w => w.title === win.title || (pageTitles.includes(w.title) && w.class && w.class.includes("quickshell")));
+                const target = DesktopPort.windows.windowList.find(w => w.title === win.title || (pageTitles.includes(w.title) && w.class && w.class.includes("quickshell")));
                 if (target?.address)
-                    Kwin.focusWindow(target.address);
+                    DesktopPort.windows.focusWindow(target.address);
             }
 
             visible: true

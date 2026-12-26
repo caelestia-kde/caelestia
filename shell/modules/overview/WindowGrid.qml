@@ -54,7 +54,7 @@ Item {
     readonly property var currentWindows: {
         // The trigger and the filter are read here, not inside gridWindows(): a
         // property read inside a function does not register as a dependency.
-        const _winTrigger = Kwin.windowList;
+        const _winTrigger = DesktopPort.windows.windowList;
         const _appFilter = Visibilities.overviewAppFilter;
         if (listView.currentIndex < 0 || listView.currentIndex >= DesktopPort.workspaces.list.length)
             return [];
@@ -68,9 +68,9 @@ Item {
     /// opened from a dock entry — one application. The grid and the selection both ask
     /// this, so they cannot disagree about what is on a page.
     function gridWindows(wsId: int): var {
-        const wins = Kwin.filterWindows(Kwin.windowsForWorkspace(wsId, false), null, root.screen.name);
+        const wins = DesktopPort.windows.filterWindows(DesktopPort.windows.windowsForWorkspace(wsId, false), null, root.screen.name);
         const filter = Visibilities.overviewAppFilter;
-        return filter.length === 0 ? wins : wins.filter(w => Kwin.windowMatchesApp(w, filter));
+        return filter.length === 0 ? wins : wins.filter(w => DesktopPort.windows.windowMatchesApp(w, filter));
     }
 
     function screenAtGlobal(gx: real, gy: real): var {
@@ -99,7 +99,7 @@ Item {
         const addr = wins[root.selectedIndex].address;
         if (!addr)
             return;
-                    Kwin.focusWindow(addr);
+                    DesktopPort.windows.focusWindow(addr);
         if (listView.currentIndex >= 0)
             DesktopPort.workspaces.switchTo(DesktopPort.workspaces.list[listView.currentIndex].index, root.screen.name);
         root.requestClose();
@@ -239,7 +239,7 @@ Item {
             readonly property int wsId: DesktopPort.workspaces.list?.[index]?.index ?? index + 1
             readonly property string wsName: DesktopPort.workspaces.list?.[index]?.name ?? wsId.toString()
             property var wsWindows: []
-            readonly property var _winTrigger: Kwin.windowList
+            readonly property var _winTrigger: DesktopPort.windows.windowList
             readonly property var _appFilter: Visibilities.overviewAppFilter
 
             readonly property bool _shown: root.opacity > 0
@@ -290,7 +290,7 @@ Item {
                             const addr = sourceItem.clientAddress;
                             const targetId = page.wsId;
                             Qt.callLater(() => {
-                                Kwin.setWindowDesktop(addr, targetId);
+                                DesktopPort.windows.setWindowDesktop(addr, targetId);
                             });
                             drop.accept();
                         }
@@ -412,7 +412,7 @@ Item {
                                             activeWin.Drag.cancel();
                                             activeWin.visible = false;
                                             Qt.callLater(() => {
-                                                Kwin.sendToOutput(addr, target.name);
+                                                DesktopPort.windows.sendToOutput(addr, target.name);
                                             });
                                             return;
                                         }
@@ -427,7 +427,7 @@ Item {
                                             activeWin.visible = false;
                                             const addr = clientAddress;
                                             Qt.callLater(() => {
-                                                Kwin.setWindowDesktop(addr, targetWsId);
+                                                DesktopPort.windows.setWindowDesktop(addr, targetWsId);
                                             });
                                         }
                                     }
@@ -448,7 +448,7 @@ Item {
                             Connections {
                                 function onRunningChanged() {
                                     if (!opacityAnim.running && activeWin.closing) {
-                                        Kwin.closeWindow(modelData.address);
+                                        DesktopPort.windows.closeWindow(modelData.address);
                                     }
                                 }
 
@@ -588,7 +588,7 @@ Item {
                                 stateOpacity: containsMouse || manualHoverOverride ? 0.02 : 0
                                 onClicked: {
                                     if (modelData.address) {
-                                        Kwin.focusWindow(modelData.address);
+                                        DesktopPort.windows.focusWindow(modelData.address);
                                         DesktopPort.workspaces.switchTo(page.wsId, root.screen.name);
                                     }
                                     if (typeof Visibilities !== "undefined")
@@ -754,7 +754,7 @@ Item {
             const addr = Visibilities.dragAddress;
             if (!addr)
                 return null;
-            const all = Kwin.windowList || [];
+            const all = DesktopPort.windows.windowList || [];
             for (let i = 0; i < all.length; ++i)
                 if (all[i].address === addr)
                     return all[i];

@@ -45,23 +45,22 @@ test_a_workspace_on_another_screen_is_marked_and_dimmed() {
 }
 
 test_xwaylandvideobridge_is_filtered_from_kwin_and_workspaces() {
-    local kwin workspaces
-    kwin="$(cat "$REPO_ROOT/shell/services/Kwin.qml")"
+    local backend port workspaces
+    backend="$(cat "$REPO_ROOT/shell/plugin/src/Caelestia/Port/windowsbackend.cpp")"
+    port="$(cat "$REPO_ROOT/shell/plugin/src/Caelestia/Port/windowsport.cpp")"
     workspaces="$(cat "$REPO_ROOT/shell/modules/bar/components/workspaces/Workspaces.qml")"
 
-    assert_contains "$kwin" 'function isXwaylandVideoBridge(win: var): bool' \
-        "Kwin.qml defines the xwaylandvideobridge helper"
-    assert_contains "$kwin" 'readonly property var activeWindow: root.isXwaylandVideoBridge(KWinActiveWindowBridge.activeWindow) ? null : KWinActiveWindowBridge.activeWindow' \
+    assert_contains "$backend" 'bool isXwaylandVideoBridge(const QVariantMap& window)' \
+        "the KDE window adapter owns the xwaylandvideobridge helper"
+    assert_contains "$backend" 'return isXwaylandVideoBridge(window) ? QVariantMap{} : window;' \
         "activeWindow filters out xwaylandvideobridge"
-    assert_contains "$kwin" 'readonly property var lastActiveWindow: root.isXwaylandVideoBridge(KWinActiveWindowBridge.lastActiveWindow) ? null : KWinActiveWindowBridge.lastActiveWindow' \
-        "lastActiveWindow filters out xwaylandvideobridge"
-    assert_contains "$kwin" 'readonly property var windowList: (KWinActiveWindowBridge.windowList || []).filter(w => !root.isXwaylandVideoBridge(w))' \
+    assert_contains "$backend" 'return excludeXwaylandVideoBridge(bridge()->windowList());' \
         "windowList filters out xwaylandvideobridge"
-    assert_contains "$kwin" 'return (KWinActiveWindowBridge.windowsForWorkspace(workspace, includeAll ?? true) || []).filter(w => !root.isXwaylandVideoBridge(w));' \
+    assert_contains "$backend" 'return excludeXwaylandVideoBridge(bridge()->windowsForWorkspace(workspace, includeAll));' \
         "windowsForWorkspace filters out xwaylandvideobridge"
-    assert_contains "$kwin" 'if (root.isXwaylandVideoBridge(win))' \
+    assert_contains "$port" 'if (isXwaylandVideoBridge(window))' \
         "isIgnoredWindow treats xwaylandvideobridge as ignored"
-    assert_contains "$workspaces" 'if (Kwin.isIgnoredWindow(w))' \
+    assert_contains "$workspaces" 'if (DesktopPort.windows.isIgnoredWindow(w, GlobalConfig.bar.workspaces.ignoredTags))' \
         "Workspaces.qml skips ignored windows when marking workspaces occupied"
 }
 

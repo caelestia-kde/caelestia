@@ -4,6 +4,7 @@ import QtCore
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Caelestia.Port
 import qs.components.misc
 import qs.services
 
@@ -35,7 +36,7 @@ Scope {
 
             required property var modelData
 
-            active: root.screenshotActive && modelData.name === Kwin.cursorOutputName()
+            active: root.screenshotActive && modelData.name === DesktopPort.monitors.cursorOutputName()
 
             sourceComponent: RegionSelection {
                 screen: regionSelectorLoader.modelData

@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Caelestia.Config
+import Caelestia.Port
 import Caelestia.Services
 import qs.components
 import qs.components.effects
@@ -32,7 +33,7 @@ Item {
     readonly property string sansFont: GlobalConfig.appearance.font.body.family || Tokens.font.body.medium.family
     readonly property int alignment: Config.background.desktopLyrics.alignment
     readonly property bool autoHide: Config.background.desktopLyrics.autoHide
-    readonly property bool windowHidesLyrics: Kwin.windowHidesDesktopWidgets(root.screen ? root.screen.name : "", false)
+    readonly property bool windowHidesLyrics: DesktopPort.windows.windowHidesDesktopWidgets(root.screen ? root.screen.name : "", false)
     readonly property bool allWindowsFloating: !windowHidesLyrics
     readonly property bool shouldHide: autoHide && windowHidesLyrics
     readonly property bool gameModeHidden: GameMode.enabled && GlobalConfig.utilities.gameMode.disableDesktopLyrics

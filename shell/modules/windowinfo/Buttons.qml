@@ -44,7 +44,7 @@ ColumnLayout {
                 readonly property bool isCurrent: root.client?.workspace?.id === wsId
 
                 onClicked: {
-                    Kwin.setWindowDesktop(root.client?.address, wsId);
+                    DesktopPort.windows.setWindowDesktop(root.client?.address, wsId);
                     DesktopPort.workspaces.switchTo(wsId);
 
                     Visibilities.setOverview(false);
@@ -68,7 +68,7 @@ ColumnLayout {
             onColor: Colours.palette.m3onSecondaryContainer
             text: root.client?.maximized ? qsTr("Restore") : qsTr("Maximize")
             onClicked: {
-                Kwin.maximizeWindow(root.client?.address, !root.client?.maximized, !root.client?.maximized);
+                DesktopPort.windows.maximizeWindow(root.client?.address, !root.client?.maximized, !root.client?.maximized);
 
                 Visibilities.setOverview(false);
             }
@@ -82,9 +82,9 @@ ColumnLayout {
                 text: root.client?.minimized ? qsTr("Unminimize") : qsTr("Minimize")
                 onClicked: {
                     if (root.client?.minimized) {
-                        Kwin.focusWindow(root.client?.address);
+                        DesktopPort.windows.focusWindow(root.client?.address);
                     } else {
-                        Kwin.minimizeWindow(root.client?.address);
+                        DesktopPort.windows.minimizeWindow(root.client?.address);
                     }
 
                     Visibilities.setOverview(false);
@@ -99,7 +99,7 @@ ColumnLayout {
             onColor: Colours.palette.m3onErrorContainer
             text: qsTr("Kill")
             onClicked: {
-                Kwin.closeWindow(root.client?.address);
+                DesktopPort.windows.closeWindow(root.client?.address);
 
                 Visibilities.setOverview(false);
             }

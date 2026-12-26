@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import Caelestia.Port
 import qs.services
 
 Singleton {
@@ -12,9 +13,7 @@ Singleton {
     function interactive(screenName: string): bool {
         if (ContextMenuStore.editMode || WidgetEditor.active)
             return true;
-        const drawers = Visibilities.screens;
-        const monitor = Kwin.monitorFor(Kwin.screenForName(screenName));
-        const vis = drawers.get(monitor) ?? drawers.get(screenName);
+        const vis = Visibilities.screens.get(screenName);
         if (vis?.overview)
             return true;
         return DesktopLayout.controllerFor(screenName)?.renameActive === true;
@@ -24,6 +23,6 @@ Singleton {
         const background = GlobalConfig.forScreen(screenName).background;
         if (!background.onlyRunWidgetsWhenVisible)
             return true;
-        return root.interactive(screenName) || !Kwin.windowHidesDesktopWidgets(screenName, false);
+        return root.interactive(screenName) || !DesktopPort.windows.windowHidesDesktopWidgets(screenName, false);
     }
 }

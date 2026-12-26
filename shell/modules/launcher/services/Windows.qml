@@ -40,8 +40,8 @@ Singleton {
     property var pendingSwitch: null
 
     function contextFor(scope: string, pending: var): var {
-        const active = pending?.active ?? (Kwin.activeWindow?.address ? Kwin.activeWindow : Kwin.lastActiveWindow);
-        const output = pending?.active?.output || Kwin.activeOutputName || Kwin.cursorOutputName();
+        const active = pending?.active ?? (DesktopPort.windows.activeWindow?.address ? DesktopPort.windows.activeWindow : DesktopPort.windows.lastActiveWindow);
+        const output = pending?.active?.output || DesktopPort.monitors.activeOutputName || DesktopPort.monitors.cursorOutputName();
         return {
             scope,
             anchor: pending ? { active: pending.active.address, previous: pending.previous } : null,
@@ -61,8 +61,8 @@ Singleton {
         let addresses = null;
         if (config.currentDesktopOnly && context.workspace) {
             // The helper handles pinned windows and accepts both UUIDs and indices.
-            const _ = Kwin.windowList;
-            addresses = new Set(Kwin.windowsForWorkspace(context.workspace, true).map(w => w.address));
+            const _ = DesktopPort.windows.windowList;
+            addresses = new Set(DesktopPort.windows.windowsForWorkspace(context.workspace, true).map(w => w.address));
         }
         return SwitcherModel.project(SwitcherModel.anchored(root.catalogue, context.anchor), config, context, queryText, addresses);
     }
@@ -75,7 +75,7 @@ Singleton {
     function updateItems(): void {
         const previous = new Map(root.catalogue.map(window => [window.address, window]));
         const current = new Map();
-        for (const client of Kwin.windowList) {
+        for (const client of DesktopPort.windows.windowList) {
             if (!client.address || client.class?.toLowerCase().includes("xwaylandvideobridge"))
                 continue;
             const old = previous.get(client.address);
@@ -109,7 +109,7 @@ Singleton {
                 recent.push(address);
         }
 
-        const active = Kwin.activeWindow?.address ?? "";
+        const active = DesktopPort.windows.activeWindow?.address ?? "";
         const previousAddress = SwitcherModel.settledPrevious(root.pendingSwitch, active);
         root.catalogue = SwitcherModel.recentFirst(recent.map(address => current.get(address)), active, previousAddress);
         root.reconcilePendingSwitch();
@@ -117,7 +117,7 @@ Singleton {
 
     function reconcilePendingSwitch(): void {
         root.pendingSwitch = SwitcherModel.pendingAfterActiveChange(
-            root.pendingSwitch, Kwin.activeWindow?.address ?? "", Kwin.pendingFocusAddress, Kwin.windowList);
+            root.pendingSwitch, DesktopPort.windows.activeWindow?.address ?? "", DesktopPort.windows.pendingFocusAddress, DesktopPort.windows.windowList);
     }
 
     function reload(): void {
@@ -147,7 +147,7 @@ Singleton {
                 return config.outputName;
             break;
         }
-        return Kwin.cursorOutputName() || context.output;
+        return DesktopPort.monitors.cursorOutputName() || context.output;
     }
 
     function select(key: string): void {
@@ -220,7 +220,7 @@ Singleton {
         }
         root.updateItems();
         const pending = !fromLauncher
-            ? SwitcherModel.resolvePendingSwitch(root.pendingSwitch, Kwin.pendingFocusAddress, Kwin.windowList) : null;
+            ? SwitcherModel.resolvePendingSwitch(root.pendingSwitch, DesktopPort.windows.pendingFocusAddress, DesktopPort.windows.windowList) : null;
         const context = pending ? root.contextFor(resolvedScope, pending) : root.currentContext(resolvedScope);
         const initial = root.project(context, "");
         if (!initial.length && !fromLauncher)
@@ -295,8 +295,8 @@ Singleton {
             return;
         const from = root.session?.address;
         root.cancel(true);
-        Kwin.focusWindow(entry.address);
-        root.pendingSwitch = SwitcherModel.pendingSwitchFor(from, entry.address, Kwin.pendingFocusAddress, Kwin.windowList);
+        DesktopPort.windows.focusWindow(entry.address);
+        root.pendingSwitch = SwitcherModel.pendingSwitchFor(from, entry.address, DesktopPort.windows.pendingFocusAddress, DesktopPort.windows.windowList);
     }
 
     function release(): void {
@@ -324,7 +324,7 @@ Singleton {
         root.keyBeforeSearch = "";
         root.searchText = "";
         root.searching = false;
-        Kwin.clearHighlight();
+        DesktopPort.windows.clearHighlight();
     }
 
     function cancelIfSuperseded(): void {
@@ -334,9 +334,9 @@ Singleton {
 
     function refreshHighlight(): void {
         if (root.showing && root.selected && GlobalConfig.tabSwitch.previewOnDesktop)
-            Kwin.highlightWindow(root.selected.address);
+            DesktopPort.windows.highlightWindow(root.selected.address);
         else
-            Kwin.clearHighlight();
+            DesktopPort.windows.clearHighlight();
     }
 
     function perform(action: string, key: string): void {
@@ -346,28 +346,28 @@ Singleton {
             return;
         switch (action) {
         case "close":
-            Kwin.closeWindow(window.address);
+            DesktopPort.windows.closeWindow(window.address);
             break;
         case "minimize":
             if (window.minimized) {
                 root.accept(row.key);
             } else {
-                Kwin.minimizeWindow(window.address);
+                DesktopPort.windows.minimizeWindow(window.address);
             }
             break;
         case "fullscreen":
-            Kwin.setFullscreen(window.address, !window.fullscreen);
+            DesktopPort.windows.setFullscreen(window.address, !window.fullscreen);
             break;
         }
     }
 
     function focusWindow(address: string): void {
         root.cancel(false);
-        Kwin.focusWindow(address);
+        DesktopPort.windows.focusWindow(address);
     }
 
     function closeWindow(address: string): void {
-        Kwin.closeWindow(address);
+        DesktopPort.windows.closeWindow(address);
     }
 
     onRowsChanged: {

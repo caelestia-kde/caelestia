@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Caelestia
+import Caelestia.Port
 import Caelestia.Config
 import Caelestia.Services
 import qs.services
@@ -171,17 +172,17 @@ Item {
         let topTargetTitle = "";
         let topTargetMatchIdx = -1;
 
-        const activeClass = Kwin.activeWindow?.class ?? "";
+        const activeClass = DesktopPort.windows.activeWindow?.class ?? "";
         if (activeClass !== "") {
             const activeIdx = Strings.findMatchingIndex(GlobalConfig.services.arpcTargetWindows, activeClass);
             if (activeIdx >= 0) {
                 topTargetClass = activeClass;
-                topTargetTitle = Kwin.activeWindow?.title ?? "";
+                topTargetTitle = DesktopPort.windows.activeWindow?.title ?? "";
                 topTargetMatchIdx = activeIdx;
             }
         }
 
-        for (const toplevel of Kwin.windowList) {
+        for (const toplevel of DesktopPort.windows.windowList) {
             let winClass = toplevel.class ?? "";
             let winTitle = toplevel.title ?? "";
 

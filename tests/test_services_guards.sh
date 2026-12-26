@@ -18,7 +18,7 @@ test_the_periodic_update_check_survives_its_first_run() {
 }
 
 test_discord_presence_survives_a_null_active_window() {
-    assert_file_contains "$DISCORD" 'Kwin.activeWindow?.class' \
+    assert_file_contains "$DISCORD" 'DesktopPort.windows.activeWindow?.class' \
         "presence updates run exactly when the active window disappears"
 }
 

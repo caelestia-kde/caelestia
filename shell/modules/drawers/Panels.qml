@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.services
 import qs.modules.bar as Bar
@@ -44,7 +45,7 @@ Item {
     readonly property alias toasts: toasts
     readonly property alias sidebar: sidebar
     readonly property alias overview: overview
-    readonly property bool osdActive: (GlobalConfig.osd.showInFullscreen || !Kwin.hasFullscreenOn(root.screen?.name ?? "")) && (osd.active || floatingOsd.active)
+    readonly property bool osdActive: (GlobalConfig.osd.showInFullscreen || !DesktopPort.monitors.hasFullscreenOn(root.screen?.name ?? "")) && (osd.active || floatingOsd.active)
     readonly property real leftMargin: anchors.leftMargin
     readonly property real rightMargin: anchors.rightMargin
     readonly property real topMargin: anchors.topMargin

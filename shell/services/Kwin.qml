@@ -3,23 +3,21 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Caelestia
 import Caelestia.Config
 import Caelestia.Port
-import Caelestia.Services
 import qs.services
 
 Singleton {
     id: root
 
-    readonly property var activeWindow: root.isXwaylandVideoBridge(KWinActiveWindowBridge.activeWindow) ? null : KWinActiveWindowBridge.activeWindow
-    readonly property var lastActiveWindow: root.isXwaylandVideoBridge(KWinActiveWindowBridge.lastActiveWindow) ? null : KWinActiveWindowBridge.lastActiveWindow
-    readonly property var windowList: (KWinActiveWindowBridge.windowList || []).filter(w => !root.isXwaylandVideoBridge(w))
-    readonly property string activeOutputName: KWinActiveWindowBridge.activeOutputName
-    readonly property string pendingFocusAddress: KWinActiveWindowBridge.pendingFocusAddress
-    readonly property string highlightedAddress: KWinActiveWindowBridge.highlightedAddress
+    readonly property var activeWindow: DesktopPort.windows.activeWindow
+    readonly property var lastActiveWindow: DesktopPort.windows.lastActiveWindow
+    readonly property var windowList: DesktopPort.windows.windowList
+    readonly property string activeOutputName: DesktopPort.monitors.activeOutputName
+    readonly property string pendingFocusAddress: DesktopPort.windows.pendingFocusAddress
+    readonly property string highlightedAddress: DesktopPort.windows.highlightedAddress
     readonly property var workspaces: DesktopPort.workspaces.list || []
     readonly property int activeWsId: DesktopPort.workspaces.activeId
     readonly property var activeByOutput: DesktopPort.workspaces.activeByOutput || ({})
@@ -34,58 +32,19 @@ Singleton {
     readonly property string defaultKbLayout: ""
     readonly property string kbLayoutFull: KbLayout.activeLabel
     readonly property string kbLayout: KbLayout.activeShortLabel
-    property var monitorState: []
-    property var _monitorCache: ({})
-    property string _cursorOutputName: ""
     readonly property string screenNames: Quickshell.screens.map(s => s.name).join(",")
     property bool hadKeyboard: false
-    readonly property var monitors: {
-        const screens = [...Quickshell.screens];
-        const names = screens.map(s => s.name);
-        const cachedNames = Object.keys(root._monitorCache);
-        const topologyChanged = cachedNames.length !== names.length
-            || cachedNames.some(name => !names.includes(name));
-
-        if (topologyChanged) {
-            for (const name of cachedNames) {
-                if (!names.includes(name))
-                    delete root._monitorCache[name];
-            }
-            for (let i = 0; i < screens.length; i++) {
-                if (!root._monitorCache[screens[i].name])
-                    root._monitorCache[screens[i].name] = root.createMonitorMock(screens[i].name, i);
-            }
-            if (!names.includes(root._cursorOutputName))
-                root._cursorOutputName = "";
-        }
-
-        const focusedName = root.focusedOutputName();
-        for (let i = 0; i < screens.length; i++) {
-            const m = root._monitorCache[screens[i].name];
-            m.id = i;
-            m.focused = screens[i].name === focusedName;
-            root.syncMonitorWorkspaces(m, screens[i].name);
-        }
-
-        return Object.values(root._monitorCache);
-    }
-    readonly property var focusedMonitor: {
-        let _ = root.monitors;
-        return root.monitorFor(root.screenForName(root.focusedOutputName()));
-    }
+    readonly property var monitors: DesktopPort.monitors.list
+    readonly property var focusedMonitor: DesktopPort.monitors.focused
 
     signal configReloaded
 
     function focusedOutputName(): string {
-        if (root.hasScreen(root.activeOutputName))
-            return root.activeOutputName;
-        if (root.hasScreen(root._cursorOutputName))
-            return root._cursorOutputName;
-        return root.fallbackOutputName();
+        return DesktopPort.monitors.focusedOutputName();
     }
 
     function hasScreen(name: string): bool {
-        return !!name && Quickshell.screens.some(s => s.name === name);
+        return DesktopPort.monitors.hasScreen(name ?? "");
     }
 
     function screenForName(name: string): ShellScreen {
@@ -95,111 +54,63 @@ Singleton {
     }
 
     function fallbackOutputName(): string {
-        const sorted = Screens.screens;
-        return sorted.length > 0 ? sorted[0].name : (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "");
-    }
-
-    function refreshCursorOutputName(): void {
-        const name = root.cursorOutputName();
-        if (name && root.hasScreen(name))
-            root._cursorOutputName = name;
-    }
-
-    function syncMonitorWorkspaces(monitor: var, screenName: string): void {
-        const wsId = root.activeWorkspaceFor(screenName);
-        const ws = root.workspaces[wsId - 1] ?? null;
-        if (ws)
-            monitor.activeWorkspace = ws;
+        return DesktopPort.monitors.focusedOutputName();
     }
 
     function focusWindow(address: string): void {
-        KWinActiveWindowBridge.focusWindow(address);
+        DesktopPort.windows.focusWindow(address ?? "");
     }
 
     function closeWindow(address: string): void {
-        KWinActiveWindowBridge.closeWindow(address);
+        DesktopPort.windows.closeWindow(address ?? "");
     }
 
     function minimizeWindow(address: string): void {
-        KWinActiveWindowBridge.minimizeWindow(address);
+        DesktopPort.windows.minimizeWindow(address ?? "");
     }
 
     function maximizeWindow(address: string, horz: bool, vert: bool): void {
-        KWinActiveWindowBridge.maximizeWindow(address, horz ?? true, vert ?? true);
+        DesktopPort.windows.maximizeWindow(address ?? "", horz ?? true, vert ?? true);
     }
 
     function raiseWindow(address: string): void {
-        KWinActiveWindowBridge.raiseWindow(address);
+        DesktopPort.windows.raiseWindow(address ?? "");
     }
 
     function showAppMenu(service: string, objectPath: string, x: int, y: int, actionId: int): void {
-        KWinActiveWindowBridge.showAppMenu(service ?? "", objectPath ?? "", x ?? 0, y ?? 0, actionId ?? 0);
+        DesktopPort.windows.showAppMenu(service ?? "", objectPath ?? "", x ?? 0, y ?? 0, actionId ?? 0);
     }
 
     function setWindowDesktop(address: string, desktopId: int): void {
-        KWinActiveWindowBridge.setWindowDesktop(address, desktopId);
+        DesktopPort.windows.setWindowDesktop(address ?? "", desktopId);
     }
 
     function sendToOutput(address: string, outputName: string): void {
-        KWinActiveWindowBridge.sendToOutput(address, outputName);
+        DesktopPort.windows.sendToOutput(address ?? "", outputName ?? "");
     }
 
     function setFullscreen(address: string, fullscreen: bool): void {
-        KWinActiveWindowBridge.setFullscreen(address, fullscreen);
+        DesktopPort.windows.setFullscreen(address ?? "", fullscreen);
     }
 
     function setMaximized(address: string, maximized: bool): void {
-        KWinActiveWindowBridge.setMaximized(address, maximized);
+        DesktopPort.windows.setMaximized(address ?? "", maximized);
     }
 
     function highlightWindow(address: string): void {
-        KWinActiveWindowBridge.highlightWindow(address);
+        DesktopPort.windows.highlightWindow(address ?? "");
     }
 
     function clearHighlight(): void {
-        KWinActiveWindowBridge.clearHighlight();
+        DesktopPort.windows.clearHighlight();
     }
 
     function windowsForWorkspace(workspace: var, includeAll: bool): var {
-        return (KWinActiveWindowBridge.windowsForWorkspace(workspace, includeAll ?? true) || []).filter(w => !root.isXwaylandVideoBridge(w));
+        return DesktopPort.windows.windowsForWorkspace(workspace, includeAll ?? true);
     }
 
     function openedApp(screenName: string): var {
-        if (root.showingDesktop)
-            return null;
-
-        const screenWsId = root.activeWorkspaceFor(screenName ?? "");
-
-        const active = root.activeWindow;
-        if (active && active.address && !active.minimized) {
-            const onWs = root.isWindowOnWorkspace(active, screenWsId, true);
-            const onScr = !screenName || !active.output || active.output === screenName;
-            if (onWs && onScr)
-                return active;
-        }
-
-        const last = root.lastActiveWindow;
-        if (last && last.address) {
-            const found = (root.windowList || []).find(w => w.address === last.address && !w.minimized);
-            if (found) {
-                const onWs = root.isWindowOnWorkspace(found, screenWsId, true);
-                const onScr = !screenName || !found.output || found.output === screenName;
-                if (onWs && onScr)
-                    return found;
-            }
-        }
-
-        const candidate = (root.windowList || []).find(w => {
-            if (w.minimized)
-                return false;
-            if (!root.isWindowOnWorkspace(w, screenWsId, true))
-                return false;
-            if (screenName && w.output && w.output !== screenName)
-                return false;
-            return true;
-        });
-
-        return candidate ?? null;
+        return DesktopPort.windows.openedApp(screenName ?? "");
     }
 
     function activeWorkspaceFor(screenName: string): int {
@@ -215,118 +126,31 @@ Singleton {
     }
 
     function isWindowOnWorkspace(win: var, wsTarget: var, includeAll: bool): bool {
-        if (!win)
-            return false;
-        const incAll = includeAll ?? true;
-        const ws = win.workspace;
-        let wsId = -1;
-        let wsUuid = "";
-        if (ws !== undefined && ws !== null) {
-            if (typeof ws === "object") {
-                wsId = ws.id ?? -1;
-                wsUuid = ws.uuid ?? "";
-            } else if (typeof ws === "number") {
-                wsId = ws;
-            } else if (typeof ws === "string") {
-                wsUuid = ws;
-            }
-        }
-        if (!wsUuid && win.workspaceUuid)
-            wsUuid = win.workspaceUuid;
-
-        if (wsId <= 0 && wsUuid) {
-            const resolved = root.indexForId(wsUuid);
-            if (resolved > 0)
-                wsId = resolved;
-        }
-
-        if (wsId <= 0 && !wsUuid)
-            return incAll;
-
-        if (typeof wsTarget === "number" && wsTarget > 0)
-            return wsId === wsTarget || (wsUuid !== "" && wsUuid === root.uuidForIndex(wsTarget));
-        if (typeof wsTarget === "string" && wsTarget.length > 0)
-            return wsUuid === wsTarget || (wsId > 0 && wsId === root.indexForId(wsTarget));
-        return true;
+        return DesktopPort.windows.isWindowOnWorkspace(win, wsTarget, includeAll ?? true);
     }
 
     function filterWindows(list: var, wsTarget: var, screenName: string, includeAllWorkspaces: bool): var {
-        const source = list || root.windowList || [];
-        const incAll = includeAllWorkspaces ?? true;
-        return source.filter(w => {
-            if (wsTarget !== undefined && wsTarget !== null && !root.isWindowOnWorkspace(w, wsTarget, incAll))
-                return false;
-            if (screenName && Quickshell.screens.length > 1) {
-                const out = w.output || w.monitor;
-                if (out && out !== screenName)
-                    return false;
-            }
-            return true;
-        });
+        return DesktopPort.windows.filterWindows(list, wsTarget, screenName ?? "", includeAllWorkspaces ?? true);
     }
 
-    function containsAtBoundary(haystack: string, needle: string): bool {
-        if (needle === "")
-            return false;
-
-        let from = 0;
-        while (from <= haystack.length - needle.length) {
-            const at = haystack.indexOf(needle, from);
-            if (at < 0)
-                return false;
-            const before = at > 0 ? haystack[at - 1] : "";
-            const after = haystack[at + needle.length] ?? "";
-            if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after))
-                return true;
-            from = at + 1;
-        }
-
-        return false;
-    }
-
-    /// Whether a window class names the application known by `names` — the desktop
-    /// entry id, the window class, or an app id. Steam launches each game under its own
-    /// `steam_app_<id>` class, and Proton shortcuts it has no app id for under the shared
-    /// `steam_proton` class; both only ever match themselves, or one game would claim
-    /// every other. The dock's grouping, the dock's menu and the overview's filter all
-    /// ask this, so they cannot disagree about what counts as the same application.
     function classNamesApp(cls: string, names: var): bool {
-        const normalise = name => String(name ?? "").toLowerCase().replace(/\.desktop$/, "");
-        const klass = normalise(cls);
-        if (klass === "")
-            return false;
-
-        const isGame = name => name.startsWith("steam_app_") || name === "steam_proton";
-        const list = Array.isArray(names) ? names : [names];
-        for (let i = 0; i < list.length; ++i) {
-            const name = normalise(list[i]);
-            if (name === "")
-                continue;
-            if (name === klass)
-                return true;
-            if (isGame(name) || isGame(klass))
-                continue;
-            if (root.containsAtBoundary(name, klass) || root.containsAtBoundary(klass, name))
-                return true;
-        }
-
-        return false;
+        return DesktopPort.windows.classNamesApp(cls ?? "", names);
     }
 
     function windowMatchesApp(w: var, names: var): bool {
-        return root.classNamesApp(w?.class ?? "", names);
+        return DesktopPort.windows.windowMatchesApp(w, names);
     }
 
     function cursorOutputName(): string {
-        return KWinActiveWindowBridge.cursorOutputName();
+        return DesktopPort.monitors.cursorOutputName();
     }
 
     function refreshWindows(): void {
-        KWinActiveWindowBridge.refreshWindows();
+        DesktopPort.windows.refreshWindows();
     }
 
     function setActiveOutputName(outputName: string): void {
-        KWinActiveWindowBridge.setActiveOutputName(outputName);
+        DesktopPort.monitors.setActiveOutputName(outputName ?? "");
     }
 
     function switchToWorkspace(wsId: var, screenName: string): void {
@@ -365,117 +189,41 @@ Singleton {
         DesktopPort.workspaces.setShowingDesktop(showing);
     }
 
-    function createMonitorMock(name: string, index: int): var {
-        const m = Qt.createQmlObject(`
-            import QtQuick
-            QtObject {
-                property int id: 0
-                property string name: ""
-                property bool focused: false
-                property real scale: 1.0
-                property real x: 0
-                property real y: 0
-                property var activeWorkspace: ({ id: 1, toplevels: { values: [] } })
-                property var lastIpcObject: null
-                Component.onCompleted: lastIpcObject = this
-            }
-        `, root, "monitorMock");
-        m.name = name;
-        m.id = index;
-        m.focused = index === 0;
-        return m;
-    }
-
     function isXwaylandVideoBridge(win: var): bool {
-        return String(win?.["class"] ?? "").toLowerCase().includes("xwaylandvideobridge");
+        return DesktopPort.windows.isXwaylandVideoBridge(win);
     }
 
     function isIgnoredWindow(win: var): bool {
-        if (!win)
-            return true;
-        if (root.isXwaylandVideoBridge(win))
-            return true;
-        const cls = String(win["class"] ?? "");
-        if (cls === "quickshell" || cls === "plasmashell")
-            return true;
-        const ignored = GlobalConfig.bar.workspaces.ignoredTags;
-        if (!ignored || ignored.length === 0)
-            return false;
-        const tags = win.lastIpcObject?.tags ?? win.tags;
-        const names = cls ? [cls] : [];
-        if (tags)
-            names.push(...(Array.isArray(tags) ? tags : [tags]));
-        return names.some(n => ignored.includes(String(n).replace(/\*$/, "")));
+        return DesktopPort.windows.isIgnoredWindow(win, GlobalConfig.bar.workspaces.ignoredTags);
     }
 
     function hasFullscreen(): bool {
-        return KWinActiveWindowBridge.fullscreenOutputs.length > 0;
+        return DesktopPort.monitors.hasFullscreen();
     }
 
     function hasFullscreenOn(screenName: string): bool {
-        return screenName ? KWinActiveWindowBridge.fullscreenOutputs.includes(screenName) : hasFullscreen();
+        return DesktopPort.monitors.hasFullscreenOn(screenName ?? "");
     }
 
     function hasWindowOverlapping(screenName: string, x: real, y: real, width: real, height: real, focusedOnly: bool): bool {
-        const wins = root.windowList;
-        const activeWin = root.activeWindow;
-        const activeAddr = activeWin ? String(activeWin.address ?? "") : "";
-        const screenWsId = root.activeWorkspaceFor(screenName);
-        const activeWinWsId = activeWin?.workspace?.id ?? -1;
-        const activeOnThisWs = activeWinWsId === -1 || screenWsId === -1 || activeWinWsId === screenWsId;
-        const isActiveScreen = screenName && activeWin && activeWin.output === screenName && activeOnThisWs;
-        const applyFocusedOnly = focusedOnly && isActiveScreen && activeAddr.length > 0;
-
-        for (let i = 0; i < wins.length; i++) {
-            const win = wins[i];
-            if (win.minimized === true)
-                continue;
-            const winWsId = win.workspace?.id ?? -1;
-            if (screenWsId !== -1 && winWsId !== -1 && winWsId !== screenWsId)
-                continue;
-            if (applyFocusedOnly && String(win.address) !== activeAddr)
-                continue;
-            if (win.x < x + width && win.x + win.width > x && win.y < y + height && win.y + win.height > y)
-                return true;
-        }
-        return false;
+        return DesktopPort.windows.hasWindowOverlapping(screenName ?? "", x, y, width, height, focusedOnly);
     }
 
     function windowHidesDesktopWidgets(screenName: string, hideOnAll: bool): bool {
-        const wins = root.windowList;
-
-        const isMaximizedOnWs = (win, outName) => {
-            if (win.minimized === true || (!win.maximized && !win.fullscreen))
-                return false;
-            const winWs = win.workspace?.id ?? -1;
-            const activeWs = root.activeWorkspaceFor(outName);
-            return activeWs === -1 || winWs === -1 || winWs === activeWs;
-        };
-
-        if (hideOnAll)
-            return wins.some(w => isMaximizedOnWs(w, w.output || screenName));
-        return wins.some(w => (screenName === "" || w.output === screenName) && isMaximizedOnWs(w, screenName));
+        return DesktopPort.windows.windowHidesDesktopWidgets(screenName ?? "", hideOnAll);
     }
 
     function monitorNames(): list<string> {
-        return root.monitors.map(m => m.name);
+        return DesktopPort.monitors.list.map(m => m.name);
     }
 
     function monitorFor(screen: ShellScreen): var {
-        if (!screen)
-            return null;
-
-        let cached = root._monitorCache[screen.name];
-        if (!cached) {
-            cached = root.createMonitorMock(screen.name, Object.keys(root._monitorCache).length);
-            root._monitorCache[screen.name] = cached;
-        }
-        return cached;
+        return DesktopPort.monitors.forScreen(screen?.name ?? "");
     }
 
     function getFocusedMonitor(): string {
         const m = root.focusedMonitor;
-        if (!m)
+        if (!m || !m.name)
             return "null";
         return JSON.stringify({ id: m.id, name: m.name, focused: m.focused, activeWorkspace: m.activeWorkspace }, null, 2);
     }
@@ -510,9 +258,6 @@ Singleton {
         hadKeyboard = kbLayoutFull.length > 0;
     }
     onWorkspacesChanged: root.refreshWindows()
-    onActiveOutputNameChanged: root.refreshCursorOutputName()
-    onScreenNamesChanged: root.refreshCursorOutputName()
-    Component.onCompleted: root.refreshCursorOutputName()
 
     IpcHandler {
         function getFocusedMonitor(): string {

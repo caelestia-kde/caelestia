@@ -35,8 +35,8 @@ StyledWindow {
     readonly property alias interactionWrapper: interactions
     readonly property alias visibilities: visibilities
     readonly property ScreenState screenState: ShellState.forScreen(screen)
-    readonly property var monitor: Kwin.monitorFor(screen)
-    readonly property bool actualFullscreen: Kwin.hasFullscreenOn(screen?.name ?? "")
+    readonly property var monitor: DesktopPort.monitors.forScreen(screen?.name ?? "")
+    readonly property bool actualFullscreen: DesktopPort.monitors.hasFullscreenOn(screen?.name ?? "")
     readonly property var desktopMenus: [desktopContextMenu, desktopIconContextMenu, dropMenu]
     readonly property var desktopPopups: [viewOptions, widgetGallery, widgetSettings]
     readonly property bool transientOverlayOpen: panels.popouts.isDetached || panels.popouts.isContextPopout || (panels.popouts.staysOpen && panels.popouts.hasCurrent) || (panels.popouts.hasCurrent && !panels.popouts.isDockPopout) || root.desktopMenus.some(menu => menu.expanded) || root.desktopPopups.some(popup => popup.open) || visibilities.overview || (Visibilities.launcherOpen && Config.launcher.enabled) || (Config.dashboard.enabled && visibilities.dashboard) || (Config.session.enabled && visibilities.session) || (Config.utilities.enabled && visibilities.utilities)
@@ -82,11 +82,11 @@ StyledWindow {
     readonly property int dragMaskPadding: {
         if (focusGrabState.active || panels.popouts.isDetached)
             return 0;
-        if (!monitor)
+        if (!monitor || !monitor.name)
             return 0;
 
         const wsId = DesktopPort.workspaces.activeWorkspaceFor(monitor.name);
-        if (Kwin.filterWindows(Kwin.windowList, wsId, monitor.name, false).length > 0)
+        if (DesktopPort.windows.filterWindows(DesktopPort.windows.windowList, wsId, monitor.name, false).length > 0)
             return 0;
 
         const thresholds = [];
@@ -159,9 +159,9 @@ StyledWindow {
 
     Connections {
         function onActiveWindowChanged(): void {
-            if (Kwin.activeWindow?.fullscreen && panels.popouts.hasCurrent && !panels.popouts.isDockPopout) {
+            if (DesktopPort.windows.activeWindow?.fullscreen && panels.popouts.hasCurrent && !panels.popouts.isDockPopout) {
                 Qt.callLater(() => {
-                    if (!root.active && Kwin.activeWindow?.fullscreen && panels.popouts.hasCurrent && !panels.popouts.isDockPopout)
+                    if (!root.active && DesktopPort.windows.activeWindow?.fullscreen && panels.popouts.hasCurrent && !panels.popouts.isDockPopout)
                         panels.popouts.close();
                 });
             }

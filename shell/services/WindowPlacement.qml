@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Caelestia.Config
+import Caelestia.Port
 import qs.services
 import qs.utils
 
@@ -47,7 +48,7 @@ Singleton {
         if (root._restoring || root._pendingRestore || !GlobalConfig.general.rememberWindowLocations)
             return;
         const map = ({});
-        for (const entry of root.indexWindows(Kwin.windowList)) {
+        for (const entry of root.indexWindows(DesktopPort.windows.windowList)) {
             const win = entry.win;
             if (!win || win.minimized || !root.hasOutput(win.output))
                 continue;
@@ -78,7 +79,7 @@ Singleton {
             return;
 
         const lines = [];
-        for (const entry of root.indexWindows(Kwin.windowList)) {
+        for (const entry of root.indexWindows(DesktopPort.windows.windowList)) {
             const target = saved[entry.identity];
             const win = entry.win;
             if (!target || !win || win.minimized || !root.hasOutput(target.output))
@@ -115,14 +116,14 @@ ${lines.join("\n")}
         const saved = root.placements[previous] ?? root._saved;
         if (!saved)
             return;
-        for (const entry of root.indexWindows(Kwin.windowList)) {
+        for (const entry of root.indexWindows(DesktopPort.windows.windowList)) {
             const target = saved[entry.identity];
             const win = entry.win;
             if (!target || !win || win.minimized)
                 continue;
             if (root.hasOutput(target.output))
                 continue;
-            Kwin.minimizeWindow(String(win.address ?? ""));
+            DesktopPort.windows.minimizeWindow(String(win.address ?? ""));
         }
     }
 

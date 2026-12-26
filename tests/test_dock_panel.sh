@@ -526,17 +526,17 @@ const activeByOutput = {"DP-1": 1, "HDMI-1": 2};
 globalThis.DesktopPort = {
     workspaces: {
         activeWorkspaceFor: name => activeByOutput[name] || 1
+    },
+    windows: {
+        isWindowOnWorkspace: (win, ws) => win.workspace === ws,
+        filterWindows: (list, ws, screenName, includeAll) => list.filter(w => {
+            if (ws !== undefined && ws !== null && !globalThis.DesktopPort.windows.isWindowOnWorkspace(w, ws, includeAll))
+                return false;
+            if (screenName && w.output && w.output !== screenName)
+                return false;
+            return true;
+        })
     }
-};
-globalThis.Kwin = {
-    isWindowOnWorkspace: (win, ws) => win.workspace === ws,
-    filterWindows: (list, ws, screenName, includeAll) => list.filter(w => {
-        if (ws !== undefined && ws !== null && !globalThis.Kwin.isWindowOnWorkspace(w, ws, includeAll))
-            return false;
-        if (screenName && w.output && w.output !== screenName)
-            return false;
-        return true;
-    })
 };
 const ids = wins => wins.map(w => w.id).join(",");
 const windows = [

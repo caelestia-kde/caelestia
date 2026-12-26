@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.services
 import qs.modules.launcher.services
@@ -81,7 +82,7 @@ Item {
         // Show the first frame over fullscreen at full opacity. Always hide
         // before the shared content switches back to the apps list on release.
         enabled: !visibilities.skipLauncherAnim
-            && (!Windows.showing || (slide.targetValue !== 1 && !Kwin.hasFullscreenOn(root.screen.name)))
+            && (!Windows.showing || (slide.targetValue !== 1 && !DesktopPort.monitors.hasFullscreenOn(root.screen.name)))
 
         Anim {}
     }

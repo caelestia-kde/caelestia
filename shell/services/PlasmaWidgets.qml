@@ -47,7 +47,7 @@ Singleton {
         }
         return false;
     }
-    readonly property bool windowHidesVisualizer: (Kwin.windowList, DesktopPort.workspaces.activeId, DesktopPort.workspaces.activeByOutput, Kwin.windowHidesDesktopWidgets(root.primaryScreen ? root.primaryScreen.name : "", visualizerHideOnAllMonitors))
+    readonly property bool windowHidesVisualizer: (DesktopPort.windows.windowList, DesktopPort.workspaces.activeId, DesktopPort.workspaces.activeByOutput, DesktopPort.windows.windowHidesDesktopWidgets(root.primaryScreen ? root.primaryScreen.name : "", visualizerHideOnAllMonitors))
     readonly property bool gameModeSuppressesVisualizer: GameMode.enabled && GlobalConfig.utilities.gameMode.disableVisualizer
     readonly property bool visualizerEngineAllowsPlasma: visualizerEngine === "plasma" || (visualizerEngine !== "quickshell" && !Config.background.wallpaperEnabled)
     readonly property bool visualizerBaseConditions: visualizerEnabled && root.hasVisualizer && visualizerEngineAllowsPlasma && !gameModeSuppressesVisualizer && (!visualizerAutoHide || !windowHidesVisualizer)

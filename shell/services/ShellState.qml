@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Caelestia
+import Caelestia.Port
 import qs.components
 import qs.services
 
@@ -21,9 +22,9 @@ Singleton {
     }
 
     function forActive(): ScreenState {
-        const mon = Kwin.focusedMonitor;
+        const focused = DesktopPort.monitors.focusedName;
         for (const s of states.instances)
-            if (Kwin.monitorFor(s.modelData) === mon)
+            if (s.modelData.name === focused)
                 return s;
         return null;
     }
@@ -36,9 +37,9 @@ Singleton {
     }
 
     function componentsForActive(): Components {
-        const mon = Kwin.focusedMonitor;
+        const focused = DesktopPort.monitors.focusedName;
         for (const c of components.instances)
-            if (Kwin.monitorFor(c.modelData) === mon)
+            if (c.modelData.name === focused)
                 return c;
         return null;
     }

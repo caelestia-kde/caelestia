@@ -38,7 +38,7 @@ GridLayout {
     readonly property int maxIcons: Config.bar.workspaces.maxWindowIcons
     readonly property bool isOccupied: occupied[ws] ?? false
     readonly property bool hasWindows: isOccupied && Config.bar.workspaces.showWindows && (Config.bar.workspaces.maxWindowIcons > 0)
-    property var kwinWindowList: Kwin.windowList
+    property var kwinWindowList: DesktopPort.windows.windowList
 
     property var _cache: ({ colKeys: "", colIcons: [], rowKeys: "", rowIcons: [] })
     readonly property bool animEnabled: Tokens.anim.durations.expressiveDefaultSpatial > 0
@@ -416,8 +416,8 @@ GridLayout {
             Repeater {
                 model: ScriptModel {
                     values: {
-                        const wins = Kwin.filterWindows(Kwin.windowList, root.ws, root.screenName, false);
-                        let windows = wins.filter(w => !Kwin.isIgnoredWindow(w));
+                        const wins = DesktopPort.windows.filterWindows(DesktopPort.windows.windowList, root.ws, root.screenName, false);
+                        let windows = wins.filter(w => !DesktopPort.windows.isIgnoredWindow(w, GlobalConfig.bar.workspaces.ignoredTags));
 
                         const maxIcons = root.Config.bar.workspaces.maxWindowIcons;
                         windows = maxIcons > 0 ? windows.slice(0, maxIcons) : windows;
@@ -469,8 +469,8 @@ GridLayout {
             Repeater {
                 model: ScriptModel {
                     values: {
-                        const wins = Kwin.filterWindows(Kwin.windowList, root.ws, root.screenName, false);
-                        let windows = wins.filter(w => !Kwin.isIgnoredWindow(w));
+                        const wins = DesktopPort.windows.filterWindows(DesktopPort.windows.windowList, root.ws, root.screenName, false);
+                        let windows = wins.filter(w => !DesktopPort.windows.isIgnoredWindow(w, GlobalConfig.bar.workspaces.ignoredTags));
 
                         const maxIcons = root.Config.bar.workspaces.maxWindowIcons;
                         windows = maxIcons > 0 ? windows.slice(0, maxIcons) : windows;

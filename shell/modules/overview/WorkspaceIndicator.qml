@@ -44,7 +44,7 @@ Item {
         }
         return occ;
     }
-    property var kwinWindowList: Kwin.windowList
+    property var kwinWindowList: DesktopPort.windows.windowList
 
     signal workspaceSelected(int index)
     signal workspaceReselected(int index)
@@ -64,7 +64,7 @@ Item {
 
     Connections {
         function onListChanged() {
-            Kwin.refreshWindows();
+            DesktopPort.windows.refreshWindows();
         }
 
         target: DesktopPort.workspaces
@@ -198,8 +198,8 @@ Item {
                     const toWs = insertIndex + 1;
 
                     if (fromWs !== toWs) {
-                        if (Kwin.windowList.length > 0) {
-                            const kwinList = Kwin.windowList;
+                        if (DesktopPort.windows.windowList.length > 0) {
+                            const kwinList = DesktopPort.windows.windowList;
                             let windowsByWs = {};
                             for (let i = 0; i < kwinList.length; ++i) {
                                 let w = kwinList[i];
@@ -226,16 +226,16 @@ Item {
                                 let temp = windowsByWs[fromWs] || [];
                                 for (let i = fromWs; i < toWs; ++i) {
                                     let wins = windowsByWs[i + 1] || [];
-                                    for (let j = 0; j < wins.length; ++j) Kwin.setWindowDesktop(wins[j], i);
+                                    for (let j = 0; j < wins.length; ++j) DesktopPort.windows.setWindowDesktop(wins[j], i);
                                 }
-                                for (let j = 0; j < temp.length; ++j) Kwin.setWindowDesktop(temp[j], toWs);
+                                for (let j = 0; j < temp.length; ++j) DesktopPort.windows.setWindowDesktop(temp[j], toWs);
                             } else {
                                 let temp = windowsByWs[fromWs] || [];
                                 for (let i = fromWs; i > toWs; --i) {
                                     let wins = windowsByWs[i - 1] || [];
-                                    for (let j = 0; j < wins.length; ++j) Kwin.setWindowDesktop(wins[j], i);
+                                    for (let j = 0; j < wins.length; ++j) DesktopPort.windows.setWindowDesktop(wins[j], i);
                                 }
-                                for (let j = 0; j < temp.length; ++j) Kwin.setWindowDesktop(temp[j], toWs);
+                                for (let j = 0; j < temp.length; ++j) DesktopPort.windows.setWindowDesktop(temp[j], toWs);
                             }
 
                             const actId = root.activeWsId;

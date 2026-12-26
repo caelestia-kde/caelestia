@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Caelestia.Blobs
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.components.containers
 import qs.services
@@ -74,7 +75,7 @@ Variants {
         screen: modelData
         name: "background"
         // Keep the desktop model alive while Quickshell releases the covered window.
-        visible: drawsOverFullscreen || !GameMode.releaseGraphicsOn(modelData.name) || !Kwin.hasFullscreenOn(modelData.name)
+        visible: drawsOverFullscreen || !GameMode.releaseGraphicsOn(modelData.name) || !DesktopPort.monitors.hasFullscreenOn(modelData.name)
         isDesktopWidget: true
         color: (Config.background.wallpaperEnabled && wallpaperHasBeenUp && !ContextMenuStore.editMode && !Config.background.disableQuickshellDesktop) ? "black" : "transparent"
         surfaceFormat.opaque: false
@@ -119,7 +120,7 @@ Variants {
                     ContextMenuStore.toggleIcons(win.modelData.name);
                 } else if (button === Qt.LeftButton) {
                     if (true) {
-                        Kwin.setActiveOutputName(win.screen.name);
+                        DesktopPort.monitors.setActiveOutputName(win.screen.name);
                     }
                 }
             }

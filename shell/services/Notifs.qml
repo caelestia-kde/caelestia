@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Caelestia
+import Caelestia.Port
 import Caelestia.Config
 import qs.components.misc
 import qs.services
@@ -78,18 +79,18 @@ Singleton {
     }
 
     function getCursorOutputName(): string {
-        const monitor = Kwin.monitors.find(m => m.name === Kwin.cursorOutputName()) || Kwin.focusedMonitor;
-        return monitor?.name || Kwin.cursorOutputName() || "";
+        const monitor = DesktopPort.monitors.list.find(m => m.name === DesktopPort.monitors.cursorOutputName()) || DesktopPort.monitors.focused;
+        return monitor?.name || DesktopPort.monitors.cursorOutputName() || "";
     }
 
     function getTargetOutput(): string {
         const cursorScreen = root.getCursorOutputName();
         if (GlobalConfig.notifs.monitor === "focused") {
-            if (GlobalConfig.notifs.fullscreen === "off" && Kwin.hasFullscreenOn(cursorScreen)) {
+            if (GlobalConfig.notifs.fullscreen === "off" && DesktopPort.monitors.hasFullscreenOn(cursorScreen)) {
                 const scrList = Screens.screens || [];
                 for (let i = 0; i < scrList.length; i++) {
                     const candidate = scrList[i].name;
-                    if (candidate !== cursorScreen && !Kwin.hasFullscreenOn(candidate))
+                    if (candidate !== cursorScreen && !DesktopPort.monitors.hasFullscreenOn(candidate))
                         return candidate;
                 }
                 return "";
@@ -100,7 +101,7 @@ Singleton {
     }
 
     function hasFullscreen(): bool {
-        return Kwin.hasFullscreen();
+        return DesktopPort.monitors.hasFullscreen();
     }
 
     // Called only when an actual list of items is needed (serialisation, clear).
@@ -193,12 +194,12 @@ Singleton {
 
         if (GlobalConfig.notifs.monitor === "focused") {
             const targetName = root.activeTargetOutput || root.getTargetOutput();
-            return targetName === "" || Kwin.hasFullscreenOn(targetName);
+            return targetName === "" || DesktopPort.monitors.hasFullscreenOn(targetName);
         }
 
         const scrList = Screens.screens || [];
         if (scrList.length > 0)
-            return scrList.every(s => Kwin.hasFullscreenOn(s.name));
+            return scrList.every(s => DesktopPort.monitors.hasFullscreenOn(s.name));
 
         return hasFullscreen();
     }

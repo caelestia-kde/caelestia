@@ -355,7 +355,7 @@ test_extra_display_controls_map_onto_kscreen_and_services() {
         "store() has to hold off while a restore is pending"
     assert_not_contains "$placement" 'if (win.output !== target.output)' \
         "a window KWin moved to another screen during the disconnect still has to be restored"
-    assert_contains "$placement" 'for (const entry of root.indexWindows(Kwin.windowList))' \
+    assert_contains "$placement" 'for (const entry of root.indexWindows(DesktopPort.windows.windowList))' \
         "minimize-on-disconnect matches windows by identity against the last saved placement"
 
     assert_contains "$service" 'const source = root.enabled.find(o => o.id === sourceId);' \

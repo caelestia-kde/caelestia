@@ -15,7 +15,7 @@ Scope {
     id: root
 
     property bool launcherInterrupted
-    readonly property bool hasFullscreen: Kwin.hasFullscreen()
+    readonly property bool hasFullscreen: DesktopPort.monitors.hasFullscreen()
 
     // `action` ids are the krohnkite
     // kwinscript's own registrations (verified against its contents/ui/shortcuts.qml):
@@ -123,8 +123,8 @@ Scope {
             if (visibilities.overview) {
                 Visibilities.setOverview(false);
             } else {
-                if (Kwin.activeWindow && Kwin.activeWindow.address) {
-                    Visibilities.preOverviewActiveWindowAddress = Kwin.activeWindow.address;
+                if (DesktopPort.windows.activeWindow && DesktopPort.windows.activeWindow.address) {
+                    Visibilities.preOverviewActiveWindowAddress = DesktopPort.windows.activeWindow.address;
                 } else {
                     Visibilities.preOverviewActiveWindowAddress = "";
                 }

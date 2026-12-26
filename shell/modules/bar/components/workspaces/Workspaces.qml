@@ -96,7 +96,7 @@ Item {
         id: container
 
         readonly property bool isHorizontal: root.bar.isHorizontal
-        property var kwinWindowList: Kwin.windowList
+        property var kwinWindowList: DesktopPort.windows.windowList
 
         readonly property int desktopCount: Math.max(1, DesktopPort.workspaces.list.length)
         readonly property int activeWsId: DesktopPort.workspaces.activeWorkspaceFor(root.screen.name)
@@ -110,7 +110,7 @@ Item {
             if (kwinList) {
                 for (let i = 0; i < kwinList.length; ++i) {
                     const w = kwinList[i];
-                    if (Kwin.isIgnoredWindow(w))
+                    if (DesktopPort.windows.isIgnoredWindow(w, GlobalConfig.bar.workspaces.ignoredTags))
                         continue;
                     if (Config.bar.workspaces.perMonitor && w.output !== root.screen.name)
                         continue;
@@ -166,7 +166,7 @@ Item {
 
         Connections {
             function onListChanged() {
-                Kwin.refreshWindows();
+                DesktopPort.windows.refreshWindows();
             }
 
             target: DesktopPort.workspaces

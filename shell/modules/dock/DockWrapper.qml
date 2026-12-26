@@ -62,8 +62,8 @@ Item {
             return Qt.rect(ox, oy, totalDepth, screen.height);
         return Qt.rect(ox + screen.width - totalDepth, oy, totalDepth, screen.height);
     }
-    readonly property var _dodgeWatchWindowList: (true) ? Kwin.windowList : null
-    readonly property var _dodgeWatchActiveWindow: (true) ? Kwin.activeWindow : null
+    readonly property var _dodgeWatchWindowList: (true) ? DesktopPort.windows.windowList : null
+    readonly property var _dodgeWatchActiveWindow: (true) ? DesktopPort.windows.activeWindow : null
     readonly property int _dodgeWatchActiveId: (true) ? DesktopPort.workspaces.activeId : -1
     readonly property var _dodgeWatchActiveByOutput: (true) ? DesktopPort.workspaces.activeByOutput : null
     readonly property bool dodging: {
@@ -71,7 +71,7 @@ Item {
         void _dodgeWatchActiveWindow;
         void _dodgeWatchActiveId;
         void _dodgeWatchActiveByOutput;
-        return dodgeEnabled && Kwin.hasWindowOverlapping(screen.name, dodgeRect.x, dodgeRect.y, dodgeRect.width, dodgeRect.height, Config.dockPanel.dodgeFocusedOnly);
+        return dodgeEnabled && DesktopPort.windows.hasWindowOverlapping(screen.name, dodgeRect.x, dodgeRect.y, dodgeRect.width, dodgeRect.height, Config.dockPanel.dodgeFocusedOnly);
     }
 
     readonly property bool keptOpen: (Config.dockPanel.persistent || dodgeEnabled) && !dodging

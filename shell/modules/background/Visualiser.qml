@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import Caelestia.Port
 import Caelestia.Components
 import Caelestia.Services
 import qs.components
@@ -18,7 +19,7 @@ Item {
         Config.background.visualiser.vinylRecord,
         Players.active?.isPlaying ?? false,
         MusicScene.hasMediaShape(DesktopLayout.widgets, DesktopLayout.positions, Screens.screens, root.screen?.name ?? ""))
-    readonly property bool windowHidesVisualiser: Kwin.windowHidesDesktopWidgets(root.screen ? root.screen.name : "", Config.background.visualiser.hideOnAllMonitors)
+    readonly property bool windowHidesVisualiser: DesktopPort.windows.windowHidesDesktopWidgets(root.screen ? root.screen.name : "", Config.background.visualiser.hideOnAllMonitors)
     readonly property bool shouldBeActive: Config.background.visualiser.enabled && !circularModeActive && !(Audio.visualiserInputMode ? Audio.sourceMuted : Audio.muted) && !(GameMode.enabled && GlobalConfig.utilities.gameMode.disableVisualizer) && (!Config.background.visualiser.autoHide || !windowHidesVisualiser)
     readonly property bool audioPresent: Audio.visualiserSourceActive || (!Audio.visualiserInputMode && (Players.active?.isPlaying ?? false))
     property bool barsSettled: true

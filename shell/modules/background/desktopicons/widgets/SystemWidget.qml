@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Components
 import Caelestia.Config
+import Caelestia.Port
 import Caelestia.Services
 import qs.components
 import qs.components.controls
@@ -18,7 +19,7 @@ DesktopWidget {
     readonly property int tier: cols <= 2 ? 0 : cols === 3 ? 1 : 2
     readonly property bool hasGpu: Gpu.type !== Gpu.None && !isNaN(Gpu.percentage)
     readonly property string screenName: root.controller?.screenData?.name ?? ""
-    readonly property bool covered: screenName !== "" && Kwin.windowHidesDesktopWidgets(screenName, false)
+    readonly property bool covered: screenName !== "" && DesktopPort.windows.windowHidesDesktopWidgets(screenName, false)
 
     function percent(value: real): string {
         return `${Math.round((isNaN(value) ? 0 : value) * 100)}%`;

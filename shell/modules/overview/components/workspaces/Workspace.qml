@@ -32,7 +32,7 @@ StyledRect {
     readonly property int maxIcons: 8
     readonly property bool isOccupied: occupied[ws] ?? false
     readonly property bool hasWindows: isOccupied
-    property var kwinWindowList: Kwin.windowList
+    property var kwinWindowList: DesktopPort.windows.windowList
     readonly property bool active: activeWsId === ws
     readonly property real swipeWeight: {
         if (!isSwiping || swipeOffset === 0.0) return active ? 1.0 : 0.0;
@@ -201,7 +201,7 @@ StyledRect {
             if (sourceItem && sourceItem.clientAddress) {
                 if (sourceItem.wsId !== root.ws) {
                     sourceItem.visible = false;
-                    Kwin.setWindowDesktop(sourceItem.clientAddress, root.ws);
+                    DesktopPort.windows.setWindowDesktop(sourceItem.clientAddress, root.ws);
                 }
                 drop.accept();
             }
@@ -231,12 +231,12 @@ StyledRect {
                     const wsId = root.ws;
                     const _ = root.kwinWindowList;
                     let windows = [];
-                    const wins = Kwin.windowsForWorkspace(wsId, false);
+                    const wins = DesktopPort.windows.windowsForWorkspace(wsId, false);
                     for (let i = 0; i < wins.length; ++i) {
                         const w = wins[i];
                         if (w.output !== root.screenName)
                             continue;
-                        if (!Kwin.isIgnoredWindow(w)) {
+                        if (!DesktopPort.windows.isIgnoredWindow(w, GlobalConfig.bar.workspaces.ignoredTags)) {
                             windows.push(w);
                         }
                     }
@@ -374,7 +374,7 @@ StyledRect {
                     onClicked: {
                         if (root.active) {
                             if (modelData.address) {
-                                Kwin.focusWindow(modelData.address);
+                                DesktopPort.windows.focusWindow(modelData.address);
 
                                 let p = parent;
                                 while (p) {

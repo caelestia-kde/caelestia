@@ -83,7 +83,7 @@ PanelWindow {
 
         // windowsForWorkspace owns the workspace-field semantics (numeric id /
         // uuid, -1 = all workspaces), so hover-focus cannot drift the filter.
-        const arr = Array.from(Kwin.windowsForWorkspace(target));
+        const arr = Array.from(DesktopPort.windows.windowsForWorkspace(target));
 
         return arr.sort((a, b) => {
             if (a.floating === b.floating) return 0;
@@ -164,7 +164,7 @@ PanelWindow {
                     r => r.address === root.targetedWindowAddress
                 );
                 if (stillVisible) {
-                    Kwin.focusWindow(root.targetedWindowAddress);
+                    DesktopPort.windows.focusWindow(root.targetedWindowAddress);
                     root.lastHoverFocusedAddress = root.targetedWindowAddress;
                 }
             }
@@ -354,7 +354,7 @@ root.snapshotWorkspaceUuid = DesktopPort.workspaces.list[snapIdx]
         ];
 
         if (windowAddress) {
-            Kwin.focusWindow(windowAddress);
+            DesktopPort.windows.focusWindow(windowAddress);
         }
         root.dismiss();
         Qt.callLater(() => { Quickshell.execDetached(command); });

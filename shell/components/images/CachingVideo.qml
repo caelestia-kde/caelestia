@@ -3,6 +3,7 @@ import QtMultimedia
 import Quickshell
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.Port
 import qs.services
 
 Item {
@@ -105,7 +106,7 @@ Item {
             const pauseOnTiled = GlobalConfig.background.videoWallpaperPauseOnTiled;
 
             try {
-                const wins = Kwin.windowList || [];
+                const wins = DesktopPort.windows.windowList || [];
                 if (pauseOnAllDisplays) {
                     for (let i = 0; i < wins.length; i++) {
                         if (pauseOnFullscreen && wins[i].fullscreen === true)
@@ -115,7 +116,7 @@ Item {
                     }
                 } else {
                     const screenName = root.screen ? root.screen.name : "";
-                    const activeOut = Kwin.activeOutputName || "";
+                    const activeOut = DesktopPort.monitors.activeOutputName || "";
                     if (activeOut === screenName || screenName === "") {
                         for (let i = 0; i < wins.length; i++) {
                             if (pauseOnFullscreen && wins[i].fullscreen === true)

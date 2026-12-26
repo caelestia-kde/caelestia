@@ -95,8 +95,8 @@ test_the_fullscreen_ipc_guards_read_a_live_source() {
     local qml
     qml="$(cat "$QML")"
 
-    assert_contains "$qml" 'readonly property bool hasFullscreen: Kwin.hasFullscreen()' \
-        "hasFullscreen should read the Kwin service like NotifData does"
+    assert_contains "$qml" 'readonly property bool hasFullscreen: DesktopPort.monitors.hasFullscreen()' \
+        "hasFullscreen should read the monitors port like NotifData does"
     assert_not_contains "$qml" 'hasFullscreen: false' "hasFullscreen must not be hardcoded off"
 }
 

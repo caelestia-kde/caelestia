@@ -53,9 +53,21 @@ The workspaces noun is `DesktopPort.workspaces`, a `WorkspacesPort` backed by a 
 
 `KwinWorkspacesBackend` wraps `KWinWorkspaceState`; `FakeWorkspacesBackend` drives the contract tests in `caelestia-port-test`. Workspace QML asks `DesktopPort.workspaces` instead of `Kwin`. Hyprland special workspaces (`special:`) are not part of this interface.
 
+### MonitorsPort
+
+The monitors noun is `DesktopPort.monitors`, a `MonitorsPort` backed by a `MonitorsBackend` adapter. It exposes the monitor list (`list`, with id, name, focused state, scale, geometry, and active workspace), the focused monitor (`focused`, `focusedName`), the active and cursor outputs (`activeOutputName`, `setActiveOutputName`, `cursorOutputName`, `focusedOutputName`), and fullscreen output state (`fullscreenOutputs`, `hasFullscreen`, `hasFullscreenOn`). `forScreen(name)` and `hasScreen(name)` look up an output by connector name.
+
+`KwinMonitorsBackend` combines `QGuiApplication` screens with `KWinActiveWindowBridge` output and fullscreen state; `FakeMonitorsBackend` drives the contract tests. QML asks the monitors noun instead of reading monitor state from `Kwin`.
+
+### WindowsPort
+
+The windows noun is `DesktopPort.windows`, a `WindowsPort` backed by a `WindowsBackend` adapter. It exposes active, last-active and window-list state, pending/highlighted addresses, workspace-scoped queries (`windowsForWorkspace`, `isWindowOnWorkspace`, `filterWindows`), app matching (`classNamesApp`, `windowMatchesApp`, `isIgnoredWindow`), screen policy (`openedApp`, `hasWindowOverlapping`, `windowHidesDesktopWidgets`), and window actions (`focusWindow`, `closeWindow`, `minimizeWindow`, `maximizeWindow`, `raiseWindow`, `setWindowDesktop`, `sendToOutput`, `setFullscreen`, `setMaximized`, `setWindowProperty`, `highlightWindow`, `clearHighlight`, `showAppMenu`, `refreshWindows`).
+
+`KwinWindowsBackend` wraps `KWinActiveWindowBridge` and hides the XWayland video bridge helper; `FakeWindowsBackend` drives the contract tests. Window and monitor QML asks `DesktopPort.windows` and `DesktopPort.monitors` instead of `Kwin`.
+
 ### KWinActiveWindowBridge
 
-Real-time window, monitor and window-list state from Plasma Window Management.
+Real-time window, monitor and window-list state from Plasma Window Management, now behind `WindowsPort` and `MonitorsPort`.
 
 Properties:
 

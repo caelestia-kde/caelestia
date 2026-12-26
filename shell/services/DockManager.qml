@@ -171,7 +171,7 @@ Singleton {
 
     function _pruneGeometries(): void {
         const live = {};
-        const wins = Kwin.windowList || [];
+        const wins = DesktopPort.windows.windowList || [];
         for (let i = 0; i < wins.length; i++) {
             if (wins[i] && wins[i].address)
                 live[String(wins[i].address)] = true;
@@ -195,9 +195,9 @@ Singleton {
             pinned: pinned,
             grouping: _groupingMode(rec.source),
             previous: rec.tiles.map(t => t.id),
-            activeAddress: Kwin.activeWindow && Kwin.activeWindow.address ? String(Kwin.activeWindow.address) : "",
+            activeAddress: DesktopPort.windows.activeWindow && DesktopPort.windows.activeWindow.address ? String(DesktopPort.windows.activeWindow.address) : "",
             launching: _launching,
-            matches: (appClass, tile) => Kwin.classNamesApp(appClass, [tile.id, tile.appClass]),
+            matches: (appClass, tile) => DesktopPort.windows.classNamesApp(appClass, [tile.id, tile.appClass]),
             resolve: (appClass, toplevel) => {
                 const described = _resolveEntry(appClass);
                 const entry = described.entry;
@@ -286,13 +286,13 @@ Singleton {
             return onScreen;
 
         if (allMonitors && !singleScreen)
-            return onScreen.filter(w => Kwin.isWindowOnWorkspace(w, DesktopPort.workspaces.activeWorkspaceFor(w.output || w.monitor || screen || ""), true));
+            return onScreen.filter(w => DesktopPort.windows.isWindowOnWorkspace(w, DesktopPort.workspaces.activeWorkspaceFor(w.output || w.monitor || screen || ""), true));
 
-        return Kwin.filterWindows(onScreen, DesktopPort.workspaces.activeWorkspaceFor(screen || ""), singleScreen ? "" : screen, true);
+        return DesktopPort.windows.filterWindows(onScreen, DesktopPort.workspaces.activeWorkspaceFor(screen || ""), singleScreen ? "" : screen, true);
     }
 
     function _toplevelsFor(screen: string, source: string): var {
-        return root._selectToplevels(Kwin.windowList || [], screen, Quickshell.screens.length, root._allMonitorsFor(source), root._currentDesktopOnlyFor(source));
+        return root._selectToplevels(DesktopPort.windows.windowList || [], screen, Quickshell.screens.length, root._allMonitorsFor(source), root._currentDesktopOnlyFor(source));
     }
 
     function _resolvePinned(pinnedIds: var): var {
@@ -326,7 +326,7 @@ Singleton {
         } else {
             entry = DesktopEntries.heuristicLookup(appClass) || null;
             if (!entry)
-                entry = DesktopEntries.applications.values.find(e => Kwin.classNamesApp(appClass, [e.id])) || null;
+                entry = DesktopEntries.applications.values.find(e => DesktopPort.windows.classNamesApp(appClass, [e.id])) || null;
             iconName = entry ? entry.id : (appClass.toLowerCase().split(/[^a-z0-9]/)[0] || appClass);
         }
 
@@ -393,7 +393,7 @@ Singleton {
 
         if (tile.toplevels && tile.toplevels.length > 0) {
             let activeIdx = -1;
-            const activeAddr = Kwin.activeWindow && Kwin.activeWindow.address ? String(Kwin.activeWindow.address) : "";
+            const activeAddr = DesktopPort.windows.activeWindow && DesktopPort.windows.activeWindow.address ? String(DesktopPort.windows.activeWindow.address) : "";
 
             for (let i = 0; i < tile.toplevels.length; i++) {
                 const top = tile.toplevels[i];
@@ -407,14 +407,14 @@ Singleton {
                 const addr = String(tile.toplevels[0].address);
                 root._useMinimizeSource(addr, src);
                 if (activeIdx === 0)
-                    Kwin.minimizeWindow(addr);
+                    DesktopPort.windows.minimizeWindow(addr);
                 else
-                    Kwin.focusWindow(addr);
+                    DesktopPort.windows.focusWindow(addr);
             } else {
                 const nextIdx = activeIdx !== -1 ? (activeIdx + 1) % tile.toplevels.length : 0;
                 const addr = String(tile.toplevels[nextIdx].address);
                 root._useMinimizeSource(addr, src);
-                Kwin.focusWindow(addr);
+                DesktopPort.windows.focusWindow(addr);
             }
         } else if (tile.entry) {
             _trackLaunch(tile.appClass || tile.id);
@@ -448,8 +448,8 @@ Singleton {
     }
 
     function _activeScreen(): string {
-        const focused = Kwin.focusedMonitor;
-        return DockState.activeScreen(root._screenNames, Kwin.cursorOutputName(), focused && focused.name ? focused.name : "");
+        const focused = DesktopPort.monitors.focused;
+        return DockState.activeScreen(root._screenNames, DesktopPort.monitors.cursorOutputName(), focused && focused.name ? focused.name : "");
     }
 
     function activateIndex(idx: int): void {

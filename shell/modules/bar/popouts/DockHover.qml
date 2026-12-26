@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.components.images
 import qs.services
@@ -28,8 +29,8 @@ StyledRect {
     readonly property int cardWidth: (root.model && root.model.toplevels && root.model.toplevels.length > 1) ? Math.round(previewWidth * 0.55) : previewWidth
 
     function closeToplevel(address: string): void {
-        Kwin.clearHighlight();
-        Kwin.closeWindow(String(address));
+        DesktopPort.windows.clearHighlight();
+        DesktopPort.windows.closeWindow(String(address));
 
         if (!root.model || !root.model.toplevels)
             return;
@@ -47,7 +48,7 @@ StyledRect {
     }
 
     Component.onDestruction: {
-        Kwin.clearHighlight();
+        DesktopPort.windows.clearHighlight();
     }
     radius: Tokens.rounding.medium
     color: GlobalConfig.appearance.pitchBlack ? "#000000" : Colours.tPalette.m3surfaceContainer
@@ -147,7 +148,7 @@ StyledRect {
                             previewTimer.restart();
                         } else {
                             previewTimer.stop();
-                            Kwin.clearHighlight();
+                            DesktopPort.windows.clearHighlight();
                         }
                     }
 
@@ -158,7 +159,7 @@ StyledRect {
 
                         onTriggered: {
                             if (card.isCardHovered && card.modelData?.address && card.previewEnabled)
-                                Kwin.highlightWindow(String(card.modelData.address));
+                                DesktopPort.windows.highlightWindow(String(card.modelData.address));
                         }
                     }
 
@@ -173,9 +174,9 @@ StyledRect {
                         radius: parent.radius
                         onClicked: {
                             previewTimer.stop();
-                            Kwin.clearHighlight();
+                            DesktopPort.windows.clearHighlight();
                             if (card.modelData.address) {
-                                Kwin.focusWindow(String(card.modelData.address));
+                                DesktopPort.windows.focusWindow(String(card.modelData.address));
                             }
                             root.popouts.hasCurrent = false;
                         }
@@ -320,7 +321,7 @@ StyledRect {
     Connections {
         function onHasCurrentChanged(): void {
             if (!root.popouts.hasCurrent)
-                Kwin.clearHighlight();
+                DesktopPort.windows.clearHighlight();
         }
 
         target: root.popouts

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Caelestia
+import Caelestia.Port
 import Caelestia.Config
 import qs.services
 import qs.utils
@@ -57,7 +58,7 @@ QtObject {
     readonly property bool hasInlineReply: notif.notification?.hasInlineReply ?? false
     readonly property string inlineReplyPlaceholder: notif.notification?.inlineReplyPlaceholder || qsTr("Reply…")
 
-    readonly property bool hasFullscreen: Kwin.hasFullscreen()
+    readonly property bool hasFullscreen: DesktopPort.monitors.hasFullscreen()
 
     readonly property Timer timer: Timer {
         running: true
@@ -267,18 +268,18 @@ QtObject {
         if (NotifApp.isBlockedSender(appName, desktopHint))
             return false;
 
-        const classNamesApp = (cls, ids) => Kwin.classNamesApp(cls, ids);
+        const classNamesApp = (cls, ids) => DesktopPort.windows.classNamesApp(cls, ids);
         const names = NotifApp.candidates(desktopEntry, hints?.["desktop-entry"], appIcon, appName);
         const entry = NotifApp.findEntry(names, name => DesktopEntries.heuristicLookup(name), DesktopEntries.applications.values, classNamesApp);
         if (NotifApp.isBlockedEntry(entry))
             return false;
 
-        const wins = NotifApp.matchingWindows(Kwin.windowList || [], names, entry, classNamesApp);
-        const activeAddr = Kwin.activeWindow && Kwin.activeWindow.address ? String(Kwin.activeWindow.address) : "";
+        const wins = NotifApp.matchingWindows(DesktopPort.windows.windowList || [], names, entry, classNamesApp);
+        const activeAddr = DesktopPort.windows.activeWindow && DesktopPort.windows.activeWindow.address ? String(DesktopPort.windows.activeWindow.address) : "";
         const target = NotifApp.chooseWindow(wins, activeAddr);
         const address = target?.address ? String(target.address) : "";
         if (address.length > 0) {
-            Kwin.focusWindow(address);
+            DesktopPort.windows.focusWindow(address);
             return true;
         }
 

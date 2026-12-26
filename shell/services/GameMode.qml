@@ -16,7 +16,7 @@ Singleton {
 
     property alias autoEnabled: props.autoEnabled
 
-    readonly property var _windows: Kwin.windowList
+    readonly property var _windows: DesktopPort.windows.windowList
 
     readonly property bool _windowRuleMatched: {
         if (!GlobalConfig.utilities.gameMode.autoEnable)

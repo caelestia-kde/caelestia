@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.services
 import qs.utils
@@ -32,7 +33,7 @@ Item {
         if (!GlobalConfig.osd.enabled || osdStyle === "default")
             return;
 
-        if (!GlobalConfig.osd.showInFullscreen && root.screen && Kwin.hasFullscreenOn(root.screen.name))
+        if (!GlobalConfig.osd.showInFullscreen && root.screen && DesktopPort.monitors.hasFullscreenOn(root.screen.name))
             return;
 
         if (!Osd.OsdFunctions.isEnabled(type))

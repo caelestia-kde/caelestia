@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Caelestia.Config
+import Caelestia.Port
 import qs.components
 import qs.services
 
@@ -63,18 +64,18 @@ Singleton {
     }
 
     function load(screen: ShellScreen, visibilities: DrawerVisibilities): void {
-        screens.set(Kwin.monitorFor(screen), visibilities);
+        screens.set(screen.name, visibilities);
         screens = new Map(screens);
         visibilities.launcherChanged.connect(() => { setLauncherOwner(visibilities, visibilities.launcher); });
         if (visibilities.launcher)
             setLauncherOwner(visibilities, true);
         visibilities.overviewChanged.connect(() => {
             if (visibilities.overview)
-                Kwin.clearHighlight();
+                DesktopPort.windows.clearHighlight();
         });
         visibilities.sessionChanged.connect(() => {
             if (visibilities.session)
-                Kwin.clearHighlight();
+                DesktopPort.windows.clearHighlight();
         });
     }
 
@@ -131,8 +132,9 @@ Singleton {
         exclusionBoundsChanged(screen);
     }
     function getForActive(): DrawerVisibilities {
-        const monitor = Kwin.monitors.find(m => m.name === Kwin.cursorOutputName()) || Kwin.focusedMonitor;
-        return screens.get(monitor) || screens.values().next().value;
+        const cursor = DesktopPort.monitors.cursorOutputName();
+        const name = DesktopPort.monitors.list.some(m => m.name === cursor) ? cursor : DesktopPort.monitors.focusedName;
+        return screens.get(name) || screens.values().next().value;
     }
     function modeForText(text: string): string {
         const prefix = GlobalConfig.launcher.actionPrefix;
@@ -147,8 +149,8 @@ Singleton {
         // the drawers window grabbing input for a panel that is not there.
         if (!GlobalConfig.launcher.enabled)
             return;
-        const output = outputName ? Kwin.monitors.find(monitor => monitor.name === outputName) : null;
-        const v = (output ? screens.get(output) : launcherScreen) ?? getForActive();
+        const hasOutput = outputName && DesktopPort.monitors.hasScreen(outputName);
+        const v = (hasOutput ? screens.get(outputName) : launcherScreen) ?? getForActive();
         if (!v)
             return;
         launcherMode = mode;
@@ -157,7 +159,7 @@ Singleton {
         v.launcher = true;
     }
     function activeBar(): var {
-        const name = Kwin.cursorOutputName() || Kwin.focusedMonitor?.name || "";
+        const name = DesktopPort.monitors.cursorOutputName() || DesktopPort.monitors.focused?.name || "";
         return bars.get(name) || bars.values().next().value || null;
     }
     function toggleClipboard(): void {
@@ -224,7 +226,7 @@ Singleton {
         if (!open) {
             if (launcherScreen !== visibilities)
                 return;
-            Kwin.clearHighlight();
+            DesktopPort.windows.clearHighlight();
             clearLauncherOwner();
             return;
         }
