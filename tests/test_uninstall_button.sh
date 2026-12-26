@@ -94,6 +94,119 @@ test_the_uninstaller_runs_in_a_terminal() {
         "the configured terminal falls back to konsole when it is not installed"
 }
 
+test_launch_in_terminal_does_not_shadow_terminal_command_property() {
+    local launch
+    launch="$(cat "$REPO_ROOT/shell/utils/Launch.qml")"
+
+    assert_not_contains "$launch" "function terminalCommand(" \
+        "a terminalCommand method is shadowed by the terminalCommand property in QML"
+    assert_contains "$launch" "function wrappedTerminalCommand(command: list<string>): list<string>" \
+        "the wrapper helper must have a distinct name"
+    assert_contains "$launch" "root.wrappedTerminalCommand(command)" \
+        "launchInTerminal must call the renamed wrapper helper"
+}
+
+test_terminal_availability_is_checked_synchronously() {
+    local launch
+    launch="$(cat "$REPO_ROOT/shell/utils/Launch.qml")"
+
+    assert_contains "$launch" "function commandExists(name: string): bool" \
+        "Launch should check command availability synchronously"
+    assert_contains "$launch" "StandardPaths.findExecutable(name)" \
+        "command lookup must verify executability instead of bare existence"
+    assert_contains "$launch" 'readonly property bool hasSystemdCat: root.commandExists("systemd-cat")' \
+        "systemd-cat availability must be ready on first launch"
+    assert_contains "$launch" 'readonly property bool hasApp2Unit: root.commandExists("app2unit")' \
+        "app2unit availability must be ready on first launch"
+    assert_contains "$launch" 'readonly property bool hasConfiguredTerminal: root.commandExists(' \
+        "configured terminal availability must be ready and reactive on first launch"
+    assert_contains "$launch" 'readonly property bool hasKonsole: root.commandExists("konsole")' \
+        "konsole fallback availability must be ready on first launch"
+    assert_not_contains "$launch" "Process {" \
+        "async Process probes leave availability flags false on the first launch after startup"
+}
+
+test_command_exists_requires_an_executable_file() {
+    if ! command -v qml6 >/dev/null 2>&1; then
+        skip_test "qml6 is not installed"
+        return 0
+    fi
+    if ! command -v python3 >/dev/null 2>&1; then
+        skip_test "python3 is not installed"
+        return 0
+    fi
+
+    local tmp fn_src
+    tmp="$(new_tmpdir)"
+    fn_src="$(python3 - "$REPO_ROOT/shell/utils/Launch.qml" <<'PYEOF'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+match = re.search(r'function commandExists\(name: string\): bool \{[^}]*\}', text)
+if not match:
+    sys.exit(1)
+sys.stdout.write(match.group(0))
+PYEOF
+    )" || {
+        fail "could not extract commandExists() from Launch.qml"
+        return 0
+    }
+
+    mkdir -p "$tmp/bin/konsole" "$tmp/target-dir" "$tmp/cwd"
+    printf 'not executable\n' > "$tmp/bin/foot"
+    chmod 0644 "$tmp/bin/foot"
+    ln -s "$tmp/target-dir" "$tmp/bin/app2unit"
+    ln -s "$tmp/does-not-exist" "$tmp/bin/systemd-cat"
+    printf 'plain\n' > "$tmp/plain"
+    chmod 0644 "$tmp/plain"
+    ln -s "$tmp/plain" "$tmp/bin/kitty"
+    printf '#!/bin/sh\n' > "$tmp/bin/alacritty"
+    chmod 0755 "$tmp/bin/alacritty"
+    ln -s "$tmp/bin/alacritty" "$tmp/bin/term-link"
+    printf '#!/bin/sh\n' > "$tmp/cwd/cwd-exec"
+    chmod 0755 "$tmp/cwd/cwd-exec"
+
+    cat > "$tmp/test.qml" <<QMLEOF
+import QtQuick
+import QtCore
+
+QtObject {
+    ${fn_src}
+
+    Component.onCompleted: {
+        const cases = [
+            ["konsole", false],
+            ["foot", false],
+            ["app2unit", false],
+            ["systemd-cat", false],
+            ["kitty", false],
+            ["alacritty", true],
+            ["term-link", true],
+            ["$tmp/bin/konsole", false],
+            ["$tmp/bin/foot", false],
+            ["$tmp/bin/alacritty", true],
+            ["cwd-exec", false],
+            ["", false],
+        ];
+        let failures = 0;
+        for (const [name, expected] of cases) {
+            const actual = commandExists(name);
+            if (actual !== expected) {
+                console.log("FAIL", name, "expected=" + expected, "actual=" + actual);
+                failures++;
+            }
+        }
+        Qt.exit(failures);
+    }
+}
+QMLEOF
+
+    local out status qml6_bin
+    qml6_bin="$(command -v qml6)"
+    out="$(cd "$tmp/cwd" && PATH="$tmp/bin:" QT_QPA_PLATFORM=offscreen "$qml6_bin" "$tmp/test.qml" 2>&1)"
+    status=$?
+    assert_status 0 "$status" "commandExists() must reject dirs, non-executables, and broken links: $out"
+}
+
 test_the_dialog_only_offers_to_run_a_script_that_exists() {
     local dialog frame
     dialog="$(cat "$DIALOG")"
