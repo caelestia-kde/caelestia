@@ -15,6 +15,7 @@ source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/sc
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/packages.sh"
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/darkly.sh"
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/install-fs.sh"
+source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/root-helper.sh"
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/skwd-wall.sh"
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/plasma-audio-visualizer.sh"
 
@@ -252,9 +253,11 @@ if (( ${#MISSING_PKGS[@]} > 0 )); then
                 _built=no
                 tmpdir="$(mktemp -d)"
                 if git clone --depth 1 -- "https://aur.archlinux.org/${pkg}.git" "$tmpdir"; then
-                    build_and_install_aur_package "$tmpdir" && _built=yes || {
+                    if build_and_install_aur_package "$tmpdir"; then
+                        _built=yes
+                    else
                         err "Manual build from AUR for $pkg failed."
-                    }
+                    fi
                 else
                     err "Could not fetch AUR repository for $pkg."
                 fi

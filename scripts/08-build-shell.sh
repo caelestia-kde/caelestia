@@ -6,6 +6,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/install-kind.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/log.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/privileges.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/install-fs.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/root-helper.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/prebuilt-shell.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/download.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/pinned-source.sh"
@@ -295,12 +297,14 @@ if [[ "${CAELESTIA_SETUP_RUNNING:-0}" == "0" ]]; then
     info "Deleting yet-another-monochrome-icon-set for lag free update..."
     if [ -z "${SHELL_DIR-}" ]; then
         warn "SHELL_DIR is not set. Aborting deletion to prevent system damage."
+        # shellcheck disable=SC2317
         return 1 2>/dev/null || exit 1
     fi
     TARGET_DIR="$SHELL_DIR/assets/icons/yet-another-monochrome-icon-set"
     if [ -d "$TARGET_DIR" ]; then
         if ! rm -rf "$TARGET_DIR"; then
             warn "Failed to delete yet-another-monochrome-icon-set."
+            # shellcheck disable=SC2317
             return 1 2>/dev/null || exit 1
         fi
     fi
@@ -440,8 +444,7 @@ try_download_prebuilt_shell() {
     fi
     rm -rf "$staging"
 
-    if ! tar -C "$HOME/.local" -xzf "$tmp_archive" lib bin \
-        || ! tar -C "$HOME/.config" -xzf "$tmp_archive" quickshell; then
+    if ! install_prebuilt_archive "$tmp_archive" "$listing" "$HOME"; then
         warn "Failed to extract the prebuilt shell archive"
         rm -f "$listing" "$tmp_archive"
         return 1
@@ -709,6 +712,12 @@ for helper in quickshare_setup.sh ollama_setup.sh face_auth_setup.sh; do
     fi
 done
 
+if installed_remove_helper="$(install_privileged_helper "$BUNDLE_DIR/scripts/lib/privileged-remove-path.sh")"; then
+    ok "Privileged uninstall helper installed to $installed_remove_helper"
+else
+    warn "Could not install privileged-remove-path.sh as a root-owned helper; the uninstaller will run its bundle copy."
+fi
+
 XE_HELPER_SRC="$(install_bin_dir)/caelestia-xe-helper"
 if [[ -x "$XE_HELPER_SRC" ]]; then
     installed_xe_helper=""
@@ -730,6 +739,7 @@ mkdir -p ~/.local/bin ~/.config/systemd/user
 
 install -m 644 "$BUNDLE_DIR/scripts/lib/update-state.sh" "$(install_lib_dir)/update-state.sh"
 install -m 644 "$BUNDLE_DIR/scripts/lib/update-history.sh" "$(install_lib_dir)/update-history.sh"
+install -m 644 "$BUNDLE_DIR/scripts/lib/shell-process.sh" "$(install_lib_dir)/shell-process.sh"
 info "Installing the update-checker units..."
 install -m 644 "$BUNDLE_DIR/src/systemd/caelestia-update-checker.service" ~/.config/systemd/user/caelestia-update-checker.service
 install -m 644 "$BUNDLE_DIR/src/systemd/caelestia-update-checker.timer" ~/.config/systemd/user/caelestia-update-checker.timer

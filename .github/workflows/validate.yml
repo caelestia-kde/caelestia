@@ -478,7 +478,7 @@ jobs:
         run: |
           set -euo pipefail
           cd shell
-          cmake --preset sanitizers
+          cmake --preset sanitizers -DCAELESTIA_BUILD_PORT_TESTS=ON
 
       - name: Build sanitized shell plugins
         env:
@@ -488,6 +488,11 @@ jobs:
           set -euo pipefail
           cd shell
           cmake --build --preset sanitizers --parallel
+
+      - name: Run desktop port tests
+        run: |
+          set -euo pipefail
+          ctest --test-dir build-shell-sanitizers --output-on-failure
 
   validate-gate:
     name: validate-gate

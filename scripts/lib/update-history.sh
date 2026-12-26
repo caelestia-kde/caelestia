@@ -234,7 +234,7 @@ update_history_records() { # <branch> <skip> <limit> <persist> <full>
 
     config="$(update_history_config_dir)"
     local_commit="$(update_history_read_commit)"
-    live="$(update_history_live_branches $UPDATE_HISTORY_CHANNELS)" || {
+    live="$(update_history_live_branches "$UPDATE_HISTORY_CHANNELS")" || {
         printf 'FAIL|None of the update channels exist upstream\n'
         return 1
     }

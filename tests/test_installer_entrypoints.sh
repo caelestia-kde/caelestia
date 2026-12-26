@@ -53,4 +53,11 @@ test_tui_tests_are_wired() {
     assert_contains "$cmake" "add_test(NAME tui-tests" "CTest should register tui-tests"
 }
 
+test_every_installer_entrypoint_is_present() {
+    local entrypoint
+    for entrypoint in install.sh update.sh uninstall.sh scripts/setup.sh; do
+        assert_file_exists "$REPO_ROOT/$entrypoint" "$entrypoint is one of the installer entry points"
+    done
+}
+
 run_tests

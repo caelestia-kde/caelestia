@@ -6,15 +6,13 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import Caelestia
 import Caelestia.Config
+import Caelestia.Port
 import qs.services
-import qs.utils
 
 Singleton {
     id: root
 
     property alias enabled: props.enabled
-
-    readonly property bool onHyprland: !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
 
     property alias autoEnabled: props.autoEnabled
 
@@ -54,7 +52,6 @@ Singleton {
     property alias _autoSuppressed: props.autoSuppressed
     property bool _propsLoaded: false
     readonly property bool _ready: _propsLoaded && (gameOutput.initialized || !Quickshell.env("XDG_RUNTIME_DIR"))
-    readonly property bool applyingEffects: effects.running
 
     /// Whether a covered surface on `output` may be unmapped to save GPU memory.
     function releaseGraphicsOn(output: string): bool {
@@ -110,59 +107,18 @@ Singleton {
             return;
         const wasEnabled = enabled;
         _updateAuto();
-        if (!wasEnabled && !enabled)
-            stateRecovery.path = `${Paths.cache}/gamemode-state`;
+        if (!wasEnabled && !enabled && DesktopPort.hasEffectsSnapshot("gamemode"))
+            DesktopPort.restoreEffects("gamemode");
     }
 
-    function setDynamicConfs(): void {
-        const gm = GlobalConfig.utilities.gameMode;
-        const options = { "general:allow_tearing": 1 };
-        if (gm.disableHyprlandAnimations)
-            options["animations:enabled"] = 0;
-        if (gm.disableHyprlandShadows)
-            options["decoration:shadow:enabled"] = 0;
-        if (gm.disableHyprlandBlur)
-            options["decoration:blur:enabled"] = 0;
-        if (gm.disableHyprlandGaps) {
-            options["general:gaps_in"] = 0;
-            options["general:gaps_out"] = 0;
-            options["general:border_size"] = 1;
-            options["decoration:rounding"] = 0;
-        }
-        if (gm.disableWindowTransparency) {
-            options["decoration:active_opacity"] = 1;
-            options["decoration:inactive_opacity"] = 1;
-        }
-        Kwin.extras.applyOptions(options);
-    }
-
-    function applyKwin(enable: bool): void {
-        if (effects.running)
-            return;
-        effects.enabling = enable;
-        const stateFile = `${Paths.cache}/gamemode-state`;
-        if (enable) {
-            effects.command = ["sh", "-c",
-                'p=$1; ' +
-                '[ -e "$p" ] || { ' +
-                'prevBlur="$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled --default true)"; ' +
-                'prevAnim="$(kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --default 1)"; ' +
-                'mkdir -p "$(dirname "$p")"; printf "%s\\n%s\\n" "$prevBlur" "$prevAnim" > "$p"; }; ' +
-                'kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false; ' +
-                'kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 0; ' +
-                'qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1', "gamemode", stateFile];
-        } else {
-            effects.command = ["sh", "-c",
-                'p=$1; ' +
-                '[ -e "$p" ] || exit 0; ' +
-                'blur="$(sed -n 1p "$p" 2>/dev/null)"; anim="$(sed -n 2p "$p" 2>/dev/null)"; ' +
-                '[ -n "$blur" ] || blur=true; [ -n "$anim" ] || anim=1; ' +
-                'kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled "$blur"; ' +
-                'kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify "$anim"; ' +
-                'rm -f "$p"; ' +
-                'qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1', "gamemode", stateFile];
-        }
-        effects.running = true;
+    function applyEffects(enable: bool): void {
+        if (enable)
+            DesktopPort.applyEffects("gamemode", {
+                blur: false,
+                animations: false
+            });
+        else
+            DesktopPort.restoreEffects("gamemode");
     }
 
     onEnabledChanged: {
@@ -174,25 +130,13 @@ Singleton {
             root._autoSuppressed = false;
         }
 
-        if (enabled) {
-            if (root.onHyprland)
-                setDynamicConfs();
-            else
-                applyKwin(true);
+        applyEffects(enabled);
 
-            if (GlobalConfig.utilities.toasts.gameModeChanged)
-                Toaster.toast(qsTr("Game mode enabled"),
-                    root.onHyprland ? qsTr("Disabled Hyprland animations, blur, gaps and shadows")
-                                    : qsTr("Paused video wallpaper, disabled blur and animations"), "gamepad");
-        } else {
-            if (root.onHyprland)
-                Kwin.extras.message("reload");
+        if (GlobalConfig.utilities.toasts.gameModeChanged) {
+            if (enabled)
+                Toaster.toast(qsTr("Game mode enabled"), qsTr("Paused video wallpaper, disabled blur and animations"), "gamepad");
             else
-                applyKwin(false);
-
-            if (GlobalConfig.utilities.toasts.gameModeChanged)
-                Toaster.toast(qsTr("Game mode disabled"),
-                    root.onHyprland ? qsTr("Hyprland settings restored") : qsTr("Desktop effects restored"), "gamepad");
+                Toaster.toast(qsTr("Game mode disabled"), qsTr("Desktop effects restored"), "gamepad");
         }
     }
 
@@ -206,19 +150,6 @@ Singleton {
         reloadableId: "gameMode"
 
         onLoaded: root._propsLoaded = true
-    }
-
-    // Snapshot and restore must never race. Coalesce any changes during the
-    // current operation and apply the latest request after it completes.
-    Process {
-        id: effects
-
-        property bool enabling
-
-        onExited: {
-            if (enabling !== root.enabled)
-                root.applyKwin(root.enabled);
-        }
     }
 
     // A session helper can name the output hosting a game. Removing its file
@@ -243,31 +174,6 @@ Singleton {
             output = "";
             initialized = true;
         }
-    }
-
-    FileView {
-        id: stateRecovery
-
-        path: ""
-        printErrors: false
-        onLoaded: {
-            if (props.enabled)
-                return;
-            if (root.onHyprland) {
-                Quickshell.execDetached(["rm", "-f", `${Paths.cache}/gamemode-state`]);
-            } else {
-                root.applyKwin(false);
-            }
-        }
-    }
-
-    Connections {
-        function onConfigReloaded(): void {
-            if (props.enabled)
-                root.setDynamicConfs();
-        }
-
-        target: Kwin
     }
 
     IpcHandler {

@@ -11,6 +11,17 @@
 
 set -euo pipefail
 
+_self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/shell-process.sh
+source "$_self_dir/../../scripts/lib/shell-process.sh" 2>/dev/null ||
+    source "${CAELESTIA_LIB_DIR:-}/shell-process.sh" 2>/dev/null ||
+    source "/usr/lib/caelestia/scripts/shell-process.sh" 2>/dev/null ||
+    source "$HOME/.local/lib/caelestia/shell-process.sh" 2>/dev/null || true
+if ! declare -F shell_process_running >/dev/null; then
+    echo "[ERR] shell process helper not found" >&2
+    exit 1
+fi
+
 case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
     *[Uu][Tt][Ff]-8* | *[Uu][Tt][Ff]8*) ;;
     *) export LC_ALL=C.UTF-8 ;;
@@ -120,7 +131,7 @@ _qs_direct() {
 
 # Match the exact quickshell command line that launched our config.
 _is_running() {
-    pgrep -f "quickshell.*$SHELL_CONFIG" >/dev/null 2>&1
+    shell_process_running "$SHELL_CONFIG"
 }
 
 case "${1:-}" in

@@ -105,7 +105,7 @@ restore_konsole() {
     pre_dir="$(konsole_state_value "$state_file" dir)"
 
     if [[ -n "$source_dir" && -f "$source_dir/.config/konsolerc" ]]; then
-        if cp "$source_dir/.config/konsolerc" "$HOME/.config/konsolerc"; then
+        if cp -a "$source_dir/.config/konsolerc" "$HOME/.config/konsolerc"; then
             ok "Restored konsolerc from backup"
         else
             warn "Failed to restore ~/.config/konsolerc from backup"
@@ -120,7 +120,7 @@ restore_konsole() {
 
     if [[ -n "$source_dir" && -d "$source_dir/local/konsole" ]]; then
         rm -rf "$HOME/.local/share/konsole"
-        if cp -R "$source_dir/local/konsole" "$HOME/.local/share/konsole"; then
+        if cp -a "$source_dir/local/konsole" "$HOME/.local/share/konsole"; then
             ok "Restored ~/.local/share/konsole from backup"
         else
             warn "Failed to restore ~/.local/share/konsole from backup"

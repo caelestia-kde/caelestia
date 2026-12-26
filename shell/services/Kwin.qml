@@ -8,15 +8,14 @@ import Quickshell.Wayland
 import Caelestia
 import Caelestia.Config
 import Caelestia.Services
-import qs.components.misc
 import qs.services
 
 Singleton {
     id: root
 
-    readonly property var activeWindow: KWinActiveWindowBridge.activeWindow
-    readonly property var lastActiveWindow: KWinActiveWindowBridge.lastActiveWindow
-    readonly property var windowList: KWinActiveWindowBridge.windowList || []
+    readonly property var activeWindow: root.isXwaylandVideoBridge(KWinActiveWindowBridge.activeWindow) ? null : KWinActiveWindowBridge.activeWindow
+    readonly property var lastActiveWindow: root.isXwaylandVideoBridge(KWinActiveWindowBridge.lastActiveWindow) ? null : KWinActiveWindowBridge.lastActiveWindow
+    readonly property var windowList: (KWinActiveWindowBridge.windowList || []).filter(w => !root.isXwaylandVideoBridge(w))
     readonly property string activeOutputName: KWinActiveWindowBridge.activeOutputName
     readonly property string pendingFocusAddress: KWinActiveWindowBridge.pendingFocusAddress
     readonly property string highlightedAddress: KWinActiveWindowBridge.highlightedAddress
@@ -35,9 +34,6 @@ Singleton {
     readonly property string kbLayoutFull: KbLayout.activeLabel
     readonly property string kbLayout: KbLayout.activeShortLabel
     readonly property bool usingLua: false
-    readonly property alias extras: extras
-    readonly property alias options: extras.options
-    readonly property alias devices: extras.devices
     property var monitorState: []
     property var _monitorCache: ({})
     property string _cursorOutputName: ""
@@ -166,7 +162,7 @@ Singleton {
     }
 
     function windowsForWorkspace(workspace: var, includeAll: bool): var {
-        return KWinActiveWindowBridge.windowsForWorkspace(workspace, includeAll ?? true);
+        return (KWinActiveWindowBridge.windowsForWorkspace(workspace, includeAll ?? true) || []).filter(w => !root.isXwaylandVideoBridge(w));
     }
 
     function openedApp(screenName: string): var {
@@ -405,8 +401,14 @@ Singleton {
         return m;
     }
 
+    function isXwaylandVideoBridge(win: var): bool {
+        return String(win?.["class"] ?? "").toLowerCase().includes("xwaylandvideobridge");
+    }
+
     function isIgnoredWindow(win: var): bool {
         if (!win)
+            return true;
+        if (root.isXwaylandVideoBridge(win))
             return true;
         const cls = String(win["class"] ?? "");
         if (cls === "quickshell" || cls === "plasmashell")
@@ -559,10 +561,6 @@ Singleton {
         return cached;
     }
 
-    function refreshDevices(): void {
-        extras.refreshDevices();
-    }
-
     function listSpecialWorkspaces(): string {
         return root.workspaces.filter(w => (w.name ?? "").startsWith("special:") && (w.windows ?? 0) > 0).map(w => w.name).join("\n");
     }
@@ -609,10 +607,6 @@ Singleton {
     Component.onCompleted: root.refreshCursorOutputName()
 
     IpcHandler {
-        function refreshDevices(): void {
-            root.refreshDevices();
-        }
-
         function cycleSpecialWorkspace(direction: string): void {
             root.cycleSpecialWorkspace(direction);
         }
@@ -630,44 +624,5 @@ Singleton {
         }
 
         target: "kwin"
-    }
-
-    IpcHandler {
-        function refreshDevices(): void {
-            root.refreshDevices();
-        }
-
-        function cycleSpecialWorkspace(direction: string): void {
-            root.cycleSpecialWorkspace(direction);
-        }
-
-        function listSpecialWorkspaces(): string {
-            return root.listSpecialWorkspaces();
-        }
-
-        function getFocusedMonitor(): string {
-            return root.getFocusedMonitor();
-        }
-
-        function listMonitors(): string {
-            return root.listMonitors();
-        }
-
-        target: "hypr"
-    }
-
-    // qmllint disable unresolved-type
-    CustomShortcut {
-        // qmllint enable unresolved-type
-        name: "refreshDevices"
-        description: qsTr("Reload devices")
-        onPressed: extras.refreshDevices()
-        onReleased: extras.refreshDevices()
-    }
-
-    HyprExtras {
-        id: extras
-
-        usingLua: false
     }
 }
