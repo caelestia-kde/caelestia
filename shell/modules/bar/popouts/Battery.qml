@@ -20,8 +20,6 @@ Item {
     readonly property real lowThreshold: 0.15
 
     readonly property bool pluggedIn: PowerState.pluggedIn
-    readonly property bool charging: UPower.displayDevice.state === UPowerDeviceState.Charging
-    readonly property bool full: UPower.displayDevice.state === UPowerDeviceState.FullyCharged || (pluggedIn && Math.round(UPower.displayDevice.percentage * 100) === 100)
     readonly property bool low: PowerState.onBattery && UPower.displayDevice.percentage <= lowThreshold
 
     readonly property color fillColour: pluggedIn ? Colours.palette.m3success : low ? Colours.palette.m3error : Colours.palette.m3secondary
@@ -39,12 +37,18 @@ Item {
 
     readonly property string timeLabel: {
         const dev = UPower.displayDevice;
-        if (!dev.isLaptopBattery)
+        switch (PowerState.chargeState) {
+        case PowerState.Unknown:
             return "";
-        if (full)
+        case PowerState.Full:
             return qsTr("Full");
-        if (pluggedIn && !charging)
-            return qsTr("Holding at %1").arg(Strings.percentOne(dev.percentage));
+        case PowerState.Charged:
+            return qsTr("Charged");
+        case PowerState.NotCharging:
+            return qsTr("Not charging");
+        default:
+            break;
+        }
 
         const secs = PowerState.onBattery ? dev.timeToEmpty : dev.timeToFull;
         if (secs <= 0)
@@ -154,7 +158,7 @@ Item {
                 Rectangle {
                     id: pulse
 
-                    visible: root.charging
+                    visible: PowerState.charging
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     width: parent.width * 0.35
@@ -182,7 +186,7 @@ Item {
                     SequentialAnimation {
                         id: pulseAnim
 
-                        readonly property bool shouldRun: root.charging && root.visible
+                        readonly property bool shouldRun: PowerState.charging && root.visible
 
                         onShouldRunChanged: {
                             if (shouldRun) {
@@ -274,7 +278,7 @@ Item {
 
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
-                            // TRANSLATORS: charger or thermal warning: the battery cannot draw full power
+                            //: charger or thermal warning: the battery cannot draw full power
                             text: qsTr("Performance degraded")
                             color: Colours.palette.m3onError
                             font.pointSize: Tokens.font.title.small.pointSize * root.fontScale
@@ -292,6 +296,9 @@ Item {
 
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: Text.AlignHCenter
 
                         text: root.perfDegradationToString(PowerProfiles.degradationReason)
                         color: Colours.palette.m3onError
@@ -458,6 +465,9 @@ Item {
             }
 
             StyledText {
+                Layout.maximumWidth: contents.width - Tokens.padding.large * 2 - Tokens.padding.extraSmall
+                wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignRight
                 text: root.timeLabel
                 color: contents.accentColour
                 font: Tokens.font.body.builders.small.weight(Font.DemiBold).scale(root.fontScale).build()
@@ -485,8 +495,8 @@ Item {
                 fontStyle.pointSize: Tokens.font.icon.large.pointSize * root.fontScale
                 fill: 1
 
-                scale: root.charging ? 1 : 0
-                opacity: root.charging ? 1 : 0
+                scale: PowerState.charging ? 1 : 0
+                opacity: PowerState.charging ? 1 : 0
 
                 Behavior on scale {
                     Anim {

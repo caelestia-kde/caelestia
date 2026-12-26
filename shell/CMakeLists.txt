@@ -49,7 +49,12 @@ execute_process(COMMAND git rev-parse --abbrev-ref HEAD
     OUTPUT_VARIABLE _GIT_BRANCH
     OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET
 )
-if("${_GIT_BRANCH}" STREQUAL "dev")
+# Main, release branches and tagged checkouts carry just the version; development
+# branches add the short commit so a build from dev cannot be mistaken for a release.
+if(NOT "${_GIT_BRANCH}" STREQUAL ""
+    AND NOT "${_GIT_BRANCH}" STREQUAL "HEAD"
+    AND NOT "${_GIT_BRANCH}" STREQUAL "main"
+    AND NOT "${_GIT_BRANCH}" MATCHES "^[Rr]elease/")
     execute_process(COMMAND git rev-parse --short HEAD
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         OUTPUT_VARIABLE _SHORT_HASH
@@ -245,7 +250,16 @@ if("shell" IN_LIST ENABLE_MODULES)
     set(CAELESTIA_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/..")
 
     function(caelestia_install_directory)
-        install(DIRECTORY ${ARGV} PATTERN ".git*" EXCLUDE)
+        set(resolved_args "")
+        foreach(arg IN LISTS ARGV)
+            if(IS_SYMLINK "${arg}")
+                get_filename_component(real_path "${arg}" REALPATH)
+                list(APPEND resolved_args "${real_path}")
+            else()
+                list(APPEND resolved_args "${arg}")
+            endif()
+        endforeach()
+        install(DIRECTORY ${resolved_args} PATTERN ".git*" EXCLUDE)
     endfunction()
 
     file(GLOB CAELESTIA_BIN_FILES CONFIGURE_DEPENDS "${CAELESTIA_ROOT_DIR}/src/bin/*")

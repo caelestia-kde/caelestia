@@ -202,7 +202,6 @@ BarIcon {
         id: audioComp
 
         MaterialIcon {
-            animate: true
             text: Icons.getVolumeIcon(Audio.volume, Audio.muted)
             fontScale: root.iconScale
             color: root.colour
@@ -213,7 +212,6 @@ BarIcon {
         id: microphoneComp
 
         MaterialIcon {
-            animate: true
             text: Icons.getMicVolumeIcon(Audio.sourceVolume, Audio.sourceMuted)
             fontScale: root.iconScale
             color: root.colour
@@ -224,10 +222,10 @@ BarIcon {
         id: privacyComp
 
         MaterialIcon {
-            animate: true
             text: Privacy.microphoneApps.length > 0 ? "mic" : "videocam"
             fontScale: root.iconScale
-            color: root.colour
+            color: Colours.palette.m3primary
+            fill: 1
         }
     }
 
@@ -246,7 +244,6 @@ BarIcon {
         id: networkComp
 
         MaterialIcon {
-            animate: true
             text: Nmcli.active ? Icons.getNetworkIcon(WifiSignal.strength) : "wifi_off"
             fontScale: root.iconScale
             color: root.colour
@@ -257,7 +254,6 @@ BarIcon {
         id: ethernetComp
 
         MaterialIcon {
-            animate: true
             text: "cable"
             fontScale: root.iconScale
             color: root.colour
@@ -267,63 +263,10 @@ BarIcon {
     Component {
         id: bluetoothComp
 
-        GridLayout {
-            columns: root.isHorizontal ? -1 : 1
-            rows: root.isHorizontal ? 1 : -1
-            flow: root.isHorizontal ? GridLayout.LeftToRight : GridLayout.TopToBottom
-            columnSpacing: Tokens.spacing.medium / 2
-            rowSpacing: Tokens.spacing.medium / 2
-
-            MaterialIcon {
-                visible: !Bluetooth.defaultAdapter?.enabled || !Bluetooth.devices.values.some(d => d.state !== BluetoothDeviceState.Disconnected) // qmllint disable unresolved-type
-                animate: true
-                text: {
-                    if (!Bluetooth.defaultAdapter?.enabled) // qmllint disable unresolved-type
-                        return "bluetooth_disabled";
-                    return "bluetooth";
-                }
-                fontScale: root.iconScale
-                color: root.colour
-            }
-
-            Repeater {
-                model: ScriptModel {
-                    values: Bluetooth.devices.values.filter(d => d.state !== BluetoothDeviceState.Disconnected) // qmllint disable unresolved-type
-                }
-
-                MaterialIcon {
-                    id: device
-
-                    required property BluetoothDevice modelData
-
-                    readonly property bool pending: modelData?.state !== BluetoothDeviceState.Connected // qmllint disable unresolved-type
-
-                    animate: true
-                    text: Icons.getBluetoothIcon(modelData?.icon)
-                    color: device.pending ? Qt.alpha(root.colour, 0.5) : root.colour
-                    fill: 1
-                    fontScale: root.iconScale
-
-                    SequentialAnimation on opacity {
-                        running: device.pending && Tokens.anim.enabled
-                        alwaysRunToEnd: true
-                        loops: Animation.Infinite
-
-                        Anim {
-                            from: 1
-                            to: 0
-                            duration: Tokens.anim.durations.large
-                            easing: Tokens.anim.standardAccel
-                        }
-                        Anim {
-                            from: 0
-                            to: 1
-                            duration: Tokens.anim.durations.large
-                            easing: Tokens.anim.standardDecel
-                        }
-                    }
-                }
-            }
+        MaterialIcon {
+            text: Icons.getBluetoothStatusIcon(Bluetooth.defaultAdapter?.enabled ?? false, Bluetooth.devices.values.some(d => d.state === BluetoothDeviceState.Connected)) // qmllint disable unresolved-type
+            fontScale: root.iconScale
+            color: root.colour
         }
     }
 
@@ -331,7 +274,6 @@ BarIcon {
         id: batteryComp
 
         MaterialIcon {
-            animate: true
             text: {
                 if (!UPower.displayDevice.isLaptopBattery) {
                     if (PlatformProfile.profile === PowerProfile.PowerSaver)
@@ -340,7 +282,7 @@ BarIcon {
                         return "rocket_launch";
                     return "balance";
                 }
-                return Icons.getBatteryIcon(UPower.displayDevice.percentage, [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged, UPowerDeviceState.PendingCharge].includes(UPower.displayDevice.state));
+                return Icons.getBatteryIcon(UPower.displayDevice.percentage, PowerState.charging);
             }
             color: PowerState.onBattery && UPower.displayDevice.percentage <= 0.2 ? Colours.palette.m3error : root.colour
             fill: 1
@@ -368,7 +310,6 @@ BarIcon {
                 MaterialIcon {
                     required property var modelData
 
-                    animate: true
                     text: DeviceBatteries.glyph(modelData.type)
                     color: modelData.percentage > 0.2 ? root.colour : Colours.palette.m3error
                     fill: modelData.state === UPowerDeviceState.Charging || modelData.state === UPowerDeviceState.FullyCharged ? 1 : 0
@@ -382,7 +323,6 @@ BarIcon {
         id: nightlightComp
 
         MaterialIcon {
-            animate: true
             text: "bedtime"
             fontScale: root.iconScale
             color: root.colour

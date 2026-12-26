@@ -49,7 +49,13 @@ darkly_rpm_asset_url() {
 
 info "Installing Fedora packages..."
 
-INSTALL_FISH="${INSTALL_FISH:-true}"
+DEFAULT_SHELL="${DEFAULT_SHELL:-zsh}"
+if [[ -z "${INSTALL_FISH+x}" ]]; then
+    if [[ "$DEFAULT_SHELL" == "fish" ]]; then INSTALL_FISH=true; else INSTALL_FISH=false; fi
+fi
+if [[ -z "${INSTALL_ZSH+x}" ]]; then
+    if [[ "$DEFAULT_SHELL" == "zsh" ]]; then INSTALL_ZSH=true; else INSTALL_ZSH=false; fi
+fi
 INSTALL_PAPIRUS="${INSTALL_PAPIRUS:-true}"
 INSTALL_DARKLY="${INSTALL_DARKLY:-true}"
 
@@ -68,7 +74,7 @@ JETBRAINS_MONO_SHA256="1fa397478bfca4917dba796eeeb5a428c0834e760b1d96caffff633d6
 CORE_PACKAGES=(
     cmake ninja-build ccache qt6-qttools-devel extra-cmake-modules libgcc glibc
 
-    wl-clipboard cliphist wl-clip-persist inotify-tools wireplumber trash-cli jq
+    wl-clipboard cliphist wl-clip-persist wireplumber jq
 
     aubio aubio-devel lm_sensors lm_sensors-devel pipewire-devel
     pulseaudio-qt-qt6-devel pulseaudio-libs-devel fftw-devel
@@ -80,17 +86,18 @@ CORE_PACKAGES=(
     kf6-kglobalaccel-devel kf6-kwindowsystem-devel kf6-kguiaddons-devel
     kf6-kcoreaddons-devel kwin-devel kf6-kconfig-devel
     kf6-networkmanager-qt-devel kpipewire kpipewire-devel
+    kf6-kcmutils-devel kf6-kconfigwidgets-devel kf6-ki18n-devel wayland-devel
     libepoxy-devel libdrm-devel
 
     kf6-krunner-devel kf6-baloo
 
-    libqalculate libqalculate-devel libsecret vulkan-headers ksshaskpass libX11-devel
+    libqalculate libqalculate-devel libsecret ksshaskpass libX11-devel
 
     protobuf-devel protobuf-compiler openssl-devel avahi libicu-devel
 )
 
 SHELL_PACKAGES=(
-    foot eza fastfetch starship btop bash
+    konsole eza fastfetch starship btop bash
     pciutils
 )
 
@@ -100,15 +107,15 @@ THEME_PACKAGES=(
 )
 
 UTILITY_PACKAGES=(
-    fuzzel swappy ddcutil NetworkManager iw ImageMagick
+    swappy NetworkManager ImageMagick
     tesseract tesseract-langpack-eng spectacle gpu-screen-recorder
-    slurp grim brightnessctl power-profiles-daemon
-    xdg-utils sassc bat ripgrep xdg-user-dirs
+    power-profiles-daemon
+    xdg-utils sassc xdg-user-dirs
     plasma-print-manager plasma-keyboard
 )
 
 COPR_CORE=(app2unit libcava)
-COPR_SHELL=(quickshell-git matugen skwd-wall-v2 skwd-lens skwd-paper-plasma plasma-audio-visualizer)
+COPR_SHELL=(quickshell-git matugen skwd-wall-v2 skwd-lens skwd-drawing-model skwd-paper-plasma plasma-audio-visualizer)
 COPR_UTILS=(gpu-screen-recorder)
 
 PACKAGES=()
@@ -119,7 +126,7 @@ case "$PACKAGE_GROUP" in
     themes) PACKAGES=("${THEME_PACKAGES[@]}");  COPR_PKGS=() ;;
     utils)  PACKAGES=("${UTILITY_PACKAGES[@]}"); COPR_PKGS=("${COPR_UTILS[@]}") ;;
     all|*)  PACKAGES=("${CORE_PACKAGES[@]}" "${SHELL_PACKAGES[@]}" "${THEME_PACKAGES[@]}" "${UTILITY_PACKAGES[@]}")
-            COPR_PKGS=("quickshell-git" "gpu-screen-recorder" "app2unit" "starship" "libcava" "wl-clip-persist" "matugen" "skwd-wall-v2" "plasma-audio-visualizer") ;;
+            COPR_PKGS=("${COPR_CORE[@]}" "${COPR_SHELL[@]}" "${COPR_UTILS[@]}" "starship" "wl-clip-persist") ;;
 esac
 
 if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "core" ]]; then
@@ -132,6 +139,11 @@ fi
 info "Installing packages (group: $PACKAGE_GROUP)..."
 
 if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "shell" ]]; then
+    if [[ "$INSTALL_ZSH" == "true" ]]; then
+        PACKAGES+=(zsh)
+    else
+        info "Skipping Zsh installation by user choice."
+    fi
     if [[ "$INSTALL_FISH" == "true" ]]; then
         PACKAGES+=(fish)
     else
@@ -197,10 +209,15 @@ for pkg in "${COPR_PKGS[@]}"; do
     if [[ "$_needed" == "no" ]]; then continue; fi
 
     if [[ "$pkg" == "matugen" ]]; then
-        if package_present matugen; then
+        if matugen_package_current && matugen_present; then
             cleanup_legacy_cargo_matugen
             continue
         fi
+        if install_matugen_fedora; then
+            continue
+        fi
+        FAILED_PKGS+=("$pkg")
+        continue
     elif package_present "$pkg" || command -v "$pkg" >/dev/null 2>&1; then
         continue
     fi
@@ -210,9 +227,6 @@ for pkg in "${COPR_PKGS[@]}"; do
     fi
 
     if caelestia_sudo dnf install -y "$pkg" 2>/dev/null; then
-        if [[ "$pkg" == "matugen" ]] && package_present matugen; then
-            cleanup_legacy_cargo_matugen
-        fi
         continue
     fi
 
@@ -224,12 +238,7 @@ for pkg in "${COPR_PKGS[@]}"; do
                 COPR_FAILED="no"
             fi
             ;;
-        matugen)
-            if install_matugen_fedora; then
-                COPR_FAILED="no"
-            fi
-            ;;
-        skwd-wall-v2|skwd-wall|skwd-lens|skwd-paper-plasma)
+        skwd-wall-v2|skwd-wall|skwd-lens|skwd-drawing-model|skwd-paper-plasma)
             if install_skwd_wall_fedora; then
                 COPR_FAILED="no"
             fi

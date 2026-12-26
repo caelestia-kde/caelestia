@@ -13,10 +13,11 @@ import qs.services
 Singleton {
     id: root
 
+    readonly property var appearance: GlobalConfig.appearance
     readonly property var themes: CursorThemeBridge.themes
-    readonly property string lightTheme: GlobalConfig.appearance.cursorThemeLight
-    readonly property string darkTheme: GlobalConfig.appearance.cursorThemeDark
-    readonly property int size: GlobalConfig.appearance.cursorSize
+    readonly property string lightTheme: root.appearance.cursorThemeLight
+    readonly property string darkTheme: root.appearance.cursorThemeDark
+    readonly property int size: root.appearance.overrides.includes("cursorSize") ? root.appearance.cursorSize : CursorThemeBridge.currentSize
     readonly property string theme: Colours.currentLight ? root.lightTheme : root.darkTheme
     readonly property bool ready: Colours.schemeLoaded
 

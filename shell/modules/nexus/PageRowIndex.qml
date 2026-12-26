@@ -273,13 +273,6 @@ QtObject {
             subPage: "appearance"
         },
         {
-            label: qsTr("Blur corner quality"),
-            description: qsTr("Higher values cost frames"),
-            section: qsTr("Theme & Effects"),
-            pageIdx: 0,
-            subPage: "appearance"
-        },
-        {
             label: qsTr("Animations"),
             description: qsTr("Animate the shell's surfaces as they open, move and close"),
             section: qsTr("Theme & Effects"),
@@ -321,7 +314,13 @@ QtObject {
         },
         {
             label: qsTr("Corner radius scale"),
-            description: qsTr("Multiplies the shell's corner rounding"),
+            description: qsTr("Multiplies the shell and window corner rounding"),
+            section: qsTr("Theme & Effects"),
+            pageIdx: 0,
+            subPage: "appearance"
+        },
+        {
+            label: qsTr("Window Corners"),
             section: qsTr("Theme & Effects"),
             pageIdx: 0,
             subPage: "appearance"
@@ -896,7 +895,15 @@ QtObject {
             subPage: "barTray"
         },
         {
+            label: qsTr("Collapse extra icons into the box"),
+            description: qsTr("Icons marked In box wait in the tray box. When off, every shown icon stays on the bar."),
+            section: qsTr("Tray"),
+            pageIdx: 2,
+            subPage: "barTray"
+        },
+        {
             label: qsTr("Background"),
+            description: qsTr("Draw a pill behind the tray box and its icons"),
             section: qsTr("Tray"),
             pageIdx: 2,
             subPage: "barTray"
@@ -908,14 +915,7 @@ QtObject {
             subPage: "barTray"
         },
         {
-            label: qsTr("Compact"),
-            section: qsTr("Tray"),
-            pageIdx: 2,
-            subPage: "barTray"
-        },
-        {
             label: qsTr("Popout on hover"),
-            description: qsTr("Show the tray menu popout when hovering"),
             section: qsTr("Tray"),
             pageIdx: 2,
             subPage: "barTray"
@@ -1548,6 +1548,12 @@ QtObject {
         },
         {
             label: qsTr("Show labels"),
+            section: qsTr("Dock"),
+            pageIdx: 2,
+            subPage: "dockPanel"
+        },
+        {
+            label: qsTr("Only show label for opened apps"),
             section: qsTr("Dock"),
             pageIdx: 2,
             subPage: "dockPanel"
@@ -2210,6 +2216,33 @@ QtObject {
             subPage: "lockScreen"
         },
         {
+            label: qsTr("Face unlock"),
+            section: qsTr("Lock Screen"),
+            pageIdx: 0,
+            subPage: "lockScreen"
+        },
+        {
+            label: qsTr("Face authentication provider"),
+            description: qsTr("Which face recognition tool to use"),
+            section: qsTr("Lock Screen"),
+            pageIdx: 0,
+            subPage: "lockScreen"
+        },
+        {
+            label: qsTr("Face authentication attempts"),
+            description: qsTr("Tries before falling back to password"),
+            section: qsTr("Lock Screen"),
+            pageIdx: 0,
+            subPage: "lockScreen"
+        },
+        {
+            label: qsTr("Face unlock on wake"),
+            description: qsTr("Start face authentication after resuming from sleep"),
+            section: qsTr("Lock Screen"),
+            pageIdx: 0,
+            subPage: "lockScreen"
+        },
+        {
             label: qsTr("Lock screen transitions"),
             description: qsTr("Animate when locking and unlocking"),
             section: qsTr("Lock Screen"),
@@ -2226,13 +2259,6 @@ QtObject {
         {
             label: qsTr("Rotate profile picture shape"),
             description: qsTr("Continuously rotate the profile picture shape"),
-            section: qsTr("Lock Screen"),
-            pageIdx: 0,
-            subPage: "lockScreen"
-        },
-        {
-            label: qsTr("Lock on startup"),
-            description: qsTr("Lock the session shortly after logging in"),
             section: qsTr("Lock Screen"),
             pageIdx: 0,
             subPage: "lockScreen"
@@ -2678,6 +2704,13 @@ QtObject {
             subPage: "overview"
         },
         {
+            label: qsTr("Only run widgets when the desktop is visible"),
+            description: qsTr("Pause desktop widgets and background effects while a maximized or fullscreen window covers the desktop"),
+            section: qsTr("Performance"),
+            pageIdx: 0,
+            subPage: "performance"
+        },
+        {
             label: qsTr("Quick Share"),
             section: qsTr("Quick Share"),
             pageIdx: 3,
@@ -2825,8 +2858,8 @@ QtObject {
             subPage: "session"
         },
         {
-            label: qsTr("Media speed"),
-            description: qsTr("Playback speed multiplier for animated session media"),
+            label: qsTr("Animation speed"),
+            description: qsTr("Playback speed multiplier for the session animation"),
             section: qsTr("Session"),
             pageIdx: 5,
             subPage: "session"
@@ -3274,7 +3307,6 @@ QtObject {
         },
         {
             label: qsTr("Show on hover"),
-            description: qsTr("Reveal the bar when the cursor reaches the screen edge"),
             section: qsTr("Taskbar"),
             pageIdx: 2,
             subPage: "taskbar"
@@ -3618,13 +3650,6 @@ QtObject {
             subPage: "utilitiesPanel"
         },
         {
-            label: qsTr("Custom order"),
-            description: qsTr("Rearrange toggles with drag handles"),
-            section: qsTr("Quick toggle panel"),
-            pageIdx: 2,
-            subPage: "utilitiesPanel"
-        },
-        {
             label: qsTr("Toggles per page"),
             description: qsTr("Entries shown on each page of the drawer"),
             section: qsTr("Quick toggle panel"),
@@ -3787,6 +3812,18 @@ QtObject {
             section: qsTr("Wallpaper Settings"),
             pageIdx: 0,
             subPage: "wallpaperSettings"
+        },
+        {
+            label: qsTr("Rounded window corners"),
+            section: qsTr("Window Corners"),
+            pageIdx: 0,
+            subPage: "windowCorners"
+        },
+        {
+            label: qsTr("ShapeCorners effect dialog"),
+            section: qsTr("Window Corners"),
+            pageIdx: 0,
+            subPage: "windowCorners"
         },
     ]
 }

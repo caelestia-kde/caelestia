@@ -10,6 +10,11 @@ pragma ComponentBehavior: Bound
 //@ pragma DefaultEnv QSG_ATLAS_WIDTH=1024
 //@ pragma DefaultEnv QSG_ATLAS_HEIGHT=1024
 
+// Qt's FFmpeg probe of every GPU decoder keeps a hybrid laptop's NVIDIA GPU awake until
+// the shell exits, so the shell decodes its own videos on the CPU. Apps it starts are unaffected.
+//@ pragma DefaultEnv QT_FFMPEG_DECODING_HW_DEVICE_TYPES=
+//@ pragma DefaultEnv QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=
+
 // Environment variables originally set via //@ pragma directives moved to
 // the launcher scripts (08-build-shell.sh, 10-autostart.sh) for broader
 // quickshell version compatibility. QS_CRASHREPORT_URL lives there too: it has
@@ -52,6 +57,7 @@ ShellRoot {
     property var _quickShareInit: null
     property var _calendarInit: null
     property var _focusInit: null
+    property var _usageHistoryInit: null
     property var _accessibilityInit: null
     property var _pluginStoreInit: null
     property var _shellHealthInit: null
@@ -159,6 +165,7 @@ ShellRoot {
             // minute, and the shell text has to follow KDE's before anything is drawn.
             root._calendarInit = CalendarEvents;
             root._focusInit = Focus;
+            root._usageHistoryInit = UsageHistory;
             root._accessibilityInit = Accessibility;
             root._pluginStoreInit = PluginStore;
         }

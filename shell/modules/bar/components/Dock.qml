@@ -16,6 +16,7 @@ import qs.components.images
 import qs.components.widgets
 import qs.services
 import qs.utils
+import "../../../services/DockGeometry.js" as DockGeometry
 
 Item {
     id: root
@@ -33,6 +34,10 @@ Item {
     readonly property real launcherAdvance: launcherShown ? container.itemSize + root.spacing : 0
     readonly property bool contextMenuOpen: Boolean(bar.popouts && bar.popouts.hasCurrent && (bar.popouts.currentName === "dockcontext" || bar.popouts.currentName === "dockbgcontext" || bar.popouts.currentName === "osiconcontext"))
     readonly property string screenName: (root.bar && root.bar.screen) ? root.bar.screen.name : ""
+    readonly property bool startupAnimEnabled: Tokens.anim.durations.expressiveDefaultSpatial > 0
+    readonly property int startupStagger: Math.round(Tokens.anim.durations.expressiveFastEffects * 0.27)
+    property bool startupAnimating: root.startupAnimEnabled
+    readonly property bool startupComplete: !root.startupAnimating
 
     function schedulePublishMinimizeGeometry(): void {
         if (!root.visible || !DockManager._shown("bar"))
@@ -69,56 +74,20 @@ Item {
     function scrollByWheel(angleDelta: point, pixelDelta: point): void {
         if (DockManager.reordering) return;
 
-        const isH = bar.isHorizontal;
-        const fullSpan = Math.max(isH ? listView.contentWidth : listView.contentHeight, container.__computedContentWidth);
-        const viewSpan = isH ? listView.width : listView.height;
-        const maxScroll = Math.max(0, fullSpan - viewSpan);
-        if (maxScroll <= 0) return;
-
-        const rawDelta = isH
-            ? (Math.abs(angleDelta.x) > Math.abs(angleDelta.y) ? angleDelta.x : angleDelta.y)
-            : (Math.abs(angleDelta.y) > Math.abs(angleDelta.x) ? angleDelta.y : angleDelta.x);
-
-        const rawPixel = isH
-            ? (Math.abs(pixelDelta.x) > Math.abs(pixelDelta.y) ? pixelDelta.x : pixelDelta.y)
-            : (Math.abs(pixelDelta.y) > Math.abs(pixelDelta.x) ? pixelDelta.y : pixelDelta.x);
-
-        if (rawPixel !== 0) {
-            scrollAnim.stop();
-            const current = isH ? listView.contentX : listView.contentY;
-            const target = Math.max(0, Math.min(maxScroll, current - rawPixel));
-            if (isH) listView.contentX = target;
-            else listView.contentY = target;
+        const moved = DockGeometry.scrollByWheel(
+            listView,
+            scrollAnim,
+            bar.isHorizontal,
+            container.__computedContentWidth,
+            container.itemSize + root.spacing,
+            angleDelta,
+            pixelDelta);
+        if (moved)
             root.publishMinimizeGeometry();
-            return;
-        }
-
-        if (rawDelta === 0) return;
-
-        const step = container.itemSize + root.spacing;
-        const scrollAmount = -(rawDelta / 120) * step;
-
-        const current = scrollAnim.running ? scrollAnim.to : (isH ? listView.contentX : listView.contentY);
-        const target = Math.max(0, Math.min(maxScroll, current + scrollAmount));
-
-        scrollAnim.stop();
-        scrollAnim.from = isH ? listView.contentX : listView.contentY;
-        scrollAnim.to = target;
-        scrollAnim.start();
     }
 
     function clampScroll(): void {
-        const isH = bar.isHorizontal;
-        const fullSpan = Math.max(isH ? listView.contentWidth : listView.contentHeight, container.__computedContentWidth);
-        const viewSpan = isH ? listView.width : listView.height;
-        const maxScroll = Math.max(0, fullSpan - viewSpan);
-        if (isH) {
-            if (listView.contentX > maxScroll)
-                listView.contentX = maxScroll;
-        } else {
-            if (listView.contentY > maxScroll)
-                listView.contentY = maxScroll;
-        }
+        DockGeometry.clampScroll(listView, bar.isHorizontal, container.__computedContentWidth);
     }
 
     function handleHover(relPos: real, isHorizontal: bool): void {
@@ -155,6 +124,12 @@ Item {
     Component.onDestruction: {
         if (root.bar && root.bar.screen)
             Visibilities.unregisterDock(root.bar.screen);
+    }
+
+    Timer {
+        interval: Math.min(Math.max(0, container.__itemCount - 1), 20) * root.startupStagger + Tokens.anim.durations.expressiveDefaultSpatial
+        running: root.startupAnimating && container.__itemCount > 0
+        onTriggered: root.startupAnimating = false
     }
 
     Item {
@@ -344,15 +319,17 @@ Item {
                 height: bar.isHorizontal ? (container.height + crossMargin) : (container.height - root.padding * 2)
                 clip: listView.interactive
 
-                ListView {
+                Flickable {
                     id: listView
 
                     x: bar.isHorizontal ? 0 : (Config.bar.position === "left" ? Math.round((container.width - container.itemSize) / 2) : listClip.width - container.width + Math.round((container.width - container.itemSize) / 2))
                     y: bar.isHorizontal ? (Config.bar.position === "top" ? Math.round((container.height - container.itemSize) / 2) : listClip.height - container.height + Math.round((container.height - container.itemSize) / 2)) : 0
                     width: bar.isHorizontal ? listClip.width : container.itemSize
                     height: bar.isHorizontal ? container.itemSize : listClip.height
-                    orientation: bar.isHorizontal ? ListView.Horizontal : ListView.Vertical
-                    spacing: root.spacing
+                    // QQuickGrid adds a trailing spacing slot for Repeater in horizontal mode.
+                    contentWidth: bar.isHorizontal ? Math.max(0, itemsGrid.width - root.spacing) : width
+                    contentHeight: !bar.isHorizontal ? itemsGrid.height : height
+                    flickableDirection: bar.isHorizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
                     interactive: bar.isHorizontal ? contentWidth > width + 1 : contentHeight > height + 1
                     clip: false
 
@@ -377,27 +354,24 @@ Item {
                         root.schedulePublishMinimizeGeometry();
                     }
 
-                    add: Transition {
-                        Anim { property: "scale"; from: 0.9; to: 1; type: Anim.FastSpatial }
-                    }
-                    remove: Transition {
-                        Anim { property: "scale"; from: 1; to: 0.9; type: Anim.FastEffects }
-                    }
+                    Grid {
+                        id: itemsGrid
 
-                    move: Transition {
-                        Anim { properties: "x,y"; type: Anim.FastSpatial }
-                    }
-                    moveDisplaced: Transition {
-                        Anim { properties: "x,y"; type: Anim.FastSpatial }
-                    }
+                        columns: bar.isHorizontal ? 9999 : 1
+                        spacing: root.spacing
 
-                    header: launcherTile
+                        Loader {
+                            active: root.launcherShown
+                            visible: active
+                            width: active ? container.itemSize : 0
+                            height: active ? container.itemSize : 0
+                            sourceComponent: launcherTile
+                        }
 
-                    model: DelegateModel {
-                        id: visualModel
-
-                        model: DockManager.dock(root.screenName, "bar").model
-                        delegate: dockDelegate
+                        Repeater {
+                            model: DockManager.dock(root.screenName, "bar").model
+                            delegate: dockDelegate
+                        }
                     }
                 }
 
@@ -449,8 +423,10 @@ Item {
                     return cursorPos >= itemStart && cursorPos < itemStart + container.itemSize;
                 }
 
-                width: root.bar.isHorizontal ? (root.launcherShown ? container.itemSize + root.spacing : 0) : container.itemSize
-                height: root.bar.isHorizontal ? container.itemSize : (root.launcherShown ? container.itemSize + root.spacing : 0)
+                implicitWidth: container.itemSize
+                implicitHeight: container.itemSize
+                width: container.itemSize
+                height: container.itemSize
                 visible: root.launcherShown
 
                 StyledRect {
@@ -490,6 +466,7 @@ Item {
                             if (popouts.hasCurrent && popouts.currentName === "osiconcontext") {
                                 popouts.hasCurrent = false;
                             } else {
+                                popouts.sourcePanel = "bar";
                                 popouts.currentName = "osiconcontext";
                                 popouts.currentCenter = root.bar.isHorizontal ? launcherItem.mapToItem(null, width / 2, 0).x : (launcherItem.mapToItem(null, 0, height / 2).y ?? 0);
                                 popouts.hasCurrent = true;
@@ -538,10 +515,12 @@ Item {
                 popouts: bar.popouts
                 listView: listView
                 labelMode: Config.bar.dock.labelMode
+                labelOpenedOnly: Config.bar.dock.labelOpenedOnly
                 fixedLabelWidth: Config.bar.dock.fixedLabelWidth
                 labelWidth: Config.bar.dock.labelWidth
                 maxLabelWidth: Config.bar.dock.maxLabelWidth
                 labelSize: Config.bar.dock.labelSize
+                animateOnLoad: root.startupAnimating
                 isHovered: {
                     if (!dockHover.hovered || root.contextMenuOpen)
                         return false;

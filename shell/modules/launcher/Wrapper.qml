@@ -29,7 +29,7 @@ Item {
     property bool anchoredToOsLogo: false
 
     readonly property bool avatarVisible: root.visible && (content.item?.showAvatar ?? false)
-    readonly property int avatarSize: content.item?.avatarSize ?? 0
+    readonly property int avatarSize: content.item?.avatarSize ?? Math.round(Tokens.sizes.launcher.browseTileHeight * 1.3)
 
     readonly property bool hasBarBottom: Config.bar.position === "bottom" && (panels?.bar?.visible ?? true)
     readonly property bool hasDockBottom: Config.dockPanel.position === "bottom" && Config.dockPanel.enabled && (panels?.dockPanel?.visible ?? false)
@@ -39,6 +39,8 @@ Item {
     readonly property real edgePanelWidth: activeEdgePanel?.width ?? screen.width
     readonly property real edgePanelCenterX: activeEdgePanel ? (activeEdgePanel.x + activeEdgePanel.width / 2) : (screen.width / 2)
     readonly property real screenCenterX: screen.width / 2
+
+    readonly property bool collapsesToBottom: !root.detached && hasEdgePanelBottom && (!anchoredToOsLogo || hasBarBottom)
 
     readonly property bool isLampActive: !root.detached && !anchoredToOsLogo && hasEdgePanelBottom && (edgePanelWidth < implicitWidth)
     readonly property real lampScaleX: (isLampActive && implicitWidth > 0) ? (width / implicitWidth) : 1
@@ -57,10 +59,10 @@ Item {
     }
     // Keep the clip while the panel slides away, but not while it is open: the
     // profile picture deliberately overhangs the top edge of the card.
-    clip: !root.detached && !anchoredToOsLogo && hasEdgePanelBottom && !root.avatarVisible
+    clip: root.collapsesToBottom && (!root.avatarVisible || root.avatarOpenScale <= 0.01)
     visible: offsetScale < 1
     width: isLampActive ? (implicitWidth - (implicitWidth - edgePanelWidth) * offsetScale) : implicitWidth
-    height: (!anchoredToOsLogo && hasEdgePanelBottom && !root.detached) ? implicitHeight * (1 - offsetScale) : implicitHeight
+    height: root.collapsesToBottom ? implicitHeight * (1 - offsetScale) : implicitHeight
     implicitHeight: content.implicitHeight
     implicitWidth: content.implicitWidth || 630
     opacity: 1 - offsetScale

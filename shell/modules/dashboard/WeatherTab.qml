@@ -95,7 +95,7 @@ Item {
 
         const snowCodes = [71, 73, 75, 77, 85, 86];
         const wetCodes = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].concat(snowCodes);
-        const timeOf = h => Qt.formatDateTime(parseTime(h.timestamp), Units.twelveHourClock ? "h A" : "HH:mm");
+        const timeOf = h => parseTime(h.timestamp).toLocaleString(Time.locale, Units.twelveHourClock ? "h A" : "HH:mm");
 
         const parts = [qsTr("%1 now").arg(Weather.description)];
 
@@ -111,9 +111,9 @@ Item {
         }
 
         if (hourNow < 17)
-            parts.push(qsTr("high of %1").arg(Weather.formatTemp(today.maxTempC, true)));
+            parts.push(qsTr("high of %1").arg(Weather.formatTemp(today.maxTempC)));
         else
-            parts.push(qsTr("down to %1 overnight").arg(Weather.formatTemp(Math.min(...hours.map(h => h.tempC)), true)));
+            parts.push(qsTr("down to %1 overnight").arg(Weather.formatTemp(Math.min(...hours.map(h => h.tempC)))));
 
         return parts.join(", ") + ".";
     }

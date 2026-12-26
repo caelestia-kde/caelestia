@@ -18,7 +18,10 @@ StyledRect {
     required property DrawerVisibilities visibilities
     property bool expanded: false
     readonly property bool isExpanded: root.expanded || Recorder.running
-    readonly property bool shotMode: root.props.captureMode !== "record"
+    readonly property bool menuOpen: recordSplitBtn.expanded || shotSplitBtn.expanded
+    readonly property bool shotsAllowed: Config.bar.screencapture.showShots
+    readonly property bool recordAllowed: Config.bar.screencapture.showRecord
+    readonly property bool shotMode: root.shotsAllowed && (root.props.captureMode !== "record" || !root.recordAllowed)
     readonly property real collapsedHeight: btnLayout.implicitHeight + layout.anchors.margins * 2
     readonly property real expandedHeight: btnLayout.implicitHeight + layout.spacing + bodyLayout.implicitHeight + layout.anchors.margins * 2
     readonly property real nonAnimHeight: root.isExpanded ? expandedHeight : collapsedHeight
@@ -54,6 +57,17 @@ StyledRect {
         }
 
         target: root.visibilities
+    }
+
+    Connections {
+        function onRunningChanged(): void {
+            if (Recorder.running) {
+                recordSplitBtn.expanded = false;
+                shotSplitBtn.expanded = false;
+            }
+        }
+
+        target: Recorder
     }
 
     StateLayer {
@@ -101,7 +115,8 @@ StyledRect {
                         Layout.fillWidth: true
                         text: qsTr("Screen Capture")
                         font: Tokens.font.body.medium
-                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
                     }
 
                     RowLayout {
@@ -109,12 +124,14 @@ StyledRect {
                         spacing: Tokens.spacing.extraSmall
 
                         ModeButton {
+                            visible: root.shotsAllowed && !Recorder.running
                             active: root.shotMode
                             icon: "photo_camera"
                             mode: "shot"
                         }
 
                         ModeButton {
+                            visible: root.recordAllowed && !Recorder.running
                             active: !root.shotMode
                             icon: "videocam"
                             mode: "record"
@@ -122,7 +139,7 @@ StyledRect {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: Recorder.running ? (Recorder.paused ? qsTr("Paused") : qsTr("Running...")) : ""
+                            text: Recorder.running ? (Recorder.paused ? qsTr("Paused") : qsTr("Running...")) : Recorder.blocked ? qsTr("In use") : ""
                             color: Colours.palette.m3onSurfaceVariant
                             font: Tokens.font.body.small
                             elide: Text.ElideRight
@@ -134,8 +151,8 @@ StyledRect {
             SplitButton {
                 id: recordSplitBtn
 
-                visible: !root.shotMode
-                disabled: Recorder.running
+                visible: !root.shotMode && root.recordAllowed && !Recorder.running
+                disabled: Recorder.blocked
 
                 active: menuItems.find(m => root.props.recordingMode === m.icon + m.text) ?? menuItems[0]
                 menu.onItemSelected: item => root.props.recordingMode = item.icon + item.text
@@ -202,8 +219,7 @@ StyledRect {
             SplitButton {
                 id: shotSplitBtn
 
-                visible: root.shotMode
-                disabled: Recorder.running
+                visible: root.shotMode && root.shotsAllowed && !Recorder.running
 
                 active: captureShotItem
 
@@ -305,6 +321,7 @@ StyledRect {
 
                 Layout.fillWidth: true
                 spacing: Tokens.spacing.small
+                visible: root.shotsAllowed && root.recordAllowed && !Recorder.running
 
                 WheelHandler {
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -439,7 +456,7 @@ StyledRect {
                 }
 
                 SequentialAnimation on opacity {
-                    running: !Recorder.paused && Tokens.anim.enabled
+                    running: root.visibilities.utilities && Recorder.running && !Recorder.paused && Tokens.anim.enabled
                     alwaysRunToEnd: true
                     loops: Animation.Infinite
 
@@ -462,7 +479,11 @@ StyledRect {
                 Layout.fillWidth: true
                 text: qsTr("Recording %1").arg(Units.formatDuration(Recorder.elapsed))
                 font: Tokens.font.body.medium
-                elide: Text.ElideMiddle
+                elide: Text.ElideRight
+
+                Component.onCompleted: font.features = {
+                    "tnum": 1
+                }
             }
 
             ButtonRow {
@@ -483,7 +504,7 @@ StyledRect {
                     }
 
                     implicitWidth: {
-                        const h = label.implicitHeight + Tokens.padding.large * 2;
+                        const h = label.implicitHeight + Tokens.padding.medium * 2;
                         if (h % 2 !== 0)
                             return h + 1;
                         return h;
@@ -500,7 +521,7 @@ StyledRect {
                     onClicked: Recorder.stop()
 
                     implicitWidth: {
-                        const h = label.implicitHeight + Tokens.padding.large * 2;
+                        const h = label.implicitHeight + Tokens.padding.medium * 2;
                         if (h % 2 !== 0)
                             return h + 1;
                         return h;
@@ -521,11 +542,9 @@ StyledRect {
         implicitHeight: 20
         radius: Tokens.rounding.full
         color: modeBtn.active ? Colours.palette.m3secondaryContainer : "transparent"
-        opacity: Recorder.running ? 0.4 : 1
 
         StateLayer {
             radius: parent.radius
-            enabled: !Recorder.running
             onClicked: root.props.captureMode = modeBtn.mode
         }
 

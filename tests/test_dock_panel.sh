@@ -14,6 +14,9 @@ CLIP_WRAPPER="$REPO_ROOT/shell/modules/bar/popouts/ClipWrapper.qml"
 DOCK_ITEM="$REPO_ROOT/shell/components/widgets/DockItem.qml"
 DOCK_MANAGER="$REPO_ROOT/shell/services/DockManager.qml"
 DOCK_TILES="$REPO_ROOT/shell/services/DockTiles.js"
+DOCK_STATE="$REPO_ROOT/shell/services/DockState.js"
+DOCK_GEOMETRY="$REPO_ROOT/shell/services/DockGeometry.js"
+export DOCK_STATE
 WINICONS="$REPO_ROOT/shell/services/WinIcons.qml"
 BAR_DOCK="$REPO_ROOT/shell/modules/bar/components/Dock.qml"
 DOCK_HOVER="$REPO_ROOT/shell/modules/bar/popouts/DockHover.qml"
@@ -23,6 +26,14 @@ NEXUS_APP_INFO="$REPO_ROOT/shell/modules/nexus/pages/apps/AppInfo.qml"
 DESKTOP_MENU="$REPO_ROOT/shell/modules/background/DesktopIconContextMenu.qml"
 
 check_tiles() { check_js "$1" "$DOCK_TILES" DockTiles "$2"; }
+
+dock_state_loader() {
+    cat <<'EOF'
+const stateSrc = fs.readFileSync(process.env.DOCK_STATE, "utf8").replace(/^\.pragma library$/m, "");
+const stateKeys = [...stateSrc.matchAll(/^(?:function|var) (\w+)/gm)].map(m => m[1]);
+globalThis.DockState = new Function(stateSrc + "\nreturn {" + stateKeys.join(",") + "};")();
+EOF
+}
 
 have_node() {
     command -v node >/dev/null 2>&1
@@ -112,6 +123,144 @@ test_dock_item_badges_query_by_app_class_with_id_fallback() {
 
     assert_contains "$item" 'LauncherEntry.forApp(root.tile.appClass || root.tile.id)' \
         "dock item badges must query by appClass before per-window id to resolve launcher entry"
+}
+
+test_dock_state_chooses_active_screen_and_activation_tile() {
+    have_node || { skip_test "node is not installed"; return 0; }
+
+    check_js "active screen prefers cursor, then focused screen, then the first screen" "$DOCK_STATE" DockState '
+const screens = ["DP-1", "HDMI-1"];
+assert.strictEqual(DockState.activeScreen(screens, "HDMI-1", "DP-1"), "HDMI-1");
+assert.strictEqual(DockState.activeScreen(screens, "missing", "DP-1"), "DP-1");
+assert.strictEqual(DockState.activeScreen(screens, "", ""), "DP-1");
+assert.strictEqual(DockState.activeScreen([], "", ""), "");
+assert.strictEqual(DockState.tileAtIndex([{id: "a"}, {id: "b"}], 1).id, "b");
+assert.strictEqual(DockState.tileAtIndex([{id: "a"}], 2), null);
+'
+}
+
+test_activate_index_uses_the_active_screens_dock() {
+    have_node || { skip_test "node is not installed"; return 0; }
+
+    local loader
+    loader="$(dock_state_loader)"
+    check_qml_function "Mod+1..9 selects the tile on the active screen, not the primary one" \
+        "$DOCK_MANAGER" activateIndex "$loader"'
+globalThis.root = {
+    configuredDock: "bar",
+    _activeScreen: () => "HDMI-1",
+    _key: (screen, source) => source + "|" + screen
+};
+globalThis._screens = {
+    "bar|DP-1": { tiles: [{id: "primary"}] },
+    "bar|HDMI-1": { tiles: [{id: "first"}, {id: "second"}] }
+};
+let activated = null;
+globalThis.activate = tile => { activated = tile; };
+activateIndex(1);
+assert.strictEqual(activated.id, "second");
+'
+}
+
+test_dock_state_reorder_pin_and_launch_are_pure_transitions() {
+    have_node || { skip_test "node is not installed"; return 0; }
+
+    check_js "reorder, pinning and launch expiry are pure state transitions" "$DOCK_STATE" DockState '
+const tiles = [
+    {id: "a", isPinned: true},
+    {id: "b", isPinned: false},
+    {id: "c", isPinned: true}
+];
+const moved = DockState.reorderMove(tiles, 0, 2);
+assert.deepStrictEqual(moved.map(t => t.id), ["b", "c", "a"]);
+assert.deepStrictEqual(DockState.pinnedIds(moved), ["c", "a"]);
+assert.strictEqual(DockState.orderChanged(["a", "c"], DockState.pinnedIds(moved)), true);
+assert.strictEqual(DockState.orderChanged(["a", "c"], ["a", "c"]), false);
+assert.strictEqual(DockState.reorderMove(tiles, 0, 0), null);
+assert.strictEqual(DockState.reorderMove(tiles, 0, 9), null);
+
+const matches = (pattern, id) => pattern === id || pattern.replace(".desktop", "") === id.replace(".desktop", "");
+assert.strictEqual(DockState.isPinned(["a.desktop"], "a", matches), true);
+assert.deepStrictEqual(DockState.pin(["a.desktop"], "b.desktop", matches), ["a.desktop", "b.desktop"]);
+assert.deepStrictEqual(DockState.unpin(["a.desktop", "b.desktop"], "a", matches), ["b.desktop"]);
+
+const launched = DockState.trackLaunch({}, {}, "app", 1000);
+assert.strictEqual(launched.launching.app, true);
+assert.strictEqual(launched.timestamps.app, 1000);
+const expired = DockState.expireLaunching(launched.launching, launched.timestamps, 17000, 15000);
+assert.strictEqual(expired.changed, true);
+assert.strictEqual(expired.launching.app, undefined);
+assert.strictEqual(expired.timestamps.app, undefined);
+'
+}
+
+test_dock_geometry_clamps_scroll_and_builds_minimize_rects() {
+    have_node || { skip_test "node is not installed"; return 0; }
+
+    check_js "scroll clamping and minimize rectangles are pure geometry" "$DOCK_GEOMETRY" DockGeometry '
+assert.strictEqual(DockGeometry.maxScroll(100, 80, 40), 60);
+assert.strictEqual(DockGeometry.maxScroll(20, 80, 100), 0);
+assert.strictEqual(DockGeometry.primaryDelta({x: 1, y: 2}, false), 2);
+assert.strictEqual(DockGeometry.primaryDelta({x: 1, y: 2}, true), 2);
+assert.strictEqual(DockGeometry.pixelScrollTarget(100, 20, 90), 80);
+assert.strictEqual(DockGeometry.wheelScrollTarget(0, -120, 56, 100), 56);
+
+const view = {
+    contentX: 100, contentY: 0,
+    contentWidth: 500, contentHeight: 100,
+    width: 100, height: 100
+};
+const anim = {
+    running: false, from: 0, to: 0, starts: 0, stops: 0,
+    start() { this.starts++; this.running = true; },
+    stop() { this.stops++; this.running = false; }
+};
+assert.strictEqual(DockGeometry.scrollByWheel(view, anim, true, 500, 56, {x: 0, y: -120}, {x: 0, y: 0}), false);
+assert.strictEqual(anim.from, 100);
+assert.strictEqual(anim.to, 156);
+assert.strictEqual(anim.starts, 1);
+assert.strictEqual(anim.stops, 1);
+assert.strictEqual(view.contentX, 100);
+assert.strictEqual(DockGeometry.scrollByWheel(view, anim, true, 500, 56, {x: 0, y: -120}, {x: 0, y: 0}), false);
+assert.strictEqual(anim.to, 212);
+assert.strictEqual(DockGeometry.scrollByWheel(view, anim, true, 500, 56, {x: 0, y: 0}, {x: 60, y: 0}), true);
+assert.strictEqual(view.contentX, 40);
+assert.strictEqual(anim.running, false);
+assert.strictEqual(DockGeometry.scrollByWheel(view, anim, true, 500, 56, {x: 0, y: 0}, {x: 0, y: 0}), false);
+assert.strictEqual(DockGeometry.scrollByWheel(view, anim, false, 100, 56, {x: 0, y: -120}, {x: 0, y: 0}), false);
+assert.strictEqual(view.contentY, 0);
+
+view.contentX = 450;
+DockGeometry.clampScroll(view, true, 500);
+assert.strictEqual(view.contentX, 400);
+view.contentX = 120;
+DockGeometry.clampScroll(view, true, 500);
+assert.strictEqual(view.contentX, 120);
+
+const layout = {
+    itemSize: 48,
+    spacing: 8,
+    scrolled: 0,
+    span: 200,
+    isHorizontal: true,
+    originX: 100,
+    originY: 10,
+    winWidth: 800,
+    winHeight: 600
+};
+assert.deepStrictEqual(DockGeometry.minimizeRect(0, {...layout, position: "bottom", edgeAnchor: false}),
+    {x: 100, y: 10, w: 48, h: 590});
+assert.deepStrictEqual(DockGeometry.minimizeRect(0, {...layout, position: "top", edgeAnchor: false}),
+    {x: 100, y: 0, w: 48, h: 58});
+assert.deepStrictEqual(DockGeometry.minimizeRect(0, {...layout, position: "left", edgeAnchor: false}),
+    {x: 0, y: 10, w: 148, h: 48});
+assert.deepStrictEqual(DockGeometry.minimizeRect(0, {...layout, position: "right", edgeAnchor: false}),
+    {x: 100, y: 10, w: 700, h: 48});
+assert.deepStrictEqual(DockGeometry.minimizeRect(0, {...layout, position: "right", edgeAnchor: true}),
+    {x: 0, y: 10, w: 1, h: 48});
+assert.deepStrictEqual(DockGeometry.minimizeRect(2, {...layout, scrolled: 100, position: "bottom", edgeAnchor: false}),
+    {x: 112, y: 10, w: 48, h: 590});
+'
 }
 
 test_dock_manager_exposes_one_record_per_screen() {
@@ -352,10 +501,18 @@ test_dock_launcher_tile_adapts_to_vertical_bar() {
     local dock
     dock="$(cat "$REPO_ROOT/shell/modules/bar/components/Dock.qml")"
 
-    assert_contains "$dock" 'width: root.bar.isHorizontal ? (root.launcherShown ? container.itemSize + root.spacing : 0) : container.itemSize' \
-        "dock launcher tile width must collapse only on horizontal bars"
-    assert_contains "$dock" 'height: root.bar.isHorizontal ? container.itemSize : (root.launcherShown ? container.itemSize + root.spacing : 0)' \
-        "dock launcher tile height must collapse when hidden and include spacing when shown on vertical bars"
+    assert_contains "$dock" 'columns: bar.isHorizontal ? 9999 : 1' \
+        "dock grid must arrange items in a row horizontally and a column vertically"
+    assert_contains "$dock" 'active: root.launcherShown' \
+        "dock launcher tile loader must unload when hidden so Grid removes its slot and spacing"
+    assert_contains "$dock" 'width: active ? container.itemSize : 0' \
+        "dock launcher tile loader must reserve itemSize width inside Grid"
+    assert_contains "$dock" 'height: active ? container.itemSize : 0' \
+        "dock launcher tile loader must reserve itemSize height inside Grid"
+    assert_contains "$dock" 'implicitWidth: container.itemSize' \
+        "dock launcher tile must expose implicitWidth for Loader sizing"
+    assert_contains "$dock" 'implicitHeight: container.itemSize' \
+        "dock launcher tile must expose implicitHeight for Loader sizing"
 }
 
 # A dock lists the windows of its own monitor unless allMonitors is on, and while
@@ -419,6 +576,39 @@ test_all_monitors_defaults_off_for_both_docks() {
         "toggling the bar dock's allMonitors must schedule a rebuild"
     assert_contains "$manager" 'GlobalConfig.dockPanel.allMonitors' \
         "toggling the dock panel's allMonitors must schedule a rebuild"
+}
+
+test_label_opened_only_wiring_and_relayout() {
+    local item bar_dock dock_wrapper panel_page bar_cfg dock_cfg
+    item="$(cat "$REPO_ROOT/shell/components/widgets/DockItem.qml")"
+    bar_dock="$(cat "$REPO_ROOT/shell/modules/bar/components/Dock.qml")"
+    dock_wrapper="$(cat "$REPO_ROOT/shell/modules/dock/DockWrapper.qml")"
+    panel_page="$(cat "$REPO_ROOT/shell/modules/nexus/pages/panels/DockPanel.qml")"
+    bar_cfg="$(cat "$REPO_ROOT/shell/plugin/src/Caelestia/Config/barconfig.hpp")"
+    dock_cfg="$(cat "$REPO_ROOT/shell/plugin/src/Caelestia/Config/dockconfig.hpp")"
+
+    assert_contains "$bar_cfg" 'CONFIG_PROPERTY(bool, labelOpenedOnly, true)' \
+        "bar.dock.labelOpenedOnly defaults on"
+    assert_contains "$dock_cfg" 'CONFIG_PROPERTY(bool, labelOpenedOnly, true)' \
+        "dockPanel.labelOpenedOnly defaults on"
+    assert_contains "$bar_dock" 'labelOpenedOnly: Config.bar.dock.labelOpenedOnly' \
+        "bar dock must pass labelOpenedOnly to DockItem"
+    assert_contains "$dock_wrapper" 'labelOpenedOnly: Config.dockPanel.labelOpenedOnly' \
+        "dock panel must pass labelOpenedOnly to DockItem"
+    assert_contains "$item" 'if (root.labelOpenedOnly && tops.length === 0)' \
+        "DockItem must hide labels on closed apps when labelOpenedOnly is enabled"
+    assert_contains "$bar_dock" 'Flickable {' \
+        "bar dock must use Flickable + Grid instead of horizontal ListView so variable widths never overlap"
+    assert_contains "$bar_dock" 'id: itemsGrid' \
+        "bar dock must pack items synchronously in a Grid positioner"
+    assert_contains "$dock_wrapper" 'Flickable {' \
+        "dock panel must use Flickable + Grid instead of horizontal ListView so variable widths never overlap"
+    assert_contains "$dock_wrapper" 'id: itemsGrid' \
+        "dock panel must pack items synchronously in a Grid positioner"
+    assert_contains "$panel_page" 'resetProperties: ["labelMode", "labelOpenedOnly"' \
+        "DockPanel reset must include labelOpenedOnly"
+    assert_contains "$panel_page" 'dst.labelOpenedOnly = src.labelOpenedOnly;' \
+        "DockPanel pairing sync must copy labelOpenedOnly"
 }
 
 run_tests

@@ -21,6 +21,38 @@ Make your changes in the cloned repo, test them (see below), then open a PR. Tha
 - **Keep your personal config out.** Don't include your wallpaper path, custom keybinds, or local settings.
 - **Experimental features off by default.** If it's flashy or niche, add a config toggle and default it to `false`.
 - **Big ideas? Open an issue first.** It saves you from writing code we might not be able to accept.
+- **Use a conventional PR title.** Start with `major`, `feat`, `fix`, `perf`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `style` or `revert`, optionally with a lowercase scope - for example `fix(launcher): stop duplicate results`. Release notes group `major`, `feat`, `perf` and `fix` commits by these prefixes.
+- **Link the related issue.** Write a `Refs` reference (for example `Refs #123`) in the PR body, or tick **No issue applies** for a small fix or maintenance change. GitHub closing keywords only take effect on the default branch, so `dev` PRs use `Refs` and the issue is closed separately.
+- **Mark dependent PRs.** If another PR needs to merge first, add a line such as `Depends on: #123` (or `Blocked by: #123`) in the PR body. While #123 is open the PR carries `blocked: dependency`, which the `blocked-label` check rejects; the label is removed automatically when #123 closes or merges.
+- **Show your testing.** Fill in `What does this change?` and `How did you test it?`, and select the matching `Type`.
+
+## Issues and triage
+
+Choose the issue form that matches the request: **Bug report**, **Help and support**, **Feature request** or **Crash report**. Before filing, check `docs/TROUBLESHOOTING.md` and search existing issues.
+
+Use [Discussions](https://github.com/caelestia-kde/caelestia/discussions) for open-ended questions or early ideas. Report security vulnerabilities privately through [SECURITY.md](SECURITY.md), not in a public issue.
+
+Issue types are set automatically from the form or title:
+
+| Type | Meaning |
+| --- | --- |
+| `bug` | Something isn't working |
+| `feature` | New feature or request |
+| `task` | Help and support requests, or anything the classifier cannot place |
+
+Labels:
+
+| Label | Meaning |
+| --- | --- |
+| `bug`, `feature`, `docs` | Pull request type, applied automatically from the PR title prefix (pull requests do not have issue types) |
+| `needs triage` | Not yet reviewed by a maintainer; removed once triaged |
+| `priority: high`, `priority: normal`, `priority: low` | Maintainer-assigned priority |
+| `need more info`, `blocked` | Waiting on the reporter or another change |
+| `blocked: dependency` | Applied automatically while a PR named by `Depends on:` / `Blocked by:` in the PR body is open; removed when it merges or closes |
+| `fix before release`, `merge before release` | Release-blocking work |
+| `duplicate`, `invalid`, `wontfix` | Resolved without a code change |
+| `good first issue`, `help wanted` | Open for community contribution |
+| `spam`, `ai-generated` | Applied by the moderator bot |
 
 ## Where stuff lives
 
@@ -143,14 +175,31 @@ the language in Nexus -> Language & region.
 
 Head to [plugins](https://github.com/caelestia-kde/plugins) for the plugin templates and guidelines.
 
+## Review policy
+
+Pull requests to `dev` need one approving review from a maintainer. Maintainers
+may merge their own pull requests.
+
+Changes to `.github/`, `scripts/`, `installer/`, `src/bin/`,
+`shell/scripts/`, `update.sh`, `uninstall.sh`, `Makefile`, `requirements-ci.txt`,
+`crowdin.yml`, or the shell build files need approval from a member of the
+`@caelestia-kde/maintainers` team. Approvals are dismissed when new commits are
+pushed, and review threads must be resolved before merging.
+
+Releases are promoted from a `Release/*` branch created from `dev` into `main`.
+Release pull requests need one approving review from a maintainer other than the
+author. Because GitHub does not allow an author to approve their own pull
+request, the maintainer who opened the release merges it once the other
+maintainer approves.
+
 ## CI checks
 
-Pull requests to `dev` must pass the required `pr-gate` check (PR metadata and
-target-branch policy). The `validate-gate` check aggregates the Validate
-workflow: always-on Python/QML/shell lint, Bash tests, and change-filtered
-heavy builds (Arch shell builds, clang-tidy, sanitizers, runtime smoke and
-installer builds). Changes under `.github/`, the `Makefile` or `.gitmodules`
-run the full set.
+Pull requests to `dev` and `main` must pass the required `blocked-label`,
+`pr-gate`, and `validate-gate` checks. `pr-gate` covers PR metadata and the
+target-branch policy. The `validate-gate` check aggregates the Validate workflow:
+always-on Python/QML/shell lint, Bash tests, and change-filtered heavy builds
+(Arch shell builds, clang-tidy, sanitizers, runtime smoke and installer builds).
+Changes under `.github/`, the `Makefile` or `.gitmodules` run the full set.
 
 Run the same checks locally with:
 

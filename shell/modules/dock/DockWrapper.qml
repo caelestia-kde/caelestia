@@ -14,6 +14,7 @@ import qs.components.effects
 import qs.components.widgets
 import qs.services
 import qs.utils
+import "../../services/DockGeometry.js" as DockGeometry
 
 Item {
     id: root
@@ -43,6 +44,9 @@ Item {
         return itemCount * root.itemSize + (itemCount - 1) * root.spacing;
     }
     readonly property int contentThickness: root.itemSize + root.padding * 2
+    readonly property bool startupAnimEnabled: Tokens.anim.durations.expressiveDefaultSpatial > 0
+    readonly property int startupStagger: Math.round(Tokens.anim.durations.expressiveFastEffects * 0.27)
+    property bool startupAnimating: root.startupAnimEnabled
     readonly property int islandMargin: isIsland ? Config.dockPanel.floatingMargin : 0
     readonly property bool dodgeEnabled: Config.dockPanel.dodgeWindows && !Config.dockPanel.persistent && !disabled
     readonly property rect dodgeRect: {
@@ -128,56 +132,20 @@ Item {
     function scrollByWheel(angleDelta: point, pixelDelta: point): void {
         if (DockManager.reordering) return;
 
-        const isH = root.isHorizontal;
-        const fullSpan = Math.max(isH ? listView.contentWidth : listView.contentHeight, root.computedContentSpan);
-        const viewSpan = isH ? listView.width : listView.height;
-        const maxScroll = Math.max(0, fullSpan - viewSpan);
-        if (maxScroll <= 0) return;
-
-        const rawDelta = isH
-            ? (Math.abs(angleDelta.x) > Math.abs(angleDelta.y) ? angleDelta.x : angleDelta.y)
-            : (Math.abs(angleDelta.y) > Math.abs(angleDelta.x) ? angleDelta.y : angleDelta.x);
-
-        const rawPixel = isH
-            ? (Math.abs(pixelDelta.x) > Math.abs(pixelDelta.y) ? pixelDelta.x : pixelDelta.y)
-            : (Math.abs(pixelDelta.y) > Math.abs(pixelDelta.x) ? pixelDelta.y : pixelDelta.x);
-
-        if (rawPixel !== 0) {
-            scrollAnim.stop();
-            const current = isH ? listView.contentX : listView.contentY;
-            const target = Math.max(0, Math.min(maxScroll, current - rawPixel));
-            if (isH) listView.contentX = target;
-            else listView.contentY = target;
+        const moved = DockGeometry.scrollByWheel(
+            listView,
+            scrollAnim,
+            root.isHorizontal,
+            root.computedContentSpan,
+            root.itemSize + root.spacing,
+            angleDelta,
+            pixelDelta);
+        if (moved)
             root.publishMinimizeGeometry();
-            return;
-        }
-
-        if (rawDelta === 0) return;
-
-        const step = root.itemSize + root.spacing;
-        const scrollAmount = -(rawDelta / 120) * step;
-
-        const current = scrollAnim.running ? scrollAnim.to : (isH ? listView.contentX : listView.contentY);
-        const target = Math.max(0, Math.min(maxScroll, current + scrollAmount));
-
-        scrollAnim.stop();
-        scrollAnim.from = isH ? listView.contentX : listView.contentY;
-        scrollAnim.to = target;
-        scrollAnim.start();
     }
 
     function clampScroll(): void {
-        const isH = root.isHorizontal;
-        const fullSpan = Math.max(isH ? listView.contentWidth : listView.contentHeight, root.computedContentSpan);
-        const viewSpan = isH ? listView.width : listView.height;
-        const maxScroll = Math.max(0, fullSpan - viewSpan);
-        if (isH) {
-            if (listView.contentX > maxScroll)
-                listView.contentX = maxScroll;
-        } else {
-            if (listView.contentY > maxScroll)
-                listView.contentY = maxScroll;
-        }
+        DockGeometry.clampScroll(listView, root.isHorizontal, root.computedContentSpan);
     }
 
     onXChanged: root.schedulePublishMinimizeGeometry()
@@ -440,15 +408,17 @@ Item {
                     height: root.isHorizontal ? (parent.height + crossMargin) : (parent.height - mainY)
                     clip: listView.interactive
 
-                    ListView {
+                    Flickable {
                         id: listView
 
                         x: root.isHorizontal ? 0 : (root.position === "left" ? 0 : listClip.crossMargin)
                         y: root.isHorizontal ? (root.position === "top" ? 0 : listClip.crossMargin) : 0
                         width: root.isHorizontal ? listClip.width : innerArea.width
                         height: root.isHorizontal ? innerArea.height : listClip.height
-                        orientation: root.isHorizontal ? ListView.Horizontal : ListView.Vertical
-                        spacing: root.spacing
+                        // QQuickGrid adds a trailing spacing slot for Repeater in horizontal mode.
+                        contentWidth: root.isHorizontal ? Math.max(0, itemsGrid.width - root.spacing) : width
+                        contentHeight: !root.isHorizontal ? itemsGrid.height : height
+                        flickableDirection: root.isHorizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
                         interactive: root.isHorizontal ? contentWidth > width + 1 : contentHeight > height + 1
                         clip: false
 
@@ -473,40 +443,16 @@ Item {
                             root.schedulePublishMinimizeGeometry();
                         }
 
-                        add: Transition {
-                            Anim {
-                                property: "scale"
-                                from: 0.9
-                                to: 1
-                                type: Anim.FastSpatial
-                            }
-                        }
-                        remove: Transition {
-                            Anim {
-                                property: "scale"
-                                from: 1
-                                to: 0.9
-                                type: Anim.FastEffects
-                            }
-                        }
-                        move: Transition {
-                            Anim {
-                                properties: "x,y"
-                                type: Anim.FastSpatial
-                            }
-                        }
-                        moveDisplaced: Transition {
-                            Anim {
-                                properties: "x,y"
-                                type: Anim.FastSpatial
-                            }
-                        }
+                        Grid {
+                            id: itemsGrid
 
-                        model: DelegateModel {
-                            id: visualModel
+                            columns: root.isHorizontal ? 9999 : 1
+                            spacing: root.spacing
 
-                            model: DockManager.dock(root.screen.name, "dockPanel").model
-                            delegate: dockDelegate
+                            Repeater {
+                                model: DockManager.dock(root.screen.name, "dockPanel").model
+                                delegate: dockDelegate
+                            }
                         }
                     }
 
@@ -560,10 +506,12 @@ Item {
             popouts: root.popouts
             listView: listView
             labelMode: Config.dockPanel.labelMode
+            labelOpenedOnly: Config.dockPanel.labelOpenedOnly
             fixedLabelWidth: Config.dockPanel.fixedLabelWidth
             labelWidth: Config.dockPanel.labelWidth
             maxLabelWidth: Config.dockPanel.maxLabelWidth
             labelSize: Config.dockPanel.labelSize
+            animateOnLoad: root.startupAnimating
             isHovered: {
                 if (!dockHoverTracker.hovered)
                     return false;
@@ -606,6 +554,12 @@ Item {
                 return 1.0 + (Config.dockPanel.maxMagnification - 1.0) * factor;
             }
         }
+    }
+
+    Timer {
+        interval: Math.min(Math.max(0, root.itemCount - 1), 20) * root.startupStagger + Tokens.anim.durations.expressiveDefaultSpatial
+        running: root.startupAnimating && root.itemCount > 0
+        onTriggered: root.startupAnimating = false
     }
 
     Timer {

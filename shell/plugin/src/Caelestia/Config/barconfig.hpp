@@ -26,7 +26,7 @@ class BarPopouts : public settings::ObjectNode {
     CONFIG_NODE(BarPopouts, settings::ObjectNode)
 
     CONFIG_PROPERTY(bool, greeter, false)
-    CONFIG_PROPERTY(bool, tray, true)
+    CONFIG_PROPERTY(bool, tray, false)
     CONFIG_PROPERTY(bool, clock, true)
     CONFIG_PROPERTY(bool, appmenu, true)
 };
@@ -163,6 +163,7 @@ class BarDock : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, previewOnDesktop, true)
     CONFIG_PROPERTY(bool, previewOnHover, true)
     CONFIG_PROPERTY(QString, labelMode, u"none"_s)
+    CONFIG_PROPERTY(bool, labelOpenedOnly, true)
     CONFIG_PROPERTY(bool, fixedLabelWidth, false)
     CONFIG_PROPERTY(int, labelWidth, 120)
     CONFIG_PROPERTY(int, maxLabelWidth, 180)
@@ -356,6 +357,7 @@ class BarConfig : public settings::ObjectNode {
                 { u"inStatusPill"_s, false } }),
             vmap({ { u"id"_s, u"pinnedTray"_s }, { u"enabled"_s, false }, { u"zone"_s, u"right"_s } }),
             vmap({ { u"id"_s, u"updateIndicator"_s }, { u"enabled"_s, false }, { u"zone"_s, u"tray"_s } }),
+            vmap({ { u"id"_s, u"shellHealth"_s }, { u"enabled"_s, false }, { u"zone"_s, u"right"_s } }),
             vmap({ { u"id"_s, u"github"_s }, { u"enabled"_s, false }, { u"zone"_s, u"right"_s } }),
             vmap({ { u"id"_s, u"media"_s }, { u"enabled"_s, false }, { u"zone"_s, u"right"_s } }),
             vmap({ { u"id"_s, u"perfCpu"_s }, { u"enabled"_s, false }, { u"zone"_s, u"right"_s } }),

@@ -4,7 +4,6 @@ import "blur"
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
-import QtCore
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -204,13 +203,6 @@ StyledWindow {
 
     Overview.Anim {
         id: animConfig
-    }
-    Settings {
-        id: borderBlurSettings
-
-        property int blurQuality: 20
-
-        category: "Blur"
     }
     Behavior on dynamicBorderThickness { NumberAnimation { duration: animConfig.blobDuration; easing.type: animConfig.easingType } }
     Behavior on overviewVerticalOffset { NumberAnimation { duration: animConfig.blobDuration; easing.type: animConfig.easingType } }
@@ -469,12 +461,14 @@ StyledWindow {
 
             panel: panels.dashboard
             deformAmount: 0.1
+            y: panel.y + panels.topMargin - (panels.dashboard.hasEdgePanelTop ? 5 * panels.dashboard.offsetScale : 0)
         }
         PanelBg {
             id: launcherBg
 
             panel: panels.launcher
-            deformAmount: panels.launcher.offsetScale > 0 ? 0.1 : 0
+            deformAmount: 0.1
+            y: panel.y + panels.topMargin + (panels.launcher.vAnchor === "top" ? -5 : (panels.launcher.vAnchor === "bottom" ? 5 : 0)) * panels.launcher.offsetScale
         }
         PanelBg {
             id: sessionBg
@@ -585,18 +579,22 @@ StyledWindow {
             property bool connectedToSidebar: activePanel === bar && (activePanel.position === "top" || activePanel.position === "bottom") && panels.popouts.sidebarOpen && panels.popouts.implicitWidth <= Visibilities.sidebarWidthFor(Tokens.sizes.sidebar.width) + 1 && !panels.popouts.isDockPopout
 
             readonly property bool shown: panel.visible && !popoutBg.ownsSurface
+            readonly property real closeTuck: (panels.popouts.isDetached ? 0 : ((activePanel === dockPanel || activePanel.isIsland) ? Config.border.smoothing + 10 : Config.border.smoothing / 4)) * panels.popoutsWrapper.offsetScale
 
             visible: popoutBg.shown
             group: popoutBg.shown ? blobGroup : null
 
             panel: panels.popoutsWrapper
-            deformAmount: connectedToSidebar ? 0.03 : (panels.popouts.isDetached ? 0.05 : panels.popouts.hasCurrent ? 0.15 : 0.1)
+            deformAmount: connectedToSidebar ? 0.03 : (panels.popouts.isDetached ? 0.05 : 0.1)
             exclude: connectedToSidebar ? [sidebarBg] : (isFloatingTray && bar.isIsland && panels.popoutsWrapper.offsetScale <= 0.08 ? [islandBarBg] : [])
             x: {
                 const shift = activePanel.isIsland ? 0 : (isFloatingTray ? extraShift * panels.popoutsWrapper.offsetScale : extraShift);
                 const baseX = panels.popoutsWrapper.x + panels.leftMargin + trayHInset;
+                const tuck = popoutBg.closeTuck;
                 if (activePanel.position === "left")
-                    return baseX - panels.popoutsWrapper.width * shift;
+                    return baseX - panels.popoutsWrapper.width * shift - tuck;
+                if (activePanel.position === "right")
+                    return baseX + tuck;
                 return baseX;
             }
             implicitWidth: {
@@ -613,10 +611,11 @@ StyledWindow {
             y: {
                 const shift = activePanel.isIsland ? 0 : (isFloatingTray ? extraShift * panels.popoutsWrapper.offsetScale : extraShift);
                 const baseY = panels.popoutsWrapper.y + panels.topMargin + trayVInset;
+                const tuck = popoutBg.closeTuck;
                 if (activePanel.position === "top")
-                    return baseY - panels.popoutsWrapper.height * shift;
-                if (activePanel.position === "bottom" && connectedToSidebar)
-                    return baseY - Tokens.spacing.extraLarge - 10;
+                    return baseY - panels.popoutsWrapper.height * shift - tuck;
+                if (activePanel.position === "bottom")
+                    return (connectedToSidebar ? baseY - Tokens.spacing.extraLarge - 10 : baseY) + tuck;
                 return baseY;
             }
             implicitHeight: {
@@ -976,11 +975,9 @@ StyledWindow {
         // Cut 2px into the border at each corner so the arc's anti-aliased edge
         // blends against the unblurred backdrop instead of tracing the blur
         // region's whole-pixel steps. The bands follow so the cut cannot notch them.
-        BlurCorners {
+        RoundedRegion {
             intersection: Intersection.Subtract
-            vAnchor: "none"
-            hAnchor: "none"
-            blurQuality: borderBlurSettings.blurQuality
+            active: GlobalConfig.appearance.blurMask
             inLeft: root.edgeThicknessLeft + root.borderRounding
             inRight: root.width - root.edgeThicknessRight - root.borderRounding
             inTop: root.edgeThicknessTop + root.borderRounding
@@ -1055,7 +1052,7 @@ StyledWindow {
             blurOffsetBottom: root.blurOffsetBottom
             blurOffsetLeft: root.blurOffsetLeft
             blurOffsetRight: root.blurOffsetRight
-            vAnchor: panels.notifications.vAnchor
+            vAnchor: panels.notifications.popoutInset > 0 ? "none" : panels.notifications.vAnchor
             hAnchor: panels.notifications.hAnchor
             invertedRadius: bar.isIsland ? 0 : Config.border.smoothing
             deformMatrix: notifsBg.deformMatrix
@@ -1125,11 +1122,17 @@ StyledWindow {
             blurOffsetBottom: root.blurOffsetBottom + trayVInset
             blurOffsetLeft: root.blurOffsetLeft + trayHInset
             blurOffsetRight: root.blurOffsetRight + trayHInset
+            tuckX: panels.popoutsWrapper.activePanel.position === "left" ? -popoutBg.closeTuck : (panels.popoutsWrapper.activePanel.position === "right" ? popoutBg.closeTuck : 0)
+            tuckY: panels.popoutsWrapper.activePanel.position === "top" ? -popoutBg.closeTuck : (panels.popoutsWrapper.activePanel.position === "bottom" ? popoutBg.closeTuck : 0)
             vAnchor: popoutBg.isFloatingTray ? "none" : panels.popoutsWrapper.vAnchor
             hAnchor: popoutBg.isFloatingTray ? "none" : panels.popoutsWrapper.hAnchor
             offsetScale: panels.popoutsWrapper.offsetScale
             radius: Surface.panelRounding
-            invertedRadius: bar.isIsland ? 0 : Config.border.smoothing
+            invertedRadius: popoutBg.activePanel.isIsland ? 0 : Config.border.smoothing
+            filletClipLeft: popoutBg.activePanel === dockPanel ? dockPanel.x : -1e9
+            filletClipRight: popoutBg.activePanel === dockPanel ? dockPanel.x + dockPanel.width : 1e9
+            filletClipTop: popoutBg.activePanel === dockPanel ? dockPanel.y : -1e9
+            filletClipBottom: popoutBg.activePanel === dockPanel ? dockPanel.y + dockPanel.height : 1e9
             deformMatrix: popoutBg.deformMatrix
         }
         BlurMask {

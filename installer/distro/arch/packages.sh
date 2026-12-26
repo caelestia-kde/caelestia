@@ -24,7 +24,13 @@ APP2UNIT_REF="v1.5.3"
 APP2UNIT_COMMIT="78519f3ab22bee2721e25a11e25f5c3b71be1fd9"
 TTF_RUBIK_VF_COMMIT="e337a5f69a9bea30e58d05bd40184d79cc099628"
 
-INSTALL_FISH="${INSTALL_FISH:-true}"
+DEFAULT_SHELL="${DEFAULT_SHELL:-zsh}"
+if [[ -z "${INSTALL_FISH+x}" ]]; then
+    if [[ "$DEFAULT_SHELL" == "fish" ]]; then INSTALL_FISH=true; else INSTALL_FISH=false; fi
+fi
+if [[ -z "${INSTALL_ZSH+x}" ]]; then
+    if [[ "$DEFAULT_SHELL" == "zsh" ]]; then INSTALL_ZSH=true; else INSTALL_ZSH=false; fi
+fi
 INSTALL_PAPIRUS="${INSTALL_PAPIRUS:-true}"
 INSTALL_DARKLY="${INSTALL_DARKLY:-true}"
 
@@ -52,8 +58,9 @@ PACKAGE_GROUP="${PACKAGE_GROUP:-all}"
 
 CORE_PACKAGES=(
     cmake ninja ccache qt6-tools extra-cmake-modules gcc-libs glibc rsync
+    vulkan-headers
 
-    wl-clipboard cliphist wl-clip-persist inotify-tools app2unit wireplumber trash-cli jq
+    wl-clipboard cliphist wl-clip-persist app2unit wireplumber jq
 
     aubio lm_sensors libpipewire pulseaudio-qt libpulse fftw
 
@@ -65,16 +72,16 @@ CORE_PACKAGES=(
 
     krunner baloo
 
-    ffmpeg libqalculate libsecret ksshaskpass libx11 vulkan-headers
+    ffmpeg libqalculate libsecret ksshaskpass libx11
 
     protobuf openssl avahi icu
 )
 
 SHELL_PACKAGES=(
     quickshell matugen python
-    skwd-wall-v2-bin skwd-lens-bin skwd-paper-plasma
+    skwd-wall-v2-bin skwd-lens-bin skwd-drawing-model skwd-paper-plasma
     plasma6-applets-audio-visualizer
-    foot eza fastfetch starship btop bash
+    konsole eza fastfetch starship btop bash
     pciutils
 )
 
@@ -84,9 +91,9 @@ THEME_PACKAGES=(
 )
 
 UTILITY_PACKAGES=(
-    fuzzel swappy ddcutil networkmanager iw imagemagick tesseract tesseract-data-eng
-    satty spectacle gpu-screen-recorder slurp grim brightnessctl power-profiles-daemon
-    xdg-utils sassc bat ripgrep lazygit xdg-user-dirs
+    swappy networkmanager imagemagick tesseract tesseract-data-eng
+    spectacle gpu-screen-recorder power-profiles-daemon
+    xdg-utils sassc lazygit xdg-user-dirs
     print-manager plasma-keyboard
 )
 
@@ -100,6 +107,11 @@ case "$PACKAGE_GROUP" in
 esac
 
 if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "shell" ]]; then
+    if [[ "$INSTALL_ZSH" == "true" ]]; then
+        PACKAGES+=(zsh)
+    else
+        info "Skipping Zsh installation by user choice."
+    fi
     if [[ "$INSTALL_FISH" == "true" ]]; then
         PACKAGES+=(fish)
     else

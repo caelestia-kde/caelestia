@@ -101,7 +101,7 @@ QtObject {
                 key: "typography"
                 label: qsTr("Typography")
                 icon: "font_download"
-                status: qsTr("%1% text, %2% spacing").arg(Math.round(GlobalConfig.appearance.font.scale * 100)).arg(Math.round(GlobalConfig.appearance.spacing.scale * 100))
+                status: qsTr("%1% text, %2% spacing, %3% padding").arg(Math.round(GlobalConfig.appearance.font.scale * 100)).arg(Math.round(GlobalConfig.appearance.spacing.scale * 100)).arg(Math.round(GlobalConfig.appearance.padding.scale * 100))
                 description: qsTr("Fonts, the monospace font, and the shell's text, spacing and padding scales")
                 keywords: ["font", "typeface", "monospace", "text size", "scale", "spacing", "padding"]
                 component: Component { TypographyPage {} }
@@ -115,6 +115,13 @@ QtObject {
                 description: qsTr("Blur, opacity, pitch black bezel mode, and corner radius")
                 keywords: ["theme", "effects", "blur", "opacity", "corner radius", "font", "monospace", "bezel"]
                 component: Component { AppearancePage {} }
+
+                SubPage {
+                    key: "windowCorners"
+                    label: qsTr("Window Corners")
+                    keywords: ["window corners", "rounded corners", "shapecorners", "outline", "maximized", "tiled", "fullscreen", "shadow"]
+                    component: Component { WindowCornersPage {} }
+                }
             }
 
             Page {
@@ -132,8 +139,8 @@ QtObject {
                 label: qsTr("Performance")
                 icon: "speed"
                 status: PerformancePresets.hasSnapshot ? qsTr("Preset active, restore available") : qsTr("Visual presets")
-                description: qsTr("Quality and performance presets for transparency, blur, animations and the compositor's effects")
-                keywords: ["performance", "preset", "graphics", "quality", "blur", "transparency", "animations", "fps"]
+                description: qsTr("Quality and performance presets for transparency, blur, animations, desktop widgets and the compositor's effects")
+                keywords: ["performance", "preset", "graphics", "quality", "blur", "transparency", "animations", "fps", "widgets", "desktop"]
                 component: Component { PerformancePage {} }
             }
 
@@ -142,8 +149,8 @@ QtObject {
                 label: qsTr("Lock Screen")
                 icon: "lock"
                 status: qsTr("Wallpaper sync and lock screen settings")
-                description: qsTr("Lock screen wallpaper sync and fingerprint unlock")
-                keywords: ["lock", "wallpaper sync", "screen lock", "fingerprint", "biometric"]
+                description: qsTr("Lock screen wallpaper sync, fingerprint and face unlock")
+                keywords: ["lock", "wallpaper sync", "screen lock", "fingerprint", "face", "howdy", "visage", "biometric"]
                 component: Component { LockScreenPage {} }
             }
         },
@@ -525,8 +532,18 @@ QtObject {
             key: "system"
             label: qsTr("System")
             icon: "settings_suggest"
-            description: qsTr("Session, language, accessibility, storage")
+            description: qsTr("Session, health, language, accessibility, storage")
             defaultPage: "session"
+
+            Page {
+                key: "shellHealth"
+                label: qsTr("Shell health")
+                icon: "health_and_safety"
+                status: qsTr("Overall health, one-click fixes, recovery, and checks by area")
+                description: qsTr("See the shell's health at a glance, fix issues with one click or open where they belong, and understand restarts, safe mode, and config problems")
+                keywords: ["doctor", "check", "checks", "fix", "diagnose", "crash", "recovery", "safe mode", "diagnostics", "health", "report", "log", "dashboard", "repair", "config"]
+                component: Component { ShellHealthPage {} }
+            }
 
             Page {
                 key: "session"
@@ -578,15 +595,6 @@ QtObject {
                 component: Component { AboutPage {} }
             }
 
-            Page {
-                key: "shellHealth"
-                label: qsTr("Shell health")
-                icon: "health_and_safety"
-                status: qsTr("Last crash, failed plugins, and config issues")
-                description: qsTr("Why the shell restarted or needed safe mode, which plugins failed to load, and options the config could not read")
-                keywords: ["crash", "recovery", "safe mode", "diagnostics", "health", "report", "log"]
-                component: Component { ShellHealthPage {} }
-            }
         },
 
         Category {

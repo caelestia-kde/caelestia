@@ -2,7 +2,8 @@
 """Check repository file hygiene for files changed in this PR only.
 
 Checks:
-  1. No files > 500 KB (prevents accidental large binary commits)
+  1. No files > 500 KB (prevents accidental large binary commits; generated
+     translation catalogues are reported as warnings instead)
   2. No unresolved merge conflict markers (<<<<<<<, =======, >>>>>>>)
   3. No trailing whitespace in code files
   4. No tab indentation in QML / Python / CMake / C++ files
@@ -124,8 +125,11 @@ def check_large_files(changed_files: list[str]) -> None:
             continue
 
         if size_kb > MAX_FILE_SIZE_KB:
-            if any(skip in rel_path for skip in ("wallpapers", "sounds", "assets", "fonts")):
+            normalized = rel_path.replace("\\", "/")
+            if any(skip in normalized for skip in ("wallpapers", "sounds", "assets", "fonts")):
                 warn(f"Large asset file: {rel_path} ({size_kb:.0f} KB)")
+            elif normalized.startswith("shell/translations/"):
+                warn(f"Large translation catalogue: {rel_path} ({size_kb:.0f} KB)")
             else:
                 error(f"File too large ({size_kb:.0f} KB): {rel_path} - max allowed is {MAX_FILE_SIZE_KB} KB")
 
@@ -267,15 +271,12 @@ def git_mode(rel_path: str) -> str | None:
 def is_run_by_path(rel_path: str) -> bool:
     """True for scripts something executes directly rather than through `bash <path>`.
 
-    The step scripts, the command and its helpers, the three entry points, and the
-    packaging helpers. Not scripts/lib, which is sourced, and not tests/, which run
-    under bash.
+    The step scripts, the command and its helpers, and the three entry points. Not
+    scripts/lib, which is sourced, and not tests/, which run under bash.
     """
     if rel_path in ("install.sh", "update.sh", "uninstall.sh"):
         return True
     if rel_path.startswith("src/bin/"):
-        return True
-    if rel_path.startswith("packaging/") and rel_path.endswith(".sh"):
         return True
     return rel_path.startswith("scripts/") and rel_path.count("/") == 1 and rel_path.endswith(".sh")
 

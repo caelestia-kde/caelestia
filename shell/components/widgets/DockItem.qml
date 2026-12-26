@@ -45,17 +45,25 @@ Item {
     readonly property bool isLaunching: root.tile?.isLaunching ?? false
 
     property string labelMode: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelMode : Config.bar.dock.labelMode
+    property bool labelOpenedOnly: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelOpenedOnly : Config.bar.dock.labelOpenedOnly
     readonly property bool previewOnHover: root.sourcePanel === "dockPanel" ? Config.dockPanel.previewOnHover : Config.bar.dock.previewOnHover
     property bool fixedLabelWidth: root.sourcePanel === "dockPanel" ? Config.dockPanel.fixedLabelWidth : Config.bar.dock.fixedLabelWidth
     property int labelWidth: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelWidth : Config.bar.dock.labelWidth
     property int maxLabelWidth: root.sourcePanel === "dockPanel" ? Config.dockPanel.maxLabelWidth : Config.bar.dock.maxLabelWidth
     property int labelSize: root.sourcePanel === "dockPanel" ? Config.dockPanel.labelSize : Config.bar.dock.labelSize
+    readonly property bool startupAnimEnabled: Tokens.anim.durations.expressiveDefaultSpatial > 0
+    readonly property int startupStagger: Math.round(Tokens.anim.durations.expressiveFastEffects * 0.27)
+    property bool animateOnLoad: false
+    property real startupOffset: (root.animateOnLoad && root.startupAnimEnabled) ? Math.round(root.itemSize * 0.9) : 0
+    property real startupOpacity: (root.animateOnLoad && root.startupAnimEnabled) ? 0 : 1
 
     readonly property string labelText: {
         if (!root.tile || root.labelMode === "none")
             return "";
+        const tops = root.tile.toplevels ?? [];
+        if (root.labelOpenedOnly && tops.length === 0)
+            return "";
         if (root.labelMode === "title") {
-            const tops = root.tile.toplevels ?? [];
             if (tops.length > 0) {
                 for (let i = 0; i < tops.length; i++) {
                     if (tops[i].focused && tops[i].title)
@@ -64,10 +72,10 @@ Item {
                 if (tops[0] && tops[0].title)
                     return tops[0].title;
             }
-            return root.tile.entry?.name || root.tile.appClass || "";
+            return DockManager.appDisplayName(root.tile.appClass) || root.tile.entry?.name || "";
         }
         if (root.labelMode === "name") {
-            return root.tile.entry?.name || root.tile.appClass || "";
+            return DockManager.appDisplayName(root.tile.appClass) || root.tile.entry?.name || "";
         }
         return "";
     }
@@ -77,11 +85,15 @@ Item {
             return 0;
         if (root.fixedLabelWidth)
             return Math.max(20, root.labelWidth);
-        return Math.min(Math.max(20, root.maxLabelWidth), Math.ceil(labelMetrics.width));
+        return Math.min(Math.max(20, root.maxLabelWidth), Math.ceil(Math.max(labelMetrics.advanceWidth, labelMetrics.width)) + 1);
     }
+    property real displayedLabelWidth: root.calculatedLabelWidth
+    readonly property real labelExtraWidth: root.displayedLabelWidth > 0
+        ? (root.displayedLabelWidth + (Tokens.spacing.small + Tokens.padding.small) * Math.min(1, root.displayedLabelWidth / 20))
+        : 0
 
-    readonly property real baseWidth: (root.isHorizontal && root.hasLabel)
-        ? (root.itemSize + Tokens.spacing.small + root.calculatedLabelWidth + Tokens.padding.small)
+    readonly property real baseWidth: root.isHorizontal
+        ? (root.itemSize + root.labelExtraWidth)
         : root.itemSize
     readonly property real baseHeight: root.itemSize
     property real currentScale: root.magnificationScale
@@ -114,6 +126,11 @@ Item {
     onIsHoveredChanged: {
         if (root.isHovered)
             Qt.callLater(root.openDockHoverIfHovered);
+    }
+
+    Component.onCompleted: {
+        if (root.animateOnLoad && root.startupAnimEnabled)
+            startupAnim.start();
     }
 
     width: root.isHorizontal ? Math.round(root.baseWidth * root.tileScale) : root.baseWidth
@@ -227,6 +244,38 @@ Item {
         }
     }
 
+    Behavior on displayedLabelWidth {
+        Anim {
+            type: Anim.FastSpatial
+        }
+    }
+
+    SequentialAnimation {
+        id: startupAnim
+
+        PauseAnimation {
+            duration: Math.min(root.index, 20) * root.startupStagger
+        }
+
+        ParallelAnimation {
+            Anim {
+                target: root
+                property: "startupOffset"
+                from: Math.round(root.itemSize * 0.9)
+                to: 0
+                type: Anim.DefaultSpatial
+            }
+
+            Anim {
+                target: root
+                property: "startupOpacity"
+                from: 0
+                to: 1
+                type: Anim.DefaultEffects
+            }
+        }
+    }
+
     TextMetrics {
         id: labelMetrics
 
@@ -265,6 +314,11 @@ Item {
 
         width: root.isHorizontal ? root.width : Math.round(root.baseWidth * root.tileScale)
         height: root.isHorizontal ? Math.round(root.baseHeight * root.tileScale) : root.height
+        opacity: root.startupOpacity
+        transform: Translate {
+            x: root.position === "left" ? -root.startupOffset : (root.position === "right" ? root.startupOffset : 0)
+            y: root.position === "bottom" ? root.startupOffset : (root.position === "top" ? -root.startupOffset : 0)
+        }
 
         Drag.active: dragArea.held
         Drag.source: delegateItem
@@ -459,11 +513,11 @@ Item {
         Text {
             id: labelTextItem
 
-            visible: root.hasLabel && root.isHorizontal
+            visible: root.isHorizontal && root.displayedLabelWidth > 1
             anchors.left: iconContainer.right
             anchors.leftMargin: Math.round(Tokens.spacing.small * root.currentScale)
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.round(root.calculatedLabelWidth * root.currentScale)
+            width: Math.round(root.displayedLabelWidth * root.currentScale)
             text: root.labelText
             textFormat: Text.PlainText
             elide: Text.ElideRight

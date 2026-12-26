@@ -34,14 +34,32 @@ registry_entries() {
 }
 
 test_peripheral_battery_joins_the_sidebar_at_its_live_width() {
-    local popout
-    popout="$(sed -n '/sourceComponent: PeripheralBattery {/,/^            }/p' "$POPOUTS")"
-    assert_contains "$popout" 'width: _isSidebarOpen' "the horizontal sidebar selects the attached width"
-    assert_contains "$popout" 'sidebarWidthFor(Tokens.sizes.sidebar.width) - root.framePadding' \
-        "the battery frame should fit the current sidebar, including its padding"
-    assert_contains "$popout" ': implicitWidth' "the standalone popout should fit its device labels"
+    assert_file_contains "$POPOUTS" 'name: "peripheralBattery"' "the peripheral battery is a table entry"
+    assert_file_contains "$POPOUTS" 'fillsSidebar: true' "the peripheral battery is the entry that fills the sidebar"
+    assert_file_contains "$POPOUTS" 'when: popout.fillsSidebar && popout.item !== null' \
+        "the width binding runs only for the filling entry, and only once an item exists"
+    assert_file_contains "$POPOUTS" 'popout.sidebarOpen ? Math.max(0, QsServices.Visibilities.sidebarWidthFor(Tokens.sizes.sidebar.width) - root.framePadding)' \
+        "the horizontal sidebar selects the attached width, padding included"
+    assert_file_contains "$POPOUTS" 'popout.item?.implicitWidth ?? 0' "the standalone popout should fit its device labels"
     assert_file_contains "$REPO_ROOT/shell/modules/bar/popouts/PeripheralBattery.qml" 'wrapMode: Text.Wrap' \
         "a device name that exceeds the attached width should wrap"
+}
+
+test_every_popout_source_resolves_inside_the_shell() {
+    local dir="$REPO_ROOT/shell/modules/bar/popouts"
+    local sources src resolved
+    assert_file_not_contains "$POPOUTS" 'sourceComponent:' \
+        "built-in popouts are loaded by URL rather than compiled into the shell"
+    sources="$(grep -oE '(popoutSource|source): "[^"]+"' "$POPOUTS" | sed -E 's/.*: "([^"]+)"/\1/')"
+    assert_matched_something "the popout entries name the files they load" "$sources"
+    while read -r src; do
+        resolved="$(realpath -m "$dir/$src")"
+        assert_file_exists "$resolved" "the popout source $src must exist"
+        case "$resolved" in
+            "$REPO_ROOT/shell/"*) ;;
+            *) fail "the popout source $src resolves outside shell/: $resolved" ;;
+        esac
+    done <<< "$sources"
 }
 
 registry_ids() {
@@ -202,6 +220,56 @@ test_the_right_zone_is_one_system_tray_plus_the_clock() {
         "structural widgets, tray, and statusIcons cannot be nested inside each other"
 }
 
+test_status_icon_glyphs_do_not_fade_on_update() {
+    local animated
+    animated="$(awk '
+        {
+            line = $0
+            sub(/\/\/.*/, "", line)
+        }
+        depth == 0 && line ~ /MaterialIcon[[:space:]]*\{/ {
+            start = NR
+            opens = gsub(/\{/, "{", line)
+            closes = gsub(/\}/, "}", line)
+            if (line ~ /animate:[[:space:]]*true/) {
+                print start ":" NR ": " $0
+            }
+            depth = opens - closes
+            next
+        }
+        depth > 0 {
+            if (line ~ /animate:[[:space:]]*true/) {
+                print start ":" NR ": " $0
+            }
+            opens = gsub(/\{/, "{", line)
+            closes = gsub(/\}/, "}", line)
+            depth += opens - closes
+        }
+    ' "$STATUS_ICON")"
+    assert_eq "" "$animated" "status icon MaterialIcon glyphs must switch immediately without animate: true fade"
+}
+
+test_the_bluetooth_icon_stays_bluetooth_when_devices_connect() {
+    assert_file_not_contains "$STATUS_ICON" 'visible: !Bluetooth.defaultAdapter?.enabled' \
+        "the Bluetooth glyph is not hidden while a device is connected"
+    assert_file_not_contains "$STATUS_ICON" 'Icons.getBluetoothIcon(' \
+        "the bar does not draw a connected mouse in place of the Bluetooth icon: the popout lists the devices"
+    assert_file_contains "$STATUS_ICON" 'Icons.getBluetoothStatusIcon(' \
+        "the status icon picks its Bluetooth state glyph from the adapter and the devices"
+
+    if ! command -v node >/dev/null 2>&1; then
+        skip_test "node is not available"
+        return 0
+    fi
+
+    check_qml_function "the Bluetooth status glyph follows the radio, not the device that woke it" \
+        "$REPO_ROOT/shell/utils/Icons.qml" getBluetoothStatusIcon '
+assert.strictEqual(getBluetoothStatusIcon(false, false), "bluetooth_disabled");
+assert.strictEqual(getBluetoothStatusIcon(false, true), "bluetooth_disabled", "a disabled adapter is off, whatever the stale device list says");
+assert.strictEqual(getBluetoothStatusIcon(true, false), "bluetooth");
+assert.strictEqual(getBluetoothStatusIcon(true, true), "bluetooth_connected");'
+}
+
 test_the_tray_arrow_opens_a_hidden_icons_panel() {
     assert_file_contains "$TRAY" 'readonly property bool hasOverflow: (root.showTrayIcons && TrayRegistry.overflowCount > 0) || BarWidgets.overflowWidgets(GlobalConfig.bar).length > 0' \
         "the tray checks both overflow icons and overflow bar widgets"
@@ -257,13 +325,36 @@ test_the_tray_arrow_opens_a_hidden_icons_panel() {
         "the wrapper stays out of the way of an icon that lifts itself"
     assert_file_not_contains "$UPDATE_INDICATOR" 'TrayDrag' \
         "the update indicator drags through its own icon, not on its own again"
-    assert_file_contains "$PLACEMENT" 'root.setPlacement(id, shown ? Placement.BAR : Placement.OFF, undefined);' \
-        "a switch turns an icon on or off without moving it, so the row keeps the zone the user gave it"
+    assert_file_contains "$PLACEMENT" 'root.setIconState(id, shown ? "visible" : "hidden")' \
+        "a switch turns an icon on or off through the same placement writer, keeping any bar zone it already holds"
     local writers
     writers="$(grep -rlE '\.entries = ' "$REPO_ROOT/shell" --include='*.qml' 2>/dev/null \
         | grep -v -E 'BarPlacements\.qml|Autostart\.qml|ContextMenuStore\.qml|ConfigMigrations\.qml' || true)"
     assert_eq "" "$writers" \
         "the placement writer owns the bar's entry list; the only other file that rewrites a saved one is the migration"
+}
+
+test_shell_health_is_available_as_a_bar_widget() {
+    local widget="$REPO_ROOT/shell/modules/bar/components/ShellHealthWidget.qml"
+    local icon_meta="$REPO_ROOT/shell/services/BarIconMeta.qml"
+    local migrations="$REPO_ROOT/shell/services/ConfigMigrations.qml"
+
+    assert_file_contains "$REGISTRY" '{ id: "shellHealth", zone: "right" }' \
+        "Shell health is a registered taskbar widget"
+    assert_file_contains "$DELEGATE" 'roleValue: "shellHealth"' \
+        "and the bar delegate draws it"
+    assert_file_contains "$EDITOR" '"shellHealth": { icon: "health_and_safety", name: qsTr("Shell health"), category: "system" }' \
+        "the taskbar editor can find it"
+    assert_file_contains "$widget" 'initialPageIdx: "shellHealth"' \
+        "clicking the taskbar icon opens Shell health"
+    assert_file_contains "$widget" 'entryId: "shellHealth"' \
+        "and it is draggable like the other bar widgets"
+    assert_file_contains "$REGISTRY" 'kind === "shellHealth"' \
+        "it is listed in the right-click tray icon picker"
+    assert_file_contains "$icon_meta" 'shellHealth: { name: qsTr("Shell health"), icon: "health_and_safety" }' \
+        "the picker names and draws it"
+    assert_file_contains "$migrations" 'id: "shellHealth", enabled: false, zone: "right"' \
+        "existing bar layouts get an off row so the picker can turn it on"
 }
 
 test_the_scroll_halves_step_volume_and_brightness_and_can_be_swapped() {
@@ -405,6 +496,25 @@ const on = Placement.plan({
 });
 assert.equal(on.iconEnabled, true);
 assert.deepEqual(on.rows, [{ id: "statusIcon:battery", enabled: true, zone: "right" }], "and it holds the place it had");
+const detached = [{ id: "statusIcon:battery", enabled: true, zone: "right", inStatusPill: false }];
+const detachedOff = Placement.plan({
+    rows: detached,
+    id: "statusIcon:battery",
+    place: "off",
+    kind: "statusIcon",
+    declaredZone: "right"
+});
+assert.equal(detachedOff.rows[0].inStatusPill, false, "hiding an icon keeps whether it belonged to the pill");
+const detachedOn = Placement.plan({
+    rows: detachedOff.rows,
+    id: "statusIcon:battery",
+    place: "bar",
+    zone: "right",
+    inStatusPill: false,
+    kind: "statusIcon",
+    declaredZone: "right"
+});
+assert.deepEqual(detachedOn.rows, detached, "and showing it again leaves it where the user put it");
 '
 
     check_js "a status icon dropped in the box gets a row that says so" "$PLACEMENT_JS" Placement '
@@ -461,6 +571,15 @@ const shown = Placement.plan(Object.assign({}, request, {
 assert.equal(shown.trayState, "visible");
 assert.deepEqual(shown.rows.map(entry => [entry.id, entry.enabled]), [["tray", true], ["tray:cachy-update", true]],
     "shown again in the place the row held");
+
+const unboxed = Placement.plan(Object.assign({}, request, {
+    rows: [{ id: "tray", enabled: true, zone: "right" }, { id: "tray:cachy-update", enabled: true, zone: "tray" }],
+    place: "bar",
+    zone: "right"
+}));
+assert.equal(unboxed.trayState, "visible");
+assert.equal(unboxed.rows.find(entry => entry.id === "tray:cachy-update").zone, "right",
+    "choosing On bar for an icon waiting in the box leaves its box row behind");
 
 const boxed = Placement.plan(Object.assign({}, request, {
     rows: [{ id: "tray", enabled: true, zone: "right" }, { id: "tray:cachy-update", enabled: true, zone: "right" }],
@@ -521,6 +640,8 @@ test_a_tray_icon_is_a_bar_icon() {
         "and an app's bitmap is asked for at the size it is drawn at, so it is not upscaled"
     assert_file_contains "$STATUS_ICON" 'fontScale: root.iconScale' \
         "a glyph icon is asked for at that size too, rather than scaled up from its font size"
+    assert_file_contains "$UPDATE_INDICATOR" 'glyphComponent: MaterialIcon {' \
+        "the update icon supplies its own width and height so the bar reserves space beside the tray"
     for gone in 'StateLayer' 'QsMenuOpener' 'Tooltip' 'TrayDragGesture' 'ColouredIcon'; do
         if [[ "$gone" != 'QsMenuOpener' && "$gone" != 'ColouredIcon' ]]; then
             assert_file_not_contains "$TRAY_ITEM" "$gone {" \
@@ -571,8 +692,10 @@ test_the_bar_row_is_as_tight_as_its_icons_allow() {
         "while the room between the three zones stays as it was"
     assert_file_contains "$TRAY" 'readonly property real arrowInset: root.showArrow ? Tokens.spacing.extraSmall : 0' \
         "the chevron steps into the air its wider glyph box leaves, by the same step"
-    assert_file_contains "$TRAY" '(root.inlineMode ? root.width - width : root.arrowInset)' \
+    assert_file_contains "$TRAY" '(root.inlineMode ? root.width - root.arrowSize : root.arrowInset)' \
         "and it is drawn from there rather than from the cell's own edge"
+    assert_file_not_contains "$TRAY" 'root.width - width' \
+        "the chevron is placed from the size the tray counts for it, not the Loader's own width, which loops through the item it is loading"
 }
 
 test_the_chevron_offers_the_same_hand_as_the_icons() {
@@ -589,12 +712,12 @@ test_every_bar_icon_answers_the_pointer_like_the_chevron() {
 
     assert_contains "$icon" 'color: Colours.tPalette.m3surfaceContainer' \
         "an icon on the bar takes the same wash the tray's chevron draws under the pointer"
-    assert_contains "$icon" 'opacity: area.containsMouse ? 0.9 : 0' \
-        "and shows it at the same strength, from the pointer being over the glyph"
+    assert_contains "$icon" 'opacity: area.containsMouse ? 0.9 : (root.showBackground ? Config.bar.widgetBackgroundOpacity : 0)' \
+        "and shows it while hovered, or stays visible when its background is asked for"
     assert_contains "$icon" 'width: root.glyphSize' \
         "sized to the glyph rather than to the bar's thickness, so it reads as a pill around the icon"
-    assert_file_contains "$TRAY" 'opacity: arrowContainer.hovered ? 0.9 : 0' \
-        "the chevron still draws the wash these icons copy"
+    assert_file_contains "$TRAY" 'opacity: arrowContainer.hovered ? 0.9 : (root.hasBackground ? Config.bar.widgetBackgroundOpacity : 0)' \
+        "the chevron draws the wash these icons copy, and keeps it when the tray asks for a background"
 }
 
 test_a_drag_does_not_outlive_the_icon_that_started_it() {
@@ -747,6 +870,11 @@ assert.equal(Placement.dropIndex(1, -1), 1, "a grid that does not hold the carri
         "and the box reads its cell that way rather than indexing the drawn grid"
 }
 
+test_a_pinned_tray_icon_can_be_dragged_back() {
+    assert_file_not_contains "$REPO_ROOT/shell/modules/bar/components/PinnedTray.qml" 'draggable: false' \
+        "a pinned tray icon can be dragged back out of the pinned capsule"
+}
+
 test_a_move_lands_without_redrawing_the_row() {
     assert_file_not_contains "$TRAY" 'from: 0' \
         "one icon moving must not scale every icon in the tray in from nothing"
@@ -754,8 +882,8 @@ test_a_move_lands_without_redrawing_the_row() {
         "the tray's icons keep their size: the row is rebuilt when the bar's list is written, not moved"
     assert_file_not_contains "$TRAY_OVERFLOW" 'from: 0' \
         "and the box's cells are not scaled in either"
-    assert_file_contains "$TRAY" 'zone: beforeId ? root.zone : undefined' \
-        "a widget dropped on the bar is placed and moved in one write"
+    assert_file_contains "$TRAY" 'zone: root.zone,' \
+        "a tray icon dropped on the tray is put in the bar's zone"
     assert_file_contains "$PLACEMENT" "function setPlacement(id: string, place: string, options: var): void" \
         "because placing and moving are one statement"
 }
@@ -814,12 +942,37 @@ test_the_box_is_the_size_its_cells_are() {
 test_the_chevron_sits_outside_the_icons_surface() {
     assert_file_contains "$TRAY" 'id: surface' \
         "the icons share one surface, and the chevron is not in it"
-    assert_file_contains "$TRAY" 'x: root.isHorizontal ? (root.inlineMode ? Math.max(0, availableWidth - width) : root.arrowSize + root.arrowGap) : 0' \
+    assert_file_contains "$TRAY" 'x: root.isHorizontal ? (root.inlineMode ? Math.max(0, availableWidth - width) : root.arrowInset + root.arrowSize + root.arrowGap) : 0' \
         "the surface starts after the chevron instead of containing it"
-    assert_file_contains "$TRAY" 'return arrowSize + arrowGap + layout.implicitWidth + padding * 2' \
+    assert_file_contains "$TRAY" 'return arrowInset + arrowSize + arrowGap + layout.implicitWidth + padding * 2' \
         "and the tray is as wide as both"
     assert_file_contains "$TRAY" 'if (TrayDrag.active)' \
         "the box is open for the whole drag, so the icon has somewhere to land"
+}
+
+test_inline_tray_arrow_stays_fixed_while_resizing() {
+    assert_file_contains "$DELEGATE" 'Binding on width {' \
+        "the tray loader binds its width to implicitWidth on horizontal bars so width can animate with BarZone"
+    assert_file_contains "$DELEGATE" 'Behavior on width {' \
+        "the tray loader animates its width with the same DefaultSpatial curve as BarZone"
+    assert_file_contains "$DELEGATE" 'enabled: trayLoader.barZonePlaced && (root.bar ? root.bar.isHorizontal : true)' \
+        "width animation stays disabled until the tray is placed in its zone"
+    assert_file_contains "$TRAY" 'if (root.inlineMode && !root.expanded)
+            return arrowInset + arrowSize;' \
+        "collapsed inline tray reports only the arrow width so closing shrinks straight away"
+    assert_file_contains "$TRAY" 'if (root.inlineClosing && root.width <= root.arrowInset + root.arrowSize + 0.5)' \
+        "inlineClosing clears once the tray finishes collapsing to its arrow width"
+    assert_file_contains "$TRAY" 'width: root.isHorizontal ? availableWidth : root.width' \
+        "the inline icons surface follows the animated tray width instead of a separate reveal animation"
+    assert_file_not_contains "$TRAY" 'layoutSlide' \
+        "no separate layoutSlide animation fights BarZone width animation"
+    assert_file_contains "$TRAY" 'readonly property bool overflowOpen: Boolean(root.popouts && root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow")' \
+        "modern tray tracks whether its overflow popout is open"
+    assert_file_contains "$TRAY" 'return root.overflowOpen ? (base + 180) % 360 : base;' \
+        "modern tray arrow flips 180 degrees when its overflow popout opens"
+    assert_file_contains "$TRAY" 'if (root.inlineMode) {
+            BarPlacements.setPlacement(id, BarPlacements.trayZone, {' \
+        "dropping into the expanded inline tray places status icons and widgets in trayZone"
 }
 
 test_appmenu_and_pinned_popouts_stay_open_until_dismissed() {
@@ -961,6 +1114,26 @@ assert.deepEqual(Rows.ordered([{ id: "b" }, { id: "a" }], ["a", "b"], byId).map(
     assert_file_contains "$REPO_ROOT/shell/modules/bar/popouts/TrayOverflow.qml" \
         'return Rows.ordered(list, (GlobalConfig.bar.entries ?? []).map(entry => entry.id), cell => cell.id);' \
         "the box orders its cells with the same rule the bar places its rows with"
+}
+
+test_tray_background_reaches_the_box_and_its_icons() {
+    assert_file_contains "$BAR_ICON" 'property bool showBackground: false' \
+        "a bare bar icon can opt into a persistent background"
+    assert_file_contains "$DELEGATE" 'showBackground: Config.bar.tray.background' \
+        "tray icons standing on the bar take the tray background setting too"
+}
+
+test_tray_hover_popout_needs_the_modern_style_and_its_preview_scale_is_wired() {
+    assert_file_contains "$TRAY" 'function canOpenOnHover(): bool' \
+        "hovering the tray box opens its popout only where the box is the popout"
+    assert_file_contains "$TRAY" 'if (hovered && root.canOpenOnHover())' \
+        "the arrow asks that guard before opening"
+    assert_file_contains "$TRAY" 'p.hoverSuppressed || p.isContextPopout || p.sidebarOpen || (p.staysOpen && p.hasCurrent)' \
+        "hovering never replaces a context menu, sidebar, or a box the user pinned open"
+    assert_file_contains "$REPO_ROOT/shell/modules/nexus/pages/panels/taskbar/BarTray.qml" 'enabled: Config.bar.tray.compact && Config.bar.tray.style === "box"' \
+        "the setting is greyed out when the tray expands inline instead"
+    assert_file_contains "$POPOUTS" 'previewKey: "wirelessPassword"' \
+        "the wireless password popout reads its own preview scale instead of the network one"
 }
 
 test_a_row_is_written_to_its_place_so_it_can_be_taken_there() {

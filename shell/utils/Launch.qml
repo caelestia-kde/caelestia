@@ -16,6 +16,14 @@ Singleton {
 
     readonly property list<string> terminalCommand: root.hasConfiguredTerminal ? GlobalConfig.general.apps.terminal : ["konsole"]
     readonly property bool terminalAvailable: root.hasConfiguredTerminal || root.hasKonsole
+    // app2unit 1.5.2 fails to split its built-in APP2UNIT_SLICES default when the variable
+    // is unset, warning on every launch (fixed in 1.5.3). Supplying the choices ourselves
+    // skips that path; the list is also accepted by older app2unit releases.
+    readonly property string app2unitSlices: root.app2unitSlicesOrDefault(Quickshell.env("APP2UNIT_SLICES") || "")
+
+    function app2unitSlicesOrDefault(configured: string): string {
+        return configured || "a=app.slice b=background.slice s=session.slice";
+    }
 
     function wrap(command: list<string>): list<string> {
         if (command.length === 0)
@@ -23,9 +31,10 @@ Singleton {
 
         if (root.hasApp2Unit) {
             const appName = command[0].split('/').pop();
+            const runner = ["env", `APP2UNIT_SLICES=${root.app2unitSlices}`, "app2unit", "-a", appName, "--"];
             if (root.hasSystemdCat)
-                return ["app2unit", "-a", appName, "--", "systemd-cat", "--", ...command];
-            return ["app2unit", "-a", appName, "--", ...command];
+                return [...runner, "systemd-cat", "--", ...command];
+            return [...runner, ...command];
         }
 
         if (root.hasSystemdCat)
@@ -64,8 +73,25 @@ Singleton {
         root.exec(["systemsettings", name]);
     }
 
+    function isValidKcmName(name: string): bool {
+        return /^[A-Za-z0-9_-]+$/.test(name);
+    }
+
+    function effectKcmAvailable(name: string): bool {
+        if (!root.isValidKcmName(name))
+            return false;
+        const roots = ["/usr/lib/qt6/plugins", "/usr/lib64/qt6/plugins", "/usr/local/lib/qt6/plugins", "/usr/local/lib64/qt6/plugins", "/usr/lib/x86_64-linux-gnu/qt6/plugins", "/usr/lib/aarch64-linux-gnu/qt6/plugins", "/usr/lib/arm-linux-gnueabihf/qt6/plugins"];
+        return roots.some(r => IUtils.fileExists(`${r}/kwin/effects/configs/${name}.so`));
+    }
+
+    function effectKcm(name: string): void {
+        if (!root.isValidKcmName(name))
+            return;
+        root.exec(["kcmshell6", `kwin/effects/configs/${name}`]);
+    }
+
     function terminalCommand(command: list<string>): list<string> {
-        return [...GlobalConfig.general.apps.terminal, `${Quickshell.shellDir}/assets/wrap_term_launch.sh`, ...command];
+        return root.terminalCommandFor([`${Quickshell.shellDir}/assets/wrap_term_launch.sh`, ...command]);
     }
 
     function launchInTerminal(command: list<string>, workingDirectory: string): void {

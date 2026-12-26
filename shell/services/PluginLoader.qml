@@ -164,7 +164,13 @@ Item {
         CaelestiaApi.plugins.available.clear();
 
         for (const plugin of root.plugins) {
-            CaelestiaApi.plugins.available.append(plugin);
+            const entry = Object.assign({}, plugin);
+            entry.settings = (plugin.settings || []).map(field => {
+                const copy = Object.assign({}, field);
+                delete copy.defaultValue;
+                return copy;
+            });
+            CaelestiaApi.plugins.available.append(entry);
             if (plugin.enabled)
                 root.loadPlugin(plugin);
             root._syncSurfaces(plugin, plugin.enabled);
@@ -271,8 +277,12 @@ Item {
 
         if (enable)
             root.loadPlugin(plugin);
-        else
+        else {
             root.unloadPlugin(plugin.id || plugin.name);
+            // The failure was an attempt to load it; once it is off, it is no longer a
+            // load error and the health page should stop naming it.
+            root._setLoadError(plugin.id || plugin.name, "");
+        }
         root._syncSurfaces(plugin, enable);
     }
 

@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import QtCore
 import Quickshell
 import Quickshell.Io
 import Caelestia
@@ -42,7 +41,7 @@ PageBase {
 
             text: resetBtn.armed ? qsTr("Sure?") : qsTr("Reset theme")
             icon: "restart_alt"
-            type: root.dirty ? TextButton.Filled : TextButton.Tonal
+            type: TextButton.Tonal
             enabled: root.dirty || resetBtn.armed
             onClicked: {
                 if (resetBtn.armed) {
@@ -174,31 +173,6 @@ PageBase {
                 enabled: GlobalConfig.appearance.transparency.enabled && GlobalConfig.appearance.blur
                 onToggled: GlobalConfig.appearance.blurMask = checked
             }
-
-            Settings {
-                id: blurSettings
-
-                property int blurQuality: 20
-
-                category: "Blur"
-            }
-
-            StepperRow {
-                reset: ({
-                    customGet: () => blurSettings.blurQuality,
-                    customSet: v => blurSettings.blurQuality = v,
-                    customDef: 20
-                })
-                label: qsTr("Blur corner quality")
-                badge: qsTr("Restart")
-                subtext: qsTr("Higher values cost frames")
-                value: blurSettings.blurQuality
-                enabled: GlobalConfig.appearance.transparency.enabled && GlobalConfig.appearance.blur
-                from: 1
-                to: 100
-                stepSize: 1
-                onMoved: v => blurSettings.blurQuality = Math.round(v)
-            }
         }
 
         SettingsSection {
@@ -284,12 +258,19 @@ PageBase {
             StepperRow {
                 reset: ({ node: GlobalConfig.appearance.rounding, setting: "scale" })
                 label: qsTr("Corner radius scale")
-                subtext: qsTr("Multiplies the shell's corner rounding")
+                subtext: qsTr("Multiplies the shell and window corner rounding")
                 value: GlobalConfig.appearance.rounding.scale
                 from: 0.5
                 to: 2.0
                 stepSize: 0.1
                 onMoved: v => GlobalConfig.appearance.rounding.scale = v
+            }
+
+            NavRow {
+                icon: "rounded_corner"
+                label: qsTr("Window Corners")
+                status: !WindowRounding.available ? qsTr("The rounded corners effect is not installed") : WindowRounding.failed ? qsTr("The rounded corners effect could not be loaded") : GlobalConfig.appearance.windowRounding ? qsTr("Enabled") : qsTr("Disabled")
+                onClicked: root.nState.openSubPage("windowCorners")
             }
 
             StepperRow {

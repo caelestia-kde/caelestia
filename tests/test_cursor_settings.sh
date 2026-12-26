@@ -98,6 +98,23 @@ test_the_service_follows_the_mode_in_effect() {
     assert_contains "$loader" 'Cursors;' "the service is created when the shell starts"
 }
 
+test_the_pointer_follows_the_mode_without_explicit_configuration() {
+    local service
+
+    service="$(cat "$SERVICE")"
+
+    assert_not_contains "$service" "overrides.includes(\"cursorThemeLight\")" \
+        "the light theme must not wait for an explicit override"
+    assert_not_contains "$service" "overrides.includes(\"cursorThemeDark\")" \
+        "and neither must the dark theme"
+    assert_not_contains "$service" "configured" \
+        "there is no unconfigured state that skips applying the mode's theme"
+    assert_contains "$service" ': CursorThemeBridge.currentSize' \
+        "an unconfigured size keeps the desktop's size when only the theme changed"
+    assert_contains "$(cat "$PAGE")" 'customSet: v => GlobalConfig.appearance.cursorSize = v' \
+        "resetting cursor size writes the default so Cursors.size applies it immediately"
+}
+
 test_the_bridge_sets_kde_and_gtk() {
     local bridge
 

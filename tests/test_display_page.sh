@@ -184,6 +184,16 @@ test_hdr_takes_the_wide_gamut_with_it() {
         "together with the wide colour gamut, the way KDE's own switch does it"
 }
 
+test_brightness_uses_kwins_output_protocol_instead_of_ddcutil() {
+    local brightness
+    brightness="$(cat "$BRIGHTNESS")"
+
+    assert_file_not_contains "$BRIGHTNESS" 'ddcutil' \
+        "KWin's output management already carries DDC/CI brightness"
+    assert_contains "$brightness" 'BrightnessWatcher.setBrightness(modelData.name, value)' \
+        "and the brightness service writes through it"
+}
+
 test_brightness_survives_a_layout_change() {
     local brightness
     brightness="$(cat "$BRIGHTNESS")"
@@ -321,7 +331,7 @@ test_extra_display_controls_map_onto_kscreen_and_services() {
     assert_contains "$page" 'qsTr("Remember window locations")'
     assert_contains "$page" 'qsTr("Minimize windows on disconnect")'
 
-    assert_contains "$overlay" 'Displays.identifyTarget === win.modelData.name' \
+    assert_contains "$overlay" 'Displays.identifyTarget !== "" && Displays.identifyTarget === win.modelData?.name' \
         "the overlay only shows on the identified screen"
     assert_contains "$overlay" 'WlrLayershell.layer: WlrLayer.Overlay' \
         "and sits above ordinary windows"

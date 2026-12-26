@@ -72,9 +72,22 @@ string self_exe_path() {
     return string(buf);
 }
 
+bool executable_is_trusted(const string& path) {
+    if (path.empty() || path[0] != '/')
+        return false;
+    struct stat st {};
+    if (stat(path.c_str(), &st) != 0)
+        return false;
+    if (!S_ISREG(st.st_mode) || st.st_uid != 0)
+        return false;
+    if ((st.st_mode & 0022) != 0)
+        return false;
+    return access(path.c_str(), X_OK) == 0;
+}
+
 string find_sudo_path() {
     for (const char* candidate : {"/usr/bin/sudo", "/bin/sudo"}) {
-        if (access(candidate, X_OK) == 0)
+        if (executable_is_trusted(candidate))
             return candidate;
     }
     return "";
@@ -346,8 +359,21 @@ int run_mediated_command(const vector<string>& args, const int client_fds[3]) {
     string sudo_path = find_sudo_path();
     if (sudo_path.empty())
         return 1;
-    invalidate_sudo_cache();
-    bool passwordless = sudo_without_password(sudo_path);
+    bool passwordless = false;
+    if (g_password.empty()) {
+        passwordless = sudo_without_password(sudo_path);
+        if (!passwordless) {
+            if (client_fds[2] >= 0) {
+                const char msg[] =
+                    "  [ERR]   Cached sudo authorization is no longer valid; re-run the installer to re-authorize.\n";
+                (void)write_all(client_fds[2], msg, sizeof(msg) - 1);
+            }
+            return 1;
+        }
+    } else {
+        invalidate_sudo_cache();
+        passwordless = sudo_without_password(sudo_path);
+    }
     vector<string> prepared_args;
     if (passwordless)
         prepared_args = {"sudo", "-n"};
@@ -387,7 +413,8 @@ int run_mediated_command(const vector<string>& args, const int client_fds[3]) {
                 break;
             }
         }
-        invalidate_sudo_cache();
+        if (!g_password.empty())
+            invalidate_sudo_cache();
         return wait_status_to_exit(status);
     }
 
@@ -483,31 +510,42 @@ bool read_fd_to_string(int fd, string& out) {
     }
 }
 
+int open_scratch_fd() {
+    char tmpl[] = "/tmp/caelestia-root.XXXXXX";
+    int fd = mkstemp(tmpl);
+    if (fd < 0)
+        return -1;
+    unlink(tmpl);
+    return fd;
+}
+
 bool run_root_command(const vector<string>& args, string* out_text) {
     int in_fd = open("/dev/null", O_RDONLY | O_CLOEXEC);
     if (in_fd < 0)
         return false;
-    int out_pipe[2] = {-1, -1};
-    int err_pipe[2] = {-1, -1};
-    if (pipe(out_pipe) != 0 || pipe(err_pipe) != 0) {
+    // Scratch files instead of pipes: the child finishes before the output is
+    // read, so pipes could fill and deadlock it.
+    int out_fd = open_scratch_fd();
+    int err_fd = open_scratch_fd();
+    if (out_fd < 0 || err_fd < 0) {
         close(in_fd);
-        if (out_pipe[0] >= 0) close(out_pipe[0]);
-        if (out_pipe[1] >= 0) close(out_pipe[1]);
-        if (err_pipe[0] >= 0) close(err_pipe[0]);
-        if (err_pipe[1] >= 0) close(err_pipe[1]);
+        if (out_fd >= 0)
+            close(out_fd);
+        if (err_fd >= 0)
+            close(err_fd);
         return false;
     }
-    int fds[3] = {in_fd, out_pipe[1], err_pipe[1]};
+    int fds[3] = {in_fd, out_fd, err_fd};
     int rc = run_mediated_command(args, fds);
     close(in_fd);
-    close(out_pipe[1]);
-    close(err_pipe[1]);
     string output;
     string errtext;
-    read_fd_to_string(out_pipe[0], output);
-    read_fd_to_string(err_pipe[0], errtext);
-    close(out_pipe[0]);
-    close(err_pipe[0]);
+    if (lseek(out_fd, 0, SEEK_SET) >= 0)
+        read_fd_to_string(out_fd, output);
+    if (lseek(err_fd, 0, SEEK_SET) >= 0)
+        read_fd_to_string(err_fd, errtext);
+    close(out_fd);
+    close(err_fd);
     if (out_text)
         *out_text = output;
     return rc == 0;
@@ -674,12 +712,7 @@ string process_exe_name(pid_t pid) {
 
 bool process_exe_is_trusted(pid_t pid) {
     string path = process_exe_path(pid);
-    if (path.empty())
-        return false;
-    struct stat st {};
-    if (stat(path.c_str(), &st) != 0)
-        return false;
-    return st.st_uid == 0 && (st.st_mode & 0022) == 0;
+    return !path.empty() && executable_is_trusted(path);
 }
 
 bool token_matches(const string& supplied) {
@@ -742,28 +775,26 @@ bool request_is_authorized(pid_t peer_pid, bool token_ok) {
     auto is_step_subshell = [&](pid_t pid) {
         return is_shell(process_exe_name(pid)) && process_cmdline(pid) == process_cmdline(step_pid);
     };
-    auto is_trusted_script_shell = [&](pid_t pid) {
-        if (!is_shell(process_exe_name(pid)))
-            return false;
-        string args = process_cmdline(pid);
-        size_t first_end = args.find('\0');
-        if (first_end == string::npos)
-            return false;
-        size_t second_start = first_end + 1;
-        if (second_start >= args.size())
-            return false;
-        size_t second_end = args.find('\0', second_start);
-        string script = second_end == string::npos ? args.substr(second_start)
-                                                   : args.substr(second_start, second_end - second_start);
-        if (script.empty() || script[0] != '/')
-            return false;
-        string base = g_trusted_dir.empty() ? g_bundle_dir : g_trusted_dir;
-        while (base.size() > 1 && base.back() == '/')
-            base.pop_back();
-        if (base.empty())
+    string base = g_trusted_dir.empty() ? g_bundle_dir : g_trusted_dir;
+    while (base.size() > 1 && base.back() == '/')
+        base.pop_back();
+    auto is_trusted_script_path = [&](const string& script) {
+        if (script.empty() || script[0] != '/' || base.empty())
             return false;
         return script.rfind(base + "/scripts/", 0) == 0 ||
                script.rfind(base + "/installer/distro/", 0) == 0;
+    };
+    auto is_trusted_script_shell = [&](pid_t pid) {
+        if (!is_shell(process_exe_name(pid)))
+            return false;
+        vector<string> args = process_args(pid);
+        if (args.size() < 2)
+            return false;
+        // caelestia_run_trusted_script runs nested scripts through the trusted
+        // "step" wrapper, so the script path is the wrapper's argv[2].
+        if (args[1] == base + "/step")
+            return args.size() >= 3 && is_trusted_script_path(args[2]);
+        return is_trusted_script_path(args[1]);
     };
     auto trusted_chain = [&](pid_t start) {
         pid_t chain_cur = start;
@@ -797,13 +828,42 @@ bool request_is_authorized(pid_t peer_pid, bool token_ok) {
 }
 
 void server_loop() {
+    time_t last_keepalive = 0;
     while (!g_server_stop.load()) {
         struct pollfd pfd {};
         pfd.fd = g_listen_fd;
         pfd.events = POLLIN;
         int ready = poll(&pfd, 1, 200);
-        if (ready <= 0)
+        if (ready <= 0) {
+            if (g_password.empty()) {
+                time_t now = time(nullptr);
+                if (now - last_keepalive >= 60) {
+                    last_keepalive = now;
+                    string sudo_path = find_sudo_path();
+                    if (!sudo_path.empty()) {
+                        pid_t child = fork();
+                        if (child == 0) {
+                            int devnull = open("/dev/null", O_RDWR);
+                            if (devnull >= 0) {
+                                dup2(devnull, STDIN_FILENO);
+                                dup2(devnull, STDOUT_FILENO);
+                                dup2(devnull, STDERR_FILENO);
+                                if (devnull > 2)
+                                    close(devnull);
+                            }
+                            execl(sudo_path.c_str(), "sudo", "-n", "true",
+                                  static_cast<char*>(nullptr));
+                            _exit(127);
+                        }
+                        if (child > 0) {
+                            int status = 0;
+                            waitpid(child, &status, 0);
+                        }
+                    }
+                }
+            }
             continue;
+        }
         if (!(pfd.revents & POLLIN))
             continue;
         int client = accept(g_listen_fd, nullptr, nullptr);
@@ -885,6 +945,14 @@ void release_kde_inhibit(const string& cookie_file) {
         return;
     pid_t child = fork();
     if (child == 0) {
+        int devnull = open("/dev/null", O_RDWR);
+        if (devnull >= 0) {
+            dup2(devnull, STDIN_FILENO);
+            dup2(devnull, STDOUT_FILENO);
+            dup2(devnull, STDERR_FILENO);
+            if (devnull > 2)
+                close(devnull);
+        }
         execlp("qdbus6", "qdbus6", "org.freedesktop.ScreenSaver",
                "/ScreenSaver", "org.freedesktop.ScreenSaver.UnInhibit",
                value.c_str(), static_cast<char*>(nullptr));
@@ -917,6 +985,15 @@ bool take_idle_inhibitor() {
 
     pid = fork();
     if (pid == 0) {
+        setsid();
+        int devnull = open("/dev/null", O_RDWR);
+        if (devnull >= 0) {
+            dup2(devnull, STDIN_FILENO);
+            dup2(devnull, STDOUT_FILENO);
+            dup2(devnull, STDERR_FILENO);
+            if (devnull > 2)
+                close(devnull);
+        }
         execlp("systemd-inhibit", "systemd-inhibit", "--what=idle:sleep",
                "--who=Caelestia installer", "--why=Installation in progress",
                "bash", "-c", "while :; do sleep 600; done",
@@ -933,6 +1010,13 @@ bool take_idle_inhibitor() {
     if (pid == 0) {
         if (cookie_fd >= 0)
             dup2(cookie_fd, STDOUT_FILENO);
+        int devnull = open("/dev/null", O_RDWR);
+        if (devnull >= 0) {
+            dup2(devnull, STDIN_FILENO);
+            dup2(devnull, STDERR_FILENO);
+            if (devnull > 2)
+                close(devnull);
+        }
         execlp("qdbus6", "qdbus6", "org.freedesktop.ScreenSaver",
                "/ScreenSaver", "org.freedesktop.ScreenSaver.Inhibit",
                "Caelestia installer", "Installation in progress",
@@ -951,22 +1035,28 @@ bool take_idle_inhibitor() {
 int Sudo::shim_main(const char* socket_path, int argc, char** argv) {
     string token;
     bool token_read_ok = true;
-    for (;;) {
-        char buf[256];
-        ssize_t n = read(9, buf, sizeof(buf));
-        if (n < 0) {
-            if (errno == EINTR)
-                continue;
-            token_read_ok = false;
-            break;
+    struct stat token_fd {};
+    // Only the token pipe set up by the step wrapper or caelestia_real_sudo is
+    // read here. Processes that call sudo directly (yay, paru) have no token
+    // channel; they still connect so the server can authorize their chain.
+    if (fstat(9, &token_fd) == 0 && S_ISFIFO(token_fd.st_mode)) {
+        for (;;) {
+            char buf[256];
+            ssize_t n = read(9, buf, sizeof(buf));
+            if (n < 0) {
+                if (errno == EINTR)
+                    continue;
+                token_read_ok = false;
+                break;
+            }
+            if (n == 0)
+                break;
+            if (token.size() + static_cast<size_t>(n) > 256) {
+                token_read_ok = false;
+                break;
+            }
+            token.append(buf, static_cast<size_t>(n));
         }
-        if (n == 0)
-            break;
-        if (token.size() + static_cast<size_t>(n) > 256) {
-            token_read_ok = false;
-            break;
-        }
-        token.append(buf, static_cast<size_t>(n));
     }
     close(9);
     unsetenv("CAELESTIA_SUDO_TOKEN");
@@ -1036,6 +1126,22 @@ void remove_trusted_dir() {
 }
 
 void Sudo::cleanup() {
+    const char* runtime = getenv("XDG_RUNTIME_DIR");
+    const char* home = getenv("HOME");
+    string state_dir = string(runtime ? runtime : (getenv("XDG_STATE_HOME")
+        ? getenv("XDG_STATE_HOME")
+        : (home ? string(home) + "/.local/state" : "/tmp"))) + "/caelestia";
+    const string pid_file = state_dir + "/inhibit.pid";
+    const string cookie_file = state_dir + "/kde_inhibit.cookie";
+    ifstream pid_in(pid_file);
+    pid_t inhibit_pid = 0;
+    pid_in >> inhibit_pid;
+    if (inhibit_pid > 0 && inhibit_pid != getpid() && is_systemd_inhibit(inhibit_pid))
+        kill(inhibit_pid, SIGKILL);
+    release_kde_inhibit(cookie_file);
+    unlink(pid_file.c_str());
+    unlink(cookie_file.c_str());
+
     g_server_stop.store(true);
     if (g_server_thread.joinable())
         g_server_thread.join();
@@ -1091,7 +1197,8 @@ bool Sudo::prepare(const string& password) {
     if (!prepare_trusted_dir())
         goto fail;
     signal(SIGPIPE, SIG_IGN);
-    invalidate_sudo_cache();
+    if (!password.empty())
+        invalidate_sudo_cache();
     if (!take_idle_inhibitor())
         goto fail;
     g_server_stop.store(false);

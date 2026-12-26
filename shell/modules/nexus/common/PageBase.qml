@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
@@ -16,9 +17,12 @@ ColumnLayout {
     required property string title
     required property NexusState nState
     property bool isSubPage: true
+    property bool showBackButton: false
     property bool scrollable: true
     property bool showTitle: true
-    readonly property int cappedWidth: Math.min(Tokens.sizes.nexus.maxContentWidth, width)
+    readonly property int scrollBarWidth: 3
+    readonly property int scrollBarGutter: scrollBarWidth + Tokens.padding.small * 2
+    readonly property int cappedWidth: Math.min(Tokens.sizes.nexus.maxContentWidth, Math.max(0, width - scrollBarGutter))
     readonly property alias flickable: flickable
     property list<Item> headerActions
 
@@ -355,8 +359,7 @@ ColumnLayout {
 
             Loader {
                 visible: active
-                active: root.isSubPage && (root.nState ? root.nState.hasOpenPages && !PageCompRegistry.isRootPage(root.nState.currentPageIdx, root.nState.activeSubPageKey) : false)
-                asynchronous: true
+                active: root.isSubPage && root.showBackButton
                 sourceComponent: IconButton {
                     icon: "arrow_back"
                     font: Tokens.font.icon.medium
@@ -364,7 +367,11 @@ ColumnLayout {
                     isRound: true
                     inactiveColour: Colours.tPalette.m3surfaceContainerHigh
                     inactiveOnColour: Colours.palette.m3onSurfaceVariant
-                    onClicked: root.nState.closeSubPage()
+                    onClicked: {
+                        if (root.StackView.view && root.StackView.status !== StackView.Active)
+                            return;
+                        root.nState.closeSubPage();
+                    }
                 }
             }
 
@@ -397,7 +404,11 @@ ColumnLayout {
         VerticalFadeFlickable {
             id: flickable
 
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            anchors.rightMargin: root.scrollBarGutter
             interactive: root.scrollable
 
             topMargin: 0
@@ -416,7 +427,7 @@ ColumnLayout {
 
             visible: flickable.contentHeight > flickable.height + 1
 
-            width: 3
+            width: root.scrollBarWidth
             height: Math.max(24, flickable.height * flickable.visibleArea.heightRatio)
             y: flickable.visibleArea.yPosition * flickable.height
             radius: Tokens.rounding.full

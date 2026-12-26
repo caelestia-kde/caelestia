@@ -18,6 +18,7 @@ Item {
     id: root
 
     required property ShellScreen screenData
+    required property bool widgetsActive
     property Item wallpaper: null
     readonly property point gridOrigin: Qt.point(gridItem.x, gridItem.y)
     // The same origin in window coordinates: the layer that draws the cards' edges sits
@@ -30,6 +31,30 @@ Item {
     readonly property bool bandShown: bandArea.bandShown
     readonly property rect bandRect: Qt.rect(root.x + bandArea.bandRect.x, root.y + bandArea.bandRect.y, bandArea.bandRect.width, bandArea.bandRect.height)
     readonly property Item glass: glassLoader.item
+    readonly property bool quickshellWallpaperActive: Config.background.wallpaperEnabled && !ContextMenuStore.editMode && !Config.background.disableQuickshellDesktop
+    readonly property bool needsGlass: root.visible && !GameMode.enabled && root.widgetsActive && bigModel.count > 0 && root.cardTiles.some(t => t && t.visible && !t.frameless && !t.hiddenByContent)
+    readonly property string fallbackGlassPath: {
+        if (!root.needsGlass || root.quickshellWallpaperActive)
+            return "";
+        const path = Wallpapers.forScreen(root.screenData.name) || Wallpapers.current;
+        if (!path || Images.isVideo(path) || Images.isAnimated(path))
+            return "";
+        return path;
+    }
+    readonly property string fallbackGlassUrl: {
+        const path = root.fallbackGlassPath;
+        if (!path)
+            return "";
+        if (path.startsWith("file://"))
+            return path;
+        return "file://" + path.split("/").map(encodeURIComponent).join("/");
+    }
+    property int glassRevision: 0
+    readonly property int fallbackGlassFillMode: {
+        const m = Wallpapers.fillModeFor(root.screenData.name);
+        return m >= 0 ? m : Image.PreserveAspectCrop;
+    }
+    readonly property Item glassSourceItem: root.quickshellWallpaperActive ? root.wallpaper : (fallbackGlassImageLoader.item?.status === Image.Ready ? fallbackGlassImageLoader.item : null)
 
     readonly property var screenConfig: GlobalConfig.forScreen(screenData.name).background
     readonly property bool iconsEnabled: screenConfig.desktopIconsEnabled
@@ -87,6 +112,7 @@ Item {
     property string dragAnchor: ""
     property point dragHotSpot
     property var previewPositions: null
+    property var fittedPositions: null
     property var dropCells: []
     property string mergeKey: ""
     // The drop plan the preview was last built for. Drag moves arrive for
@@ -112,7 +138,7 @@ Item {
     readonly property bool renameActive: renamingDelegate !== null
     readonly property bool hasSelection: Object.keys(selection).length > 0
     readonly property bool needsKeyboard: hasSelection || openGroupId !== "" || noteFocused
-    readonly property var displayPositions: previewPositions ?? DesktopLayout.positions
+    readonly property var displayPositions: previewPositions ?? fittedPositions ?? DesktopLayout.positions
     readonly property var spans: {
         const out = {};
         for (const id in DesktopLayout.groups) {
@@ -127,7 +153,9 @@ Item {
     property var previewSpans: null
     property var previewOrigin: null
     readonly property var displaySpans: previewSpans ?? spans
-    readonly property WidgetCatalog widgetCatalog: WidgetCatalog {}
+    readonly property WidgetCatalog widgetCatalog: WidgetCatalog {
+        screenName: root.screenData.name
+    }
 
     property string ctrlAdded: ""
     property point pressPoint
@@ -244,7 +272,7 @@ Item {
     }
 
     function cellOccupant(col: int, row: int, exclude: var): string {
-        return Engine.occupantAt(contextPositionsTopLevel(), col, row, exclude, spans);
+        return Engine.occupantAt(visiblePositionsTopLevel(), col, row, exclude, spans);
     }
 
     function registerFile(entry: var): void {
@@ -482,13 +510,23 @@ Item {
         if (!DesktopLayout.loaded || !gridReady)
             return;
         const current = contextPositionsTopLevel();
-        const next = DesktopLayout.autoArrange ? arranged(current, []) : Engine.fitIntoGrid(current, cols, rows, spans);
+        const next = DesktopLayout.autoArrange
+            ? arranged(current, [])
+            : Engine.fitIntoGrid(current, cols, rows, spans, lockedKeys());
         for (const k in next) {
             if (next[k])
                 next[k] = Object.assign({}, next[k], { screen: screenData.name });
         }
-        if (!samePositions(next, current))
-            DesktopLayout.setPositions(Object.assign({}, DesktopLayout.positions, next));
+        fittedPositions = samePositions(next, current) ? null : next;
+    }
+
+    function visiblePositionsTopLevel(): var {
+        const src = fittedPositions ?? DesktopLayout.positions;
+        const out = {};
+        for (const key of topLevelKeys())
+            if (src[key])
+                out[key] = src[key];
+        return out;
     }
 
     function contextPositionsTopLevel(): var {
@@ -1698,6 +1736,7 @@ Item {
                 renamingDelegate.cancelRename();
             clearSelection();
         }
+        Qt.callLater(root.syncEntries);
     }
 
     // The mode is a property, not a command aimed at this screen, so the settling
@@ -1748,8 +1787,15 @@ Item {
             Qt.callLater(root.syncEntries);
         }
 
+        function onPositionsChanged(): void {
+            if (root.fittedPositions !== null)
+                root.refit();
+        }
+
         function onWidgetsChanged(): void {
             Qt.callLater(root.syncEntries);
+            if (root.fittedPositions !== null)
+                Qt.callLater(root.refit);
         }
 
         function onScreenAssignmentsChanged(): void {
@@ -1757,8 +1803,21 @@ Item {
         }
 
         function onAutoArrangeChanged(): void {
-            if (DesktopLayout.autoArrange)
+            if (DesktopLayout.autoArrange) {
+                if (!DesktopLayout.loaded || !gridReady)
+                    return;
+                const current = contextPositionsTopLevel();
+                const next = root.arranged(current, []);
+                for (const k in next) {
+                    if (next[k])
+                        next[k] = Object.assign({}, next[k], { screen: root.screenData.name });
+                }
+                root.fittedPositions = null;
+                if (!root.samePositions(next, current))
+                    DesktopLayout.setPositions(Object.assign({}, DesktopLayout.positions, next));
+            } else {
                 root.refit();
+            }
         }
 
         function onPasteRequested(screenName: string, x: real, y: real): void {
@@ -1906,7 +1965,7 @@ wl-paste --no-newline --type text/uri-list`]
                 if (!active)
                     return;
                 const r = bandArea.bandRect;
-                const hit = Engine.keysInRect(root.contextPositionsTopLevel(), Qt.rect(r.x - gridItem.x, r.y - gridItem.y, r.width, r.height), root.cellWidth, root.cellHeight, bandArea.bandPadding, root.spans);
+                const hit = Engine.keysInRect(root.visiblePositionsTopLevel(), Qt.rect(r.x - gridItem.x, r.y - gridItem.y, r.width, r.height), root.cellWidth, root.cellHeight, bandArea.bandPadding, root.spans);
                 const next = Object.assign({}, bandArea.base);
                 for (const k of hit)
                     if (root.iconsEnabled || root.isWidgetKey(k))
@@ -1955,11 +2014,38 @@ wl-paste --no-newline --type text/uri-list`]
     }
 
     Loader {
+        id: fallbackGlassImageLoader
+
+        anchors.fill: parent
+        visible: false
+        active: root.fallbackGlassPath !== "" && root.width > 0 && root.height > 0
+
+        sourceComponent: Image {
+            asynchronous: true
+            cache: false
+            fillMode: root.fallbackGlassFillMode
+            sourceSize: Qt.size(Math.max(1, Math.ceil(root.width / 4)), Math.max(1, Math.ceil(root.height / 4)))
+            source: root.fallbackGlassUrl
+            visible: false
+
+            onStatusChanged: {
+                if (status === Image.Ready)
+                    root.glassRevision++;
+            }
+        }
+    }
+
+    Loader {
         id: glassLoader
 
         anchors.fill: parent
         visible: false
-        active: !!root.wallpaper && !GameMode.enabled && bigModel.count > 0
+        active: !!root.glassSourceItem && root.needsGlass && !GameMode.enabled && root.widgetsActive && bigModel.count > 0
+
+        onItemChanged: {
+            if (item)
+                root.glassRevision++;
+        }
 
         sourceComponent: MultiEffect {
             source: ShaderEffectSource {
@@ -1968,12 +2054,12 @@ wl-paste --no-newline --type text/uri-list`]
                 // Set only while this source has a window: Qt takes an extra reference on the source
                 // item's window if this is set before the effect places it in a window, and never
                 // releases it, which crashes the shell when the screen goes away.
-                sourceItem: wallpaperSource.Window.window ? root.wallpaper : null
-                textureSize: Qt.size(Math.ceil(root.width / 2), Math.ceil(root.height / 2))
+                sourceItem: wallpaperSource.Window.window ? root.glassSourceItem : null
+                textureSize: Qt.size(Math.max(1, Math.ceil(root.width / 4)), Math.max(1, Math.ceil(root.height / 4)))
             }
             blurEnabled: true
             blur: 1
-            blurMax: 48
+            blurMax: 16
             autoPaddingEnabled: false
         }
     }
@@ -1986,9 +2072,11 @@ wl-paste --no-newline --type text/uri-list`]
         readonly property string barPosition: barConfig.position ?? Config.bar.position
         readonly property var barItem: Visibilities.bars.get(root.screenData.name)
         readonly property int barZone: barEnabled ? (barItem?.exclusiveZone ?? (barConfig.persistent ? (Tokens.sizes.bar.innerWidth + Math.max(Tokens.padding.small, Config.border.thickness)) : (barConfig.islands ? 0 : Config.border.thickness))) : 0
+        readonly property var screenExclusions: Visibilities.exclusionsFor(root.screenData)
+        readonly property int sidebarZone: screenExclusions?.reserveSidebar ? Math.round(screenExclusions.sidebarWidth) : 0
         readonly property int baseMargin: Math.round(Tokens.padding.large * 0.5 * root.effectiveScale)
-        readonly property int marginLeft: barPosition === "left" ? baseMargin + barZone : baseMargin
-        readonly property int marginRight: barPosition === "right" ? baseMargin + barZone : baseMargin
+        readonly property int marginLeft: baseMargin + (barPosition === "left" ? barZone : 0) + (barPosition === "right" ? sidebarZone : 0)
+        readonly property int marginRight: baseMargin + (barPosition === "right" ? barZone : 0) + (barPosition !== "right" ? sidebarZone : 0)
         readonly property int marginTop: barPosition === "top" ? baseMargin + barZone : baseMargin
         readonly property int marginBottom: barPosition === "bottom" ? baseMargin + barZone : baseMargin
         readonly property real areaWidth: root.width - marginLeft - marginRight
