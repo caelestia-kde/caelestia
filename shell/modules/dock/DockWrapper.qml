@@ -171,8 +171,7 @@ Item {
                 onClicked: mouse => {
                     if (!root.popouts)
                         return;
-                    root.popouts.sourcePanel = "dockPanel";
-                    root.popouts.openAt("dockbgcontext", container.mapToItem(null, mouse.x, mouse.y));
+                    root.popouts.openAt("dockbgcontext", container.mapToItem(null, mouse.x, mouse.y), "dockPanel");
                     mouse.accepted = true;
                 }
             }
@@ -225,8 +224,7 @@ Item {
                             if (mouse.button === Qt.RightButton) {
                                 if (!root.popouts)
                                     return;
-                                root.popouts.sourcePanel = "dockPanel";
-                                root.popouts.toggle("osiconcontext", launcherButton);
+                                root.popouts.toggle("osiconcontext", launcherButton, "dockPanel");
                                 return;
                             }
                             Visibilities.toggleLauncher("");

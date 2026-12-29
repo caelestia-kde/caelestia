@@ -224,7 +224,7 @@ Item {
                         const popouts = root.bar?.popouts;
                         if (!popouts)
                             return;
-                        popouts.open("workspacescontext", root);
+                        popouts.open("workspacescontext", root, "bar");
                         return;
                     }
                     const pill = container.pills.find(p => container.isHorizontal ? event.x >= p.x && event.x <= p.x + p.width : event.y >= p.y && event.y <= p.y + p.height);

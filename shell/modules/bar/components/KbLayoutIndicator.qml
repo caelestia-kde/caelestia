@@ -42,7 +42,7 @@ StyledRect {
         acceptedButtons: Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: mouse => {
-            root.popouts.open("elementscontext", root);
+            root.popouts.open("elementscontext", root, "bar");
             mouse.accepted = true;
         }
     }

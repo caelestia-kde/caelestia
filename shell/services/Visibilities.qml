@@ -178,12 +178,11 @@ Singleton {
             popouts.close();
             return;
         }
-        popouts.sourcePanel = "bar";
         const icon = clipboardIcons.get(bar.screen.name);
         if (icon && icon.visible)
-            popouts.open("clipboard", icon, true);
+            popouts.open("clipboard", icon, "bar", true);
         else
-            popouts.openAt("clipboard", { x: bar.screen.width / 2, y: bar.screen.height / 2 }, true);
+            popouts.openAt("clipboard", { x: bar.screen.width / 2, y: bar.screen.height / 2 }, "bar", true);
     }
     function closeLauncher(): void {
         if (launcherScreen)

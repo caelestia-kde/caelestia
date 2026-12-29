@@ -82,12 +82,12 @@ Item {
         onClicked: mouse => {
             const popouts = root.bar.popouts;
             if (mouse.button === Qt.RightButton) {
-                popouts.open("greetercontext", root);
+                popouts.open("greetercontext", root, "bar");
             } else if (mouse.button === Qt.LeftButton) {
                 if (popouts.is("greeter") || popouts.is("activewindow")) {
                     popouts.close();
                 } else if (Config.bar.popouts.greeter && !Config.bar.greeter.showOnHover) {
-                    popouts.open("greeter", root, true);
+                    popouts.open("greeter", root, "bar", true);
                 } else if (popouts.is("greetercontext")) {
                     popouts.close();
                 }

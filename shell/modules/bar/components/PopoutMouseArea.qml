@@ -17,9 +17,9 @@ MouseArea {
         if (!root.popouts)
             return;
         if (mouse.button === Qt.RightButton)
-            root.popouts.open(root.contextName || root.popoutName, root.target);
+            root.popouts.open(root.contextName || root.popoutName, root.target, "bar");
         else
-            root.popouts.toggle(root.popoutName, root.target, true);
+            root.popouts.toggle(root.popoutName, root.target, "bar", true);
         mouse.accepted = true;
     }
 }

@@ -245,7 +245,7 @@ Item {
                 const item = hoveredItem(ch, pos, top);
                 if (item) {
                     if (!popouts.is("greetercontext"))
-                        popouts.open("greeter", item);
+                        popouts.open("greeter", item, "bar");
                 } else if (!popouts.is("greetercontext")) {
                     popouts.close();
                 }
@@ -265,19 +265,19 @@ Item {
         } else if (id === "github") {
             const item = hoveredItem(ch, pos, top);
             if (item)
-                popouts.open("github", item);
+                popouts.open("github", item, "bar");
             else
                 popouts.close();
         } else if (id === "weather") {
             const item = hoveredItem(ch, pos, top);
             if (item)
-                popouts.open("weather", item);
+                popouts.open("weather", item, "bar");
             else
                 popouts.close();
         } else if (id === "media") {
             const item = hoveredItem(ch, pos, top);
             if (item)
-                popouts.open("media", item);
+                popouts.open("media", item, "bar");
             else
                 popouts.close();
         } else if (id === "clock") {

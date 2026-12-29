@@ -33,16 +33,21 @@ Item {
     // them feels jittery. The clock popout is deliberately NOT here — the calendar
     // is a real panel-sized popout and displaces notifications like audio/network do.
     readonly property bool isDockPopout: Kinds.isDockHugging(currentName) || currentIsContext
-    property alias currentName: popoutState.currentName
-    property alias hasCurrent: popoutState.hasCurrent
+    // Every field the protocol writes stays read-only here, so the only way to change the
+    // open popout is through the calls below.
+    readonly property alias currentName: popoutState.currentName
+    readonly property alias hasCurrent: popoutState.hasCurrent
     readonly property alias isPinned: popoutState.isPinned
     readonly property alias hoverSuppressed: popoutState.hoverSuppressed
-    property alias sourcePanel: popoutState.sourcePanel
+    readonly property alias sourcePanel: popoutState.sourcePanel
     property alias dockModel: popoutState.dockModel
     property alias tasksModel: popoutState.tasksModel
     property alias selectedClientAddress: popoutState.selectedClientAddress
-    property alias currentCenter: popoutState.currentCenter
+    readonly property alias currentCenter: popoutState.currentCenter
     property bool isPanelHorizontal: true
+    // Like isDockPopout this outlives `hasCurrent`: the fade-out still reads the popout it is
+    // closing. isDockMenu is guarded instead, so a context menu stops counting as one once it
+    // has closed.
     readonly property bool isDockPanelPopout: sourcePanel === "dockPanel" || (sourcePanel === "" && Kinds.isOverDockPanel(currentName))
     readonly property bool isDockMenu: hasCurrent && Kinds.isDockMenu(currentName)
     property bool underSidebar: true
@@ -70,14 +75,14 @@ Item {
         }
         setAnims(false);
     }
-    function open(name: string, anchor: var, pinned = false): void {
-        popoutState.open(name, anchor, pinned);
+    function open(name: string, anchor: var, panel = "", pinned = false): void {
+        popoutState.open(name, anchor, panel, pinned);
     }
-    function openAt(name: string, point: var, pinned = false): void {
-        popoutState.openAt(name, point, pinned);
+    function openAt(name: string, point: var, panel = "", pinned = false): void {
+        popoutState.openAt(name, point, panel, pinned);
     }
-    function toggle(name: string, anchor: var, pinned = false): void {
-        popoutState.toggle(name, anchor, pinned);
+    function toggle(name: string, anchor: var, panel = "", pinned = false): void {
+        popoutState.toggle(name, anchor, panel, pinned);
     }
     function show(name: string): void {
         popoutState.show(name);
@@ -91,6 +96,10 @@ Item {
     function close(): void {
         popoutState.close();
         detachedMode = "";
+    }
+    // The close animation has finished, so which panel opened the popout no longer matters.
+    function forgetPanel(): void {
+        popoutState.sourcePanel = "";
     }
 
     implicitWidth: nonAnimWidth

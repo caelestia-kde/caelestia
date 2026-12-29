@@ -134,9 +134,8 @@ Item {
             return;
         if (root.popouts.isDockMenu)
             return;
-        root.popouts.sourcePanel = root.sourcePanel;
         root.popouts.dockModel = root.tile;
-        root.popouts.open("dockhover", delegateItem);
+        root.popouts.open("dockhover", delegateItem, root.sourcePanel);
     }
     function openDockHoverIfHovered(): void {
         if (root.isHovered)
@@ -442,9 +441,8 @@ Item {
                     }
                     root.activateRequested();
                 } else if (mouse.button === Qt.RightButton && root.popouts) {
-                    root.popouts.sourcePanel = root.sourcePanel;
                     root.popouts.dockModel = root.tile;
-                    root.popouts.open("dockcontext", delegateItem);
+                    root.popouts.open("dockcontext", delegateItem, root.sourcePanel);
                 }
             }
 

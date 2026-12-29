@@ -157,7 +157,7 @@ StyledRect {
         onClicked: mouse => {
             if (!root.popouts)
                 return;
-            root.popouts.open("performancecontext", root);
+            root.popouts.open("performancecontext", root, "bar");
             mouse.accepted = true;
         }
     }

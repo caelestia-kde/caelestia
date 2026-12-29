@@ -133,7 +133,7 @@ Item {
 
     onOffsetScaleChanged: {
         if (offsetScale >= 1 && !content.hasCurrent)
-            content.sourcePanel = "";
+            content.forgetPanel();
     }
 
     Behavior on offsetScale {

@@ -976,9 +976,9 @@ test_inline_tray_arrow_stays_fixed_while_resizing() {
 }
 
 test_appmenu_and_pinned_popouts_stay_open_until_dismissed() {
-    assert_file_contains "$APPMENU" 'popouts.open(name, root, true);' \
+    assert_file_contains "$APPMENU" 'popouts.open(name, root, "bar", true);' \
         "appmenu opens itself pinned so pointer exit does not close it"
-    assert_file_contains "$REPO_ROOT/shell/modules/bar/components/StatusIcon.qml" 'root.popouts.toggle(root.popoutName, root, true);' \
+    assert_file_contains "$REPO_ROOT/shell/modules/bar/components/StatusIcon.qml" 'root.popouts.toggle(root.popoutName, root, "bar", true);' \
         "status icon popouts open pinned so pointer exit does not close them"
     assert_file_contains "$BAR" 'if (popouts.isPinned)' \
         "bar hover routing must not swap out a pinned popout"

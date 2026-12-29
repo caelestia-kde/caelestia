@@ -150,7 +150,7 @@ Item {
     function openOverflow(): void {
         if (!root.popouts || root.popouts.is("trayOverflow"))
             return;
-        root.popouts.open("trayOverflow", root.overflowAnchor());
+        root.popouts.open("trayOverflow", root.overflowAnchor(), "bar");
     }
 
     function canOpenOnHover(): bool {
@@ -164,7 +164,7 @@ Item {
 
     function openIcons(): void {
         if (root.popouts)
-            root.popouts.open("trayicons", root);
+            root.popouts.open("trayicons", root, "bar");
     }
 
     function closeEmptyOverflow(): void {
@@ -194,7 +194,7 @@ Item {
         if (!root.hasOverflow)
             return;
 
-        root.popouts.open("trayOverflow", root.overflowAnchor(), true);
+        root.popouts.open("trayOverflow", root.overflowAnchor(), "bar", true);
     }
 
     function nearTray(x: real, y: real): bool {

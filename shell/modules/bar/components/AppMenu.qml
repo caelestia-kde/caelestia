@@ -79,7 +79,7 @@ StyledRect {
 
         if (popouts.selectedClientAddress !== undefined)
             popouts.selectedClientAddress = root.activeWindow?.address ?? "";
-        popouts.open(name, root, true);
+        popouts.open(name, root, "bar", true);
     }
 
     visible: enabled && (!Config.bar.appmenu.autoHide || root.hasActiveWindow)

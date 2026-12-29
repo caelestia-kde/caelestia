@@ -39,7 +39,7 @@ BarIcon {
 
     onContextMenuRequested: {
         if (root.hasMenuEntries && root.popouts) {
-            root.popouts.toggle(root.popoutName, root, true);
+            root.popouts.toggle(root.popoutName, root, "bar", true);
         } else if (root.modelData) {
             root.modelData.secondaryActivate();
         }

@@ -40,7 +40,7 @@ Item {
 
     function openPopout(name: string): void {
         if (root.popouts)
-            root.popouts.toggle(name, root);
+            root.popouts.toggle(name, root, "bar");
     }
 
     implicitWidth: root.isHorizontal ? Math.round(glyphLoader.implicitWidth) : root.barThickness

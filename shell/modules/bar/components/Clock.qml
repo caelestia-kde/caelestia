@@ -70,7 +70,7 @@ StyledRect {
 
     function openPopout(name: string): void {
         if (root.popouts)
-            root.popouts.open(name, root, name === "clock");
+            root.popouts.open(name, root, "bar", name === "clock");
     }
 
     function refreshSw(): void {

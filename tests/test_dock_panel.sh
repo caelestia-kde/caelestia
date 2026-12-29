@@ -103,7 +103,7 @@ test_dock_popouts_deform_with_lamp_effect_and_clamp_to_panel() {
         "popout target position must clamp to panel left bound"
     assert_contains "$clip" 'const maxX = Math.min(parent.width - content.nonAnimWidth, effectivePanelRight - content.nonAnimWidth);' \
         "popout target position must clamp to effective panel right bound to prevent overhang"
-    assert_contains "$clip" 'content.sourcePanel = "";' \
+    assert_contains "$clip" 'content.forgetPanel();' \
         "sourcePanel tracking must reset when popout offset scale closes"
 }
 

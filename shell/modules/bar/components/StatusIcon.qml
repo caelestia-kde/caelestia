@@ -51,7 +51,7 @@ BarIcon {
         }
 
         if (root.popouts)
-            root.popouts.toggle(root.popoutName, root, true);
+            root.popouts.toggle(root.popoutName, root, "bar", true);
     }
 
     onContextMenuRequested: root.openPopout("statusiconscontext")

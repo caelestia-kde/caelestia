@@ -42,8 +42,7 @@ Item {
                 const popouts = root.bar.popouts;
                 if (!popouts)
                     return;
-                popouts.sourcePanel = "bar";
-                popouts.toggle("osiconcontext", root);
+                popouts.toggle("osiconcontext", root, "bar");
                 return;
             }
             Visibilities.toggleLauncher("");

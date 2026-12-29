@@ -54,9 +54,9 @@ StyledRect {
 
         onClicked: mouse => {
             if (mouse.button === Qt.LeftButton)
-                root.popouts.toggle("screencapture", root, true);
+                root.popouts.toggle("screencapture", root, "bar", true);
             else if (mouse.button === Qt.RightButton)
-                root.popouts.toggle("screencapturecontext", root, true);
+                root.popouts.toggle("screencapturecontext", root, "bar", true);
             mouse.accepted = true;
         }
     }

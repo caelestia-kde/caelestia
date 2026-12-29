@@ -1,6 +1,7 @@
 import QtQuick
 import Caelestia.Port
 import qs.services
+import "Popouts.js" as Kinds
 
 QtObject {
     id: root
@@ -28,7 +29,7 @@ QtObject {
     property Connections _focusWatch: Connections {
         function onActiveWindowChanged(): void {
             if (root.isPinned && DesktopPort.windows.activeWindow?.class)
-                root.hasCurrent = false;
+                root.close();
         }
 
         target: DesktopPort.windows
@@ -37,56 +38,66 @@ QtObject {
     signal detachRequested(mode: string)
 
     function is(name: string): bool {
-        return root.hasCurrent && root.currentName === name;
+        return Kinds.isOpen(root._state(), name);
     }
 
-    // Where an anchor sits along the bar: the centre of the item that opened the popout.
+    // The state the machine in Popouts.js works on.
+    function _state(): var {
+        return {
+            hasCurrent: root.hasCurrent,
+            currentName: root.currentName,
+            pinned: root.staysOpen
+        };
+    }
+
+    // Stores what a transition returned. The name goes first and the open flag last, so a
+    // listener of hasCurrent sees the popout fully set up.
+    function _apply(next: var): void {
+        root.currentName = next.currentName;
+        root.staysOpen = next.pinned;
+        root.hasCurrent = next.hasCurrent;
+    }
+
+    // Where an anchor sits along the bar: the centre of the laid-out item that opened the
+    // popout.
     function centerOf(anchor: var): real {
         return root.isHorizontal
             ? anchor.mapToItem(null, anchor.width / 2, 0).x
             : (anchor.mapToItem(null, 0, anchor.height / 2).y ?? 0);
     }
 
-    // The one way to open a popout. The order matters: assigning the name first lets
-    // onCurrentNameChanged clear a stale pin before the new one is set, and the popout is
-    // announced last so its size and anchor are already in place.
-    function open(name: string, anchor: var, pinned = false): void {
-        const reopening = root.is(name);
-        root.currentName = name;
+    // The one way to open a popout, from the panel (`bar` or `dockPanel`) the anchor lives
+    // on. The panel is recorded first because it decides which axis the popout is centred on.
+    function open(name: string, anchor: var, panel = "", pinned = false): void {
+        root.sourcePanel = panel;
         root.currentCenter = root.centerOf(anchor);
-        // A hover that keeps reporting the popout it already opened must not undo the
-        // pin a click gave it.
-        if (!reopening || pinned)
-            root.staysOpen = pinned;
-        root.hasCurrent = true;
+        root._apply(Kinds.open(root._state(), name, pinned));
     }
 
     // For an anchor that is a point rather than an item: a pointer, or the middle of the
     // screen. Like centerOf, it is the axis the bar runs along that the popout follows.
-    function openAt(name: string, point: var, pinned = false): void {
-        const reopening = root.is(name);
-        root.currentName = name;
+    function openAt(name: string, point: var, panel = "", pinned = false): void {
+        root.sourcePanel = panel;
         root.currentCenter = root.isHorizontal ? point.x : point.y;
-        if (!reopening || pinned)
-            root.staysOpen = pinned;
-        root.hasCurrent = true;
+        root._apply(Kinds.open(root._state(), name, pinned));
     }
 
-    function toggle(name: string, anchor: var, pinned = false): void {
+    function toggle(name: string, anchor: var, panel = "", pinned = false): void {
         if (root.is(name)) {
             root.close();
             return;
         }
-        root.open(name, anchor, pinned);
+        root.open(name, anchor, panel, pinned);
     }
 
-    // Pages the open popout to another name, keeping its anchor.
+    // Pages the open popout to another name, keeping its anchor. Like any name change it
+    // gives up the pin.
     function show(name: string): void {
-        root.currentName = name;
+        root._apply(Kinds.show(root._state(), name));
     }
 
     function close(): void {
-        root.hasCurrent = false;
+        root._apply(Kinds.close(root._state()));
     }
 
     function recenter(anchor: var): void {
@@ -97,8 +108,5 @@ QtObject {
     onHasCurrentChanged: {
         if (hasCurrent)
             Visibilities.closeTransients("popouts");
-        if (!hasCurrent)
-            root.staysOpen = false;
     }
-    onCurrentNameChanged: root.staysOpen = false
 }

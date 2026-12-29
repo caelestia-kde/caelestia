@@ -176,8 +176,7 @@ Item {
                 const popouts = root.bar?.popouts;
                 if (!popouts)
                     return;
-                popouts.sourcePanel = "bar";
-                popouts.open("dockbgcontext", container);
+                popouts.open("dockbgcontext", container, "bar");
                 mouse.accepted = true;
             }
         }
@@ -298,8 +297,7 @@ Item {
                             const popouts = root.bar.popouts;
                             if (!popouts)
                                 return;
-                            popouts.sourcePanel = "bar";
-                            popouts.toggle("osiconcontext", launcherItem);
+                            popouts.toggle("osiconcontext", launcherItem, "bar");
                             return;
                         }
                         Visibilities.toggleLauncher("");

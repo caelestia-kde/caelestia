@@ -40,9 +40,9 @@ Item {
 
         onClicked: mouse => {
             if (mouse.button === Qt.LeftButton)
-                root.popouts.toggle("shortcuts", root, true);
+                root.popouts.toggle("shortcuts", root, "bar", true);
             else if (mouse.button === Qt.RightButton)
-                root.popouts.toggle("elementscontext", root, true);
+                root.popouts.toggle("elementscontext", root, "bar", true);
             mouse.accepted = true;
         }
     }
