@@ -22,7 +22,7 @@ Singleton {
     property int openDialogs: 0
     readonly property bool contextPopoutOpen: {
         for (const bar of bars.values())
-            if (bar?.popouts?.isContextPopout || (bar?.popouts?.staysOpen && bar?.popouts?.hasCurrent))
+            if (bar?.popouts?.isContextPopout || bar?.popouts?.isPinned)
                 return true;
         return false;
     }
@@ -174,19 +174,16 @@ Singleton {
             toggleLauncher("clipboard");
             return;
         }
-        if (popouts.hasCurrent && popouts.currentName === "clipboard") {
+        if (popouts.is("clipboard")) {
             popouts.close();
             return;
         }
         popouts.sourcePanel = "bar";
-        popouts.currentName = "clipboard";
         const icon = clipboardIcons.get(bar.screen.name);
         if (icon && icon.visible)
-            popouts.currentCenter = bar.isHorizontal ? icon.mapToItem(null, icon.width / 2, 0).x : icon.mapToItem(null, 0, icon.height / 2).y;
+            popouts.open("clipboard", icon, true);
         else
-            popouts.currentCenter = (bar.isHorizontal ? bar.screen.width : bar.screen.height) / 2;
-        popouts.staysOpen = true;
-        popouts.hasCurrent = true;
+            popouts.openAt("clipboard", { x: bar.screen.width / 2, y: bar.screen.height / 2 }, true);
     }
     function closeLauncher(): void {
         if (launcherScreen)
@@ -292,7 +289,7 @@ Singleton {
     }
     function closeContextPopouts(): void {
         for (const bar of bars.values())
-            if (bar?.popouts?.isContextPopout || (bar?.popouts?.staysOpen && bar?.popouts?.hasCurrent))
+            if (bar?.popouts?.isContextPopout || bar?.popouts?.isPinned)
                 bar.popouts.close();
     }
 

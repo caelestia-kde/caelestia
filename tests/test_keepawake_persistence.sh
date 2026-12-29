@@ -119,7 +119,7 @@ test_the_widget_opens_the_menu_rather_than_the_settings_card() {
 }
 
 test_the_menu_offers_every_mode_and_the_expiry() {
-    assert_file_contains "$MENU" 'currentName = "keepawakeexpiry"' \
+    assert_file_contains "$MENU" 'show("keepawakeexpiry")' \
         "the third entry hands off to the expiry picker"
     assert_file_contains "$MENU" 'IdleInhibitor.keepAwakeFor(' "the interval presets"
     assert_file_contains "$MENU" 'IdleInhibitor.setEnabled(' "the indefinite hold and off"

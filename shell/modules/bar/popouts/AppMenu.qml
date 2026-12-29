@@ -92,7 +92,7 @@ ColumnLayout {
 
     function openRecent(entry: var): void {
         Launch.exec(["xdg-open", entry.path]);
-        root.popouts.hasCurrent = false;
+        root.popouts.close();
     }
 
     function triggerNativeMenu(): void {
@@ -100,7 +100,7 @@ ColumnLayout {
         const x = root.popouts.isHorizontal ? Math.round(center) : Math.round(root.width);
         const y = root.popouts.isHorizontal ? Math.round(Tokens.sizes.bar.innerWidth) : Math.round(center);
         DesktopPort.windows.showAppMenu(root.activeWindow?.menuService ?? "", root.activeWindow?.menuObject ?? "", x, y, 0);
-        root.popouts.hasCurrent = false;
+        root.popouts.close();
     }
 
     function selectWorkspace(wsId: int): void {
@@ -109,7 +109,7 @@ ColumnLayout {
         }
         DesktopPort.workspaces.setDesktop(wsId);
         root.wsMenuOpen = false;
-        root.popouts.hasCurrent = false;
+        root.popouts.close();
     }
 
     onActiveWindowChanged: root.requestIcon()
@@ -270,7 +270,7 @@ ColumnLayout {
                         radius: minBtn.radius
                         onClicked: {
                             DesktopPort.windows.minimizeWindow(root.activeWindow.address);
-                            root.popouts.hasCurrent = false;
+                            root.popouts.close();
                         }
                     }
 
@@ -296,7 +296,7 @@ ColumnLayout {
                         onClicked: {
                             const isMax = Boolean(root.activeWindow.maximized);
                             DesktopPort.windows.maximizeWindow(root.activeWindow.address, !isMax, !isMax);
-                            root.popouts.hasCurrent = false;
+                            root.popouts.close();
                         }
                     }
 
@@ -322,7 +322,7 @@ ColumnLayout {
                         onClicked: {
                             const isFs = Boolean(root.activeWindow.fullscreen);
                             DesktopPort.windows.setFullscreen(root.activeWindow.address, !isFs);
-                            root.popouts.hasCurrent = false;
+                            root.popouts.close();
                         }
                     }
 
@@ -347,7 +347,7 @@ ColumnLayout {
                         radius: closeBtn.radius
                         onClicked: {
                             DesktopPort.windows.closeWindow(root.activeWindow.address);
-                            root.popouts.hasCurrent = false;
+                            root.popouts.close();
                         }
                     }
 
@@ -603,7 +603,7 @@ ColumnLayout {
                             const bin = root.appClass.split('.').pop() || root.appClass;
                             Launch.exec([bin]);
                         }
-                        root.popouts.hasCurrent = false;
+                        root.popouts.close();
                     }
                 }
 
@@ -643,7 +643,7 @@ ColumnLayout {
                     radius: allWinsRow.radius
                     onClicked: {
                         Visibilities.showAppWindows(root.appNames);
-                        root.popouts.hasCurrent = false;
+                        root.popouts.close();
                     }
                 }
 
@@ -718,7 +718,7 @@ ColumnLayout {
                         radius: winRow.radius
                         onClicked: {
                             DesktopPort.windows.focusWindow(winRow.modelData.address);
-                            root.popouts.hasCurrent = false;
+                            root.popouts.close();
                         }
                     }
 
@@ -776,11 +776,11 @@ ColumnLayout {
         fontScale: root.fontScale
         onAppChosen: address => {
             DesktopPort.windows.focusWindow(address);
-            root.popouts.hasCurrent = false;
+            root.popouts.close();
         }
         onLaunchRequested: entry => {
             Launch.launchEntry(entry);
-            root.popouts.hasCurrent = false;
+            root.popouts.close();
         }
     }
 
@@ -830,7 +830,7 @@ ColumnLayout {
                     radius: launcherRow.radius
                     onClicked: {
                         Visibilities.toggleLauncher("");
-                        root.popouts.hasCurrent = false;
+                        root.popouts.close();
                     }
                 }
 
@@ -869,7 +869,7 @@ ColumnLayout {
                     radius: nexusRow.radius
                     onClicked: {
                         WindowFactory.create();
-                        root.popouts.hasCurrent = false;
+                        root.popouts.close();
                     }
                 }
 
@@ -908,7 +908,7 @@ ColumnLayout {
                     radius: wallpaperRow.radius
                     onClicked: {
                         Visibilities.toggleLauncher("wallpaper");
-                        root.popouts.hasCurrent = false;
+                        root.popouts.close();
                     }
                 }
 

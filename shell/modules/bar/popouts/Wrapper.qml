@@ -8,6 +8,7 @@ import qs.components
 import qs.services
 import qs.modules.nexus
 import qs.modules.windowinfo
+import "Popouts.js" as Kinds
 
 Item {
     id: root
@@ -26,23 +27,24 @@ Item {
     readonly property bool currentIsContext: (content.item as Content)?.currentIsContext ?? false
     readonly property bool currentOwnsSurface: (content.item as Content)?.currentOwnsSurface ?? false
     readonly property real currentMargin: (content.item as Content)?.popoutMargin ?? Tokens.padding.large
-    readonly property bool blocksHoverNames: hasCurrent && !currentOwnsSurface && currentName !== "trayOverflow"
+    readonly property bool blocksHoverNames: hasCurrent && !currentOwnsSurface && !popoutState.is("trayOverflow")
     readonly property bool isContextPopout: hasCurrent && currentIsContext
     // hover previews and context menus are transient, so shoving panels around for
     // them feels jittery. The clock popout is deliberately NOT here — the calendar
     // is a real panel-sized popout and displaces notifications like audio/network do.
-    readonly property bool isDockPopout: currentName === "dockhover" || currentName === "greeter" || currentName === "activewindow" || currentName === "appmenu" || currentName === "github" || currentIsContext
+    readonly property bool isDockPopout: Kinds.isDockHugging(currentName) || currentIsContext
     property alias currentName: popoutState.currentName
     property alias hasCurrent: popoutState.hasCurrent
+    readonly property alias isPinned: popoutState.isPinned
     readonly property alias hoverSuppressed: popoutState.hoverSuppressed
     property alias sourcePanel: popoutState.sourcePanel
-    property alias staysOpen: popoutState.staysOpen
     property alias dockModel: popoutState.dockModel
     property alias tasksModel: popoutState.tasksModel
     property alias selectedClientAddress: popoutState.selectedClientAddress
     property alias currentCenter: popoutState.currentCenter
     property bool isPanelHorizontal: true
-    readonly property bool isDockPanelPopout: sourcePanel === "dockPanel" || (sourcePanel === "" && (currentName === "osiconcontext" || currentName === "dockcontext" || currentName === "dockbgcontext" || currentName === "dockhover"))
+    readonly property bool isDockPanelPopout: sourcePanel === "dockPanel" || (sourcePanel === "" && Kinds.isOverDockPanel(currentName))
+    readonly property bool isDockMenu: hasCurrent && Kinds.isDockMenu(currentName)
     property bool underSidebar: true
     property string detachedMode
     readonly property QtObject dummy: QtObject {}
@@ -68,8 +70,26 @@ Item {
         }
         setAnims(false);
     }
+    function open(name: string, anchor: var, pinned = false): void {
+        popoutState.open(name, anchor, pinned);
+    }
+    function openAt(name: string, point: var, pinned = false): void {
+        popoutState.openAt(name, point, pinned);
+    }
+    function toggle(name: string, anchor: var, pinned = false): void {
+        popoutState.toggle(name, anchor, pinned);
+    }
+    function show(name: string): void {
+        popoutState.show(name);
+    }
+    function recenter(anchor: var): void {
+        popoutState.recenter(anchor);
+    }
+    function is(name: string): bool {
+        return popoutState.is(name);
+    }
     function close(): void {
-        hasCurrent = false;
+        popoutState.close();
         detachedMode = "";
     }
 
@@ -77,7 +97,7 @@ Item {
     implicitHeight: nonAnimHeight
     focus: hasCurrent
     Keys.onEscapePressed: {
-        if (currentName === "wirelesspassword" && content.item) {
+        if (popoutState.is("wirelesspassword") && content.item) {
             const passwordPopout = (content.item as Content)?.children.find(c => c.name === "wirelesspassword");
             if (passwordPopout && passwordPopout.item) {
                 passwordPopout.item.closeDialog();
@@ -87,7 +107,7 @@ Item {
         close();
     }
     Keys.onPressed: event => {
-        if (currentName === "wirelesspassword") {
+        if (popoutState.is("wirelesspassword")) {
             event.accepted = false;
         }
     }
@@ -102,7 +122,7 @@ Item {
         onDetachRequested: mode => root.detach(mode)
     }
     Binding {
-        when: root.isDetached || (root.hasCurrent && (root.currentName === "wirelesspassword" || (root.currentName === "clock" && Countdowns.composing)))
+        when: root.isDetached || popoutState.is("wirelesspassword") || (popoutState.is("clock") && Countdowns.composing)
 
         target: QsWindow.window
         property: "WlrLayershell.keyboardFocus"

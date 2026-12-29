@@ -70,7 +70,6 @@ StyledRect {
     PopoutMouseArea {
         target: root
         popouts: root.popouts
-        isHorizontal: root.isHorizontal
         popoutName: "media"
         contextName: "mediacontext"
     }

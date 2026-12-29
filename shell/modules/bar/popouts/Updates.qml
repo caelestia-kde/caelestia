@@ -51,7 +51,7 @@ ColumnLayout {
 
     function hideIndicator(): void {
         BarPlacements.setShown("updateIndicator", false);
-        root.popouts.hasCurrent = false;
+        root.popouts.close();
     }
 
     width: Math.max(300 * scaleOffset, _isSidebarOpen ? (Visibilities.sidebarWidthFor(Tokens.sizes.sidebar.width) * scaleOffset) - Tokens.padding.extraLargeIncreased : 0)
@@ -184,7 +184,7 @@ ColumnLayout {
 
                     radius: parent.radius
                     onClicked: {
-                        root.popouts.hasCurrent = false;
+                        root.popouts.close();
                         WindowFactory.create(null, { initialPageIdx: "updates", initialSubPage: "updates" });
                     }
                 }

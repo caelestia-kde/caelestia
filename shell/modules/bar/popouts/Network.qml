@@ -72,7 +72,7 @@ ColumnLayout {
             NetworkConnection.passwordNetwork = networkSnapshot;
             root.passwordNetwork = networkSnapshot;
             root.openSection = "password";
-            root.popouts.currentName = "wirelesspassword";
+            root.popouts.show("wirelesspassword");
         });
     }
 

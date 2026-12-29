@@ -65,7 +65,7 @@ Item {
     readonly property bool keptOpen: (Config.dockPanel.persistent || dodgeEnabled) && !dodging
     readonly property int exclusiveZone: Config.dockPanel.reserveSpace && !disabled && !dodgeEnabled && (Config.dockPanel.persistent || visibilities.dockPanel) ? (contentThickness + islandMargin) : (isIsland ? 0 : Config.border.thickness)
     readonly property int visualThickness: !disabled && (Config.dockPanel.persistent || visibilities.dockPanel || shouldBeVisible || root.visible) ? (contentThickness + islandMargin) : (isIsland ? 0 : Config.border.thickness)
-    readonly property bool popoutActiveOnDock: Boolean(popouts && (popouts.hasCurrent || popouts.offsetScale < 0.99) && (popouts.sourcePanel === "dockPanel" || (popouts.sourcePanel === "" && popouts.isDockPanelPopout)))
+    readonly property bool popoutActiveOnDock: Boolean(popouts && (popouts.hasCurrent || popouts.offsetScale < 0.99) && popouts.isDockPanelPopout)
     readonly property int magReach: 0
     readonly property bool shouldBeVisible: !fullscreen && !disabled && !visibilities.overview && (keptOpen || visibilities.dockPanel || hovered || popoutActiveOnDock || (hasLauncher && visibilities.launcher))
     property bool pointerInReach: false
@@ -108,8 +108,8 @@ Item {
     }
 
     onIsLauncherHoveredChanged: {
-        if (isLauncherHovered && root.popouts && root.popouts.hasCurrent && root.popouts.currentName === "dockhover")
-            root.popouts.hasCurrent = false;
+        if (isLauncherHovered && root.popouts && root.popouts.is("dockhover"))
+            root.popouts.close();
     }
 
     width: clampedWidth
@@ -172,11 +172,7 @@ Item {
                     if (!root.popouts)
                         return;
                     root.popouts.sourcePanel = "dockPanel";
-                    root.popouts.currentName = "dockbgcontext";
-                    root.popouts.currentCenter = root.isHorizontal
-                        ? container.mapToItem(null, mouse.x, 0).x
-                        : (container.mapToItem(null, 0, mouse.y).y ?? 0);
-                    root.popouts.hasCurrent = true;
+                    root.popouts.openAt("dockbgcontext", container.mapToItem(null, mouse.x, mouse.y));
                     mouse.accepted = true;
                 }
             }
@@ -221,24 +217,16 @@ Item {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
 
                         onEntered: {
-                            if (root.popouts && root.popouts.hasCurrent && root.popouts.currentName === "dockhover")
-                                root.popouts.hasCurrent = false;
+                            if (root.popouts && root.popouts.is("dockhover"))
+                                root.popouts.close();
                         }
 
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
                                 if (!root.popouts)
                                     return;
-                                if (root.popouts.hasCurrent && root.popouts.currentName === "osiconcontext") {
-                                    root.popouts.hasCurrent = false;
-                                } else {
-                                    root.popouts.sourcePanel = "dockPanel";
-                                    root.popouts.currentName = "osiconcontext";
-                                    root.popouts.currentCenter = root.isHorizontal
-                                        ? launcherButton.mapToItem(null, launcherButton.width / 2, 0).x
-                                        : (launcherButton.mapToItem(null, 0, launcherButton.height / 2).y ?? 0);
-                                    root.popouts.hasCurrent = true;
-                                }
+                                root.popouts.sourcePanel = "dockPanel";
+                                root.popouts.toggle("osiconcontext", launcherButton);
                                 return;
                             }
                             Visibilities.toggleLauncher("");

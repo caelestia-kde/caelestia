@@ -24,7 +24,7 @@ Item {
 
         anchors.centerIn: parent
         text: "toggle_on"
-        color: (root.popouts.hasCurrent && (root.popouts.currentName === "shortcuts" || root.popouts.currentName === "elementscontext"))
+        color: (root.popouts.is("shortcuts") || root.popouts.is("elementscontext"))
             ? Colours.palette.m3onSecondaryContainer
             : Colours.palette.m3primary
         fontStyle: Tokens.font.icon.builders.medium.weight(Font.Medium).build()
@@ -39,27 +39,10 @@ Item {
         cursorShape: Qt.PointingHandCursor
 
         onClicked: mouse => {
-            if (mouse.button === Qt.LeftButton) {
-                if (root.popouts.hasCurrent && root.popouts.currentName === "shortcuts") {
-                    root.popouts.currentName = "";
-                    root.popouts.hasCurrent = false;
-                } else {
-                    root.popouts.currentName = "shortcuts";
-                    root.popouts.currentCenter = root.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
-                    root.popouts.hasCurrent = true;
-                    root.popouts.staysOpen = true;
-                }
-            } else if (mouse.button === Qt.RightButton) {
-                if (root.popouts.hasCurrent && root.popouts.currentName === "elementscontext") {
-                    root.popouts.currentName = "";
-                    root.popouts.hasCurrent = false;
-                } else {
-                    root.popouts.currentName = "elementscontext";
-                    root.popouts.currentCenter = root.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
-                    root.popouts.hasCurrent = true;
-                    root.popouts.staysOpen = true;
-                }
-            }
+            if (mouse.button === Qt.LeftButton)
+                root.popouts.toggle("shortcuts", root, true);
+            else if (mouse.button === Qt.RightButton)
+                root.popouts.toggle("elementscontext", root, true);
             mouse.accepted = true;
         }
     }

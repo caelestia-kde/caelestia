@@ -30,7 +30,7 @@ Item {
 
     function close(): void {
         if (root.popouts)
-            root.popouts.hasCurrent = false;
+            root.popouts.close();
     }
 
     function activateCurrent(): void {
@@ -62,7 +62,7 @@ Item {
 
     Connections {
         function onHasCurrentChanged(): void {
-            if (root.popouts?.hasCurrent && root.popouts?.currentName === "clipboard") {
+            if (root.popouts?.is("clipboard")) {
                 Clipboard.reload();
                 search.forceActiveFocus();
                 keyboardRetry.restart();
@@ -74,7 +74,7 @@ Item {
 
     Connections {
         function onActiveChanged(): void {
-            if (root.Window.window?.active && root.popouts?.hasCurrent && root.popouts?.currentName === "clipboard")
+            if (root.Window.window?.active && root.popouts?.is("clipboard"))
                 keyboardRetry.restart();
         }
 
@@ -87,7 +87,7 @@ Item {
         interval: 60
 
         onTriggered: {
-            if (root.popouts?.hasCurrent && root.popouts?.currentName === "clipboard" && !search.activeFocus)
+            if (root.popouts?.is("clipboard") && !search.activeFocus)
                 search.forceActiveFocus();
         }
     }

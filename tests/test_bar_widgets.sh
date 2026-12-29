@@ -277,7 +277,7 @@ test_the_tray_arrow_opens_a_hidden_icons_panel() {
         "the chevron stays hidden when the overflow box is empty"
     assert_file_contains "$TRAY" 'function closeEmptyOverflow(): void' \
         "the overflow box closes when a drag ends or its last item leaves and it is empty"
-    assert_file_contains "$TRAY" 'popouts.currentName = "trayOverflow"' \
+    assert_file_contains "$TRAY" 'popouts.open("trayOverflow"' \
         "clicking the arrow should open the overflow panel"
     assert_file_contains "$POPOUTS" 'name: "trayOverflow"' \
         "the popout registry needs an entry for the overflow panel"
@@ -315,7 +315,7 @@ test_the_tray_arrow_opens_a_hidden_icons_panel() {
         "and so is the updates indicator"
     assert_file_contains "$TRAY" 'function followBox(): void {' \
         "the box is drawn from the chevron's place, so that place is read again when it moves"
-    assert_file_contains "$TRAY" 'if (root.popouts && root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow")' \
+    assert_file_contains "$TRAY" 'if (root.popouts && root.popouts.is("trayOverflow"))' \
         "and only while the box is the popout that is open"
     assert_file_contains "$TRAY" 'onWidthChanged: root.followBox()' \
         "an icon leaving the tray makes the bar room for one fewer, and the box moves with the chevron"
@@ -930,7 +930,7 @@ test_the_box_is_the_size_its_cells_are() {
     assert_file_contains "$content_window" 'vAnchor: popoutBg.isFloatingTray ? "none" : panels.popoutsWrapper.vAnchor' \
         "blurring all four rounded corners of the floating box"
     local wrapper="$REPO_ROOT/shell/modules/bar/popouts/Wrapper.qml"
-    assert_file_contains "$wrapper" 'readonly property bool blocksHoverNames: hasCurrent && !currentOwnsSurface && currentName !== "trayOverflow"' \
+    assert_file_contains "$wrapper" 'readonly property bool blocksHoverNames: hasCurrent && !currentOwnsSurface && !popoutState.is("trayOverflow")' \
         "and hover names stay active while the floating tray box is open"
     assert_file_contains "$TRAY_OVERFLOW" 'anchors.centerIn: parent
                     visible: !widgetCell.isIcon' \
@@ -966,7 +966,7 @@ test_inline_tray_arrow_stays_fixed_while_resizing() {
         "the inline icons surface follows the animated tray width instead of a separate reveal animation"
     assert_file_not_contains "$TRAY" 'layoutSlide' \
         "no separate layoutSlide animation fights BarZone width animation"
-    assert_file_contains "$TRAY" 'readonly property bool overflowOpen: Boolean(root.popouts && root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow")' \
+    assert_file_contains "$TRAY" 'readonly property bool overflowOpen: Boolean(root.popouts && root.popouts.is("trayOverflow"))' \
         "modern tray tracks whether its overflow popout is open"
     assert_file_contains "$TRAY" 'return root.overflowOpen ? (base + 180) % 360 : base;' \
         "modern tray arrow flips 180 degrees when its overflow popout opens"
@@ -976,19 +976,19 @@ test_inline_tray_arrow_stays_fixed_while_resizing() {
 }
 
 test_appmenu_and_pinned_popouts_stay_open_until_dismissed() {
-    assert_file_contains "$APPMENU" 'popouts.staysOpen = true;' \
-        "appmenu sets staysOpen so pointer exit does not close it"
-    assert_file_contains "$REPO_ROOT/shell/modules/bar/components/StatusIcon.qml" 'root.popouts.staysOpen = true;' \
-        "status icon popouts set staysOpen so pointer exit does not close them"
-    assert_file_contains "$BAR" 'if (popouts.staysOpen && popouts.hasCurrent)' \
+    assert_file_contains "$APPMENU" 'popouts.open(name, root, true);' \
+        "appmenu opens itself pinned so pointer exit does not close it"
+    assert_file_contains "$REPO_ROOT/shell/modules/bar/components/StatusIcon.qml" 'root.popouts.toggle(root.popoutName, root, true);' \
+        "status icon popouts open pinned so pointer exit does not close them"
+    assert_file_contains "$BAR" 'if (popouts.isPinned)' \
         "bar hover routing must not swap out a pinned popout"
-    assert_file_contains "$INTERACTIONS" 'if (popouts.staysOpen)' \
+    assert_file_contains "$INTERACTIONS" 'if (popouts.isPinned)' \
         "the auto-hide timer must not dismiss a pinned popout"
-    assert_file_contains "$CONTENT_WINDOW" '(panels.popouts.staysOpen && panels.popouts.hasCurrent)' \
+    assert_file_contains "$CONTENT_WINDOW" 'panels.popouts.isPinned' \
         "pinned popouts must be recognized as transient overlays so the input mask covers the screen"
-    assert_file_contains "$VISIBILITIES" 'bar?.popouts?.staysOpen && bar?.popouts?.hasCurrent' \
+    assert_file_contains "$VISIBILITIES" 'bar?.popouts?.isPinned' \
         "visibilities must broadcast pinned popout presence across all screens for dismissal"
-    assert_file_contains "$INTERACTIONS" 'const boxOpen = popouts.staysOpen && popouts.hasCurrent;' \
+    assert_file_contains "$INTERACTIONS" 'const boxOpen = popouts.isPinned;' \
         "interactions must track pinned popouts as dismissible boxes on outside click"
 }
 
@@ -1128,7 +1128,7 @@ test_tray_hover_popout_needs_the_modern_style_and_its_preview_scale_is_wired() {
         "hovering the tray box opens its popout only where the box is the popout"
     assert_file_contains "$TRAY" 'if (hovered && root.canOpenOnHover())' \
         "the arrow asks that guard before opening"
-    assert_file_contains "$TRAY" 'p.hoverSuppressed || p.isContextPopout || p.sidebarOpen || (p.staysOpen && p.hasCurrent)' \
+    assert_file_contains "$TRAY" 'p.hoverSuppressed || p.isContextPopout || p.sidebarOpen || p.isPinned' \
         "hovering never replaces a context menu, sidebar, or a box the user pinned open"
     assert_file_contains "$REPO_ROOT/shell/modules/nexus/pages/panels/taskbar/BarTray.qml" 'enabled: root.cfg.tray.compact && root.cfg.tray.style === "box"' \
         "the setting is greyed out when the tray expands inline instead"

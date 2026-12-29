@@ -125,7 +125,7 @@ ColumnLayout {
         icon: "open_in_new"
 
         onClicked: {
-            root.popouts.hasCurrent = false;
+            root.popouts.close();
             Qt.openUrlExternally("https://github.com/" + root.username);
         }
     }

@@ -30,7 +30,7 @@ Item {
     readonly property real iconSize: Math.floor(configuredItemSize * 0.85 / 2) * 2
     readonly property bool launcherShown: Config.bar.dock.showLauncher
     readonly property int launcherSlots: launcherShown ? 1 : 0
-    readonly property bool contextMenuOpen: Boolean(bar.popouts && bar.popouts.hasCurrent && (bar.popouts.currentName === "dockcontext" || bar.popouts.currentName === "dockbgcontext" || bar.popouts.currentName === "osiconcontext"))
+    readonly property bool contextMenuOpen: Boolean(bar.popouts && bar.popouts.isDockMenu)
     readonly property string screenName: (root.bar && root.bar.screen) ? root.bar.screen.name : ""
     readonly property bool startupComplete: dockList.startupComplete
 
@@ -46,7 +46,7 @@ Item {
         const visibleSpan = isHorizontal ? dockList.width : dockList.height;
 
         if (adjustedPos < -itemSize || adjustedPos > visibleSpan + itemSize) {
-            bar.popouts.hasCurrent = false;
+            bar.popouts.close();
             return;
         }
 
@@ -177,9 +177,7 @@ Item {
                 if (!popouts)
                     return;
                 popouts.sourcePanel = "bar";
-                popouts.currentName = "dockbgcontext";
-                popouts.currentCenter = bar.isHorizontal ? container.mapToItem(null, container.width / 2, 0).x : (container.mapToItem(null, 0, container.height / 2).y ?? 0);
-                popouts.hasCurrent = true;
+                popouts.open("dockbgcontext", container);
                 mouse.accepted = true;
             }
         }
@@ -300,14 +298,8 @@ Item {
                             const popouts = root.bar.popouts;
                             if (!popouts)
                                 return;
-                            if (popouts.hasCurrent && popouts.currentName === "osiconcontext") {
-                                popouts.hasCurrent = false;
-                            } else {
-                                popouts.sourcePanel = "bar";
-                                popouts.currentName = "osiconcontext";
-                                popouts.currentCenter = root.bar.isHorizontal ? launcherItem.mapToItem(null, width / 2, 0).x : (launcherItem.mapToItem(null, 0, height / 2).y ?? 0);
-                                popouts.hasCurrent = true;
-                            }
+                            popouts.sourcePanel = "bar";
+                            popouts.toggle("osiconcontext", launcherItem);
                             return;
                         }
                         Visibilities.toggleLauncher("");
@@ -323,8 +315,8 @@ Item {
                     HoverHandler {
                         enabled: !root.contextMenuOpen
                         onHoveredChanged: {
-                            if (hovered && bar.popouts.currentName === "dockhover")
-                                bar.popouts.hasCurrent = false;
+                            if (hovered && bar.popouts.is("dockhover"))
+                                bar.popouts.close();
                         }
                     }
                 }

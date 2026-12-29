@@ -204,7 +204,7 @@ Item {
 
                 Connections {
                     function onHasCurrentChanged(): void {
-                        if (root.popouts.hasCurrent && trayMenu.shouldBeActive)
+                        if (root.popouts.is(name))
                             trayMenu.reloadPopout();
                     }
 

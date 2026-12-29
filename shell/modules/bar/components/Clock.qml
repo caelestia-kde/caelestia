@@ -68,20 +68,9 @@ StyledRect {
         return root.font.width(scale * 100).letterSpacing(scale).build();
     }
 
-    function centerFor(): real {
-        return root.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
-    }
-
     function openPopout(name: string): void {
-        const popouts = root.popouts;
-        if (!popouts)
-            return;
-
-        popouts.currentName = name;
-        popouts.currentCenter = root.centerFor();
-        popouts.hasCurrent = true;
-        if (name === "clock")
-            popouts.staysOpen = true;
+        if (root.popouts)
+            root.popouts.open(name, root, name === "clock");
     }
 
     function refreshSw(): void {
@@ -139,8 +128,8 @@ StyledRect {
         }
 
         function onCloseRequested(): void {
-            if (root.popouts && root.popouts.currentName === "clock")
-                root.popouts.hasCurrent = false;
+            if (root.popouts && root.popouts.is("clock"))
+                root.popouts.close();
         }
 
         target: Chrono
@@ -162,14 +151,14 @@ StyledRect {
                 return;
 
             if (mouse.button === Qt.RightButton) {
-                if (popouts.hasCurrent && popouts.currentName === "clockcontext") {
-                    popouts.hasCurrent = false;
+                if (popouts.is("clockcontext")) {
+                    popouts.close();
                 } else {
                     root.openPopout("clockcontext");
                 }
             } else if (mouse.button === Qt.LeftButton) {
-                if (popouts.hasCurrent && (popouts.currentName === "clock" || popouts.currentName === "clockcontext")) {
-                    popouts.hasCurrent = false;
+                if (popouts.is("clock") || popouts.is("clockcontext")) {
+                    popouts.close();
                 } else if (Config.bar.popouts.clock) {
                     root.openPopout("clock");
                 }

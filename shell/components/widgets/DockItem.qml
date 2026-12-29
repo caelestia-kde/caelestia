@@ -132,15 +132,11 @@ Item {
     function openDockHover(): void {
         if (!root.popouts || root.popouts.hoverSuppressed || !root.previewOnHover)
             return;
-        if (root.popouts.hasCurrent && (root.popouts.currentName === "dockcontext" || root.popouts.currentName === "dockbgcontext" || root.popouts.currentName === "osiconcontext"))
+        if (root.popouts.isDockMenu)
             return;
         root.popouts.sourcePanel = root.sourcePanel;
-        root.popouts.currentName = "dockhover";
-        root.popouts.currentCenter = root.isHorizontal
-            ? delegateItem.mapToItem(null, delegateItem.width / 2, 0).x
-            : (delegateItem.mapToItem(null, 0, delegateItem.height / 2).y ?? 0);
         root.popouts.dockModel = root.tile;
-        root.popouts.hasCurrent = true;
+        root.popouts.open("dockhover", delegateItem);
     }
     function openDockHoverIfHovered(): void {
         if (root.isHovered)
@@ -447,12 +443,8 @@ Item {
                     root.activateRequested();
                 } else if (mouse.button === Qt.RightButton && root.popouts) {
                     root.popouts.sourcePanel = root.sourcePanel;
-                    root.popouts.currentName = "dockcontext";
-                    root.popouts.currentCenter = root.isHorizontal
-                        ? delegateItem.mapToItem(null, delegateItem.width / 2, 0).x
-                        : (delegateItem.mapToItem(null, 0, delegateItem.height / 2).y ?? 0);
                     root.popouts.dockModel = root.tile;
-                    root.popouts.hasCurrent = true;
+                    root.popouts.open("dockcontext", delegateItem);
                 }
             }
 

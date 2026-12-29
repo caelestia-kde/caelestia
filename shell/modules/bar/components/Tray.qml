@@ -59,7 +59,7 @@ Item {
     readonly property int barThickness: BarWidgets.barThickness
 
     readonly property bool hasOverflow: (root.showTrayIcons && TrayRegistry.overflowCount > 0) || BarWidgets.overflowWidgets(Config.bar).length > 0
-    readonly property bool overflowOpen: Boolean(root.popouts && root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow")
+    readonly property bool overflowOpen: Boolean(root.popouts && root.popouts.is("trayOverflow"))
     readonly property bool showArrow: Config.bar.tray.compact && root.hasOverflow
 
     readonly property real nonAnimHeight: {
@@ -134,55 +134,42 @@ Item {
         return pos >= center - size / 2 - root.spacing && pos <= center + size / 2 + root.spacing;
     }
 
-    function anchor(): real {
-        if (expandIcon.item) {
-            return root.isHorizontal
-                ? expandIcon.item.mapToItem(null, expandIcon.item.width / 2, 0).x
-                : expandIcon.item.mapToItem(null, 0, expandIcon.item.height / 2).y;
-        }
-        return root.isHorizontal ? root.mapToItem(null, root.width / 2, 0).x : root.mapToItem(null, 0, root.height / 2).y;
+    // The overflow box centres on the arrow when it is drawn, and on the tray otherwise.
+    function overflowAnchor(): var {
+        return expandIcon.item ?? root;
     }
 
     function followBox(): void {
-        if (root.popouts && root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow")
+        if (root.popouts && root.popouts.is("trayOverflow"))
             Qt.callLater(() => {
-                if (root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow")
-                    root.popouts.currentCenter = root.anchor();
+                if (root.popouts.is("trayOverflow"))
+                    root.popouts.recenter(root.overflowAnchor());
             });
     }
 
     function openOverflow(): void {
-        if (!root.popouts)
+        if (!root.popouts || root.popouts.is("trayOverflow"))
             return;
-        if (root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow")
-            return;
-        root.popouts.currentName = "trayOverflow";
-        root.popouts.currentCenter = root.anchor();
-        root.popouts.hasCurrent = true;
+        root.popouts.open("trayOverflow", root.overflowAnchor());
     }
 
     function canOpenOnHover(): bool {
         if (!Config.bar.popouts.tray || root.inlineMode || !root.hasOverflow || TrayDrag.active)
             return false;
         const p = root.popouts;
-        if (!p || p.hoverSuppressed || p.isContextPopout || p.sidebarOpen || (p.staysOpen && p.hasCurrent))
+        if (!p || p.hoverSuppressed || p.isContextPopout || p.sidebarOpen || p.isPinned)
             return false;
         return true;
     }
 
     function openIcons(): void {
-        if (!root.popouts)
-            return;
-        root.popouts.currentName = "trayicons";
-        root.popouts.currentCenter = root.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
-        root.popouts.hasCurrent = true;
+        if (root.popouts)
+            root.popouts.open("trayicons", root);
     }
 
     function closeEmptyOverflow(): void {
-        if (root.popouts && root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow") {
-            root.popouts.staysOpen = false;
-            root.popouts.hasCurrent = false;
-        }
+        if (root.popouts && root.popouts.is("trayOverflow"))
+            root.popouts.close();
     }
 
     function toggleOverflow(): void {
@@ -199,16 +186,15 @@ Item {
         if (!root.popouts)
             return;
 
-        if (root.popouts.hasCurrent && root.popouts.currentName === "trayOverflow") {
-            root.popouts.hasCurrent = false;
+        if (root.popouts.is("trayOverflow")) {
+            root.popouts.close();
             return;
         }
 
         if (!root.hasOverflow)
             return;
 
-        root.openOverflow();
-        root.popouts.staysOpen = true;
+        root.popouts.open("trayOverflow", root.overflowAnchor(), true);
     }
 
     function nearTray(x: real, y: real): bool {

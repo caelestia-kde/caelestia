@@ -75,7 +75,7 @@ ColumnLayout {
         NetworkConnection.passwordNetwork = null;
 
         if (root.popouts.currentName === "wirelesspassword") {
-            root.popouts.currentName = "network";
+            root.popouts.show("network");
         }
     }
 
@@ -121,7 +121,7 @@ ColumnLayout {
                 connectButton.hasError = false;
                 passwordContainer.passwordBuffer = "";
                 NetworkConnection.passwordNetwork = null;
-                root.popouts.currentName = "network";
+                root.popouts.show("network");
             }
         }
 
@@ -612,7 +612,7 @@ ColumnLayout {
                     passwordContainer.passwordBuffer = "";
                     root.connectingSsid = "";
                     NetworkConnection.passwordNetwork = null;
-                    root.popouts.hasCurrent = false;
+                    root.popouts.close();
                     resetPopoutTimer.start();
                 }
             }
@@ -625,7 +625,7 @@ ColumnLayout {
         interval: 350
         onTriggered: {
             if (root.popouts.currentName === "wirelesspassword") {
-                root.popouts.currentName = "network";
+                root.popouts.show("network");
             }
         }
     }

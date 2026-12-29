@@ -74,27 +74,22 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
 
         onPositionChanged: {
-            if (root.bar.popouts.hasCurrent && (root.bar.popouts.currentName === "greetercontext" || root.bar.popouts.staysOpen)) return;
+            if (root.bar.popouts.is("greetercontext") || root.bar.popouts.isPinned) return;
             const popouts = root.bar.popouts;
-            if (popouts.hasCurrent && popouts.currentName !== "greeter" && popouts.currentName !== "activewindow")
-                popouts.hasCurrent = false;
+            if (!popouts.is("greeter") && !popouts.is("activewindow"))
+                popouts.close();
         }
         onClicked: mouse => {
             const popouts = root.bar.popouts;
             if (mouse.button === Qt.RightButton) {
-                popouts.currentName = "greetercontext";
-                popouts.currentCenter = bar.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
-                popouts.hasCurrent = true;
+                popouts.open("greetercontext", root);
             } else if (mouse.button === Qt.LeftButton) {
-                if (popouts.hasCurrent && (popouts.currentName === "greeter" || popouts.currentName === "activewindow")) {
-                    popouts.hasCurrent = false;
+                if (popouts.is("greeter") || popouts.is("activewindow")) {
+                    popouts.close();
                 } else if (Config.bar.popouts.greeter && !Config.bar.greeter.showOnHover) {
-                    popouts.currentName = "greeter";
-                    popouts.currentCenter = bar.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
-                    popouts.hasCurrent = true;
-                    popouts.staysOpen = true;
-                } else if (popouts.hasCurrent && popouts.currentName === "greetercontext") {
-                    popouts.hasCurrent = false;
+                    popouts.open("greeter", root, true);
+                } else if (popouts.is("greetercontext")) {
+                    popouts.close();
                 }
             }
         }

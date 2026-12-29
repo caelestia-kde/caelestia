@@ -24,7 +24,7 @@ ColumnLayout {
     ]
 
     function close(): void {
-        root.popouts.hasCurrent = false;
+        root.popouts.close();
     }
 
     function pick(seconds: int): void {
@@ -79,7 +79,7 @@ ColumnLayout {
                 label: qsTr("Keep awake until expiration date and time")
                 checked: IdleInhibitor.mode === IdleInhibitor.modeUntil
                 hint: IdleInhibitor.mode === IdleInhibitor.modeUntil && IdleInhibitor.expiresAt ? Time.shortDateTime(IdleInhibitor.expiresAt) : ""
-                onActivated: root.popouts.currentName = "keepawakeexpiry"
+                onActivated: root.popouts.show("keepawakeexpiry")
             }
 
             MenuRow {
@@ -114,7 +114,7 @@ ColumnLayout {
             MenuRow {
                 label: qsTr("Settings")
                 icon: "settings"
-                onActivated: root.popouts.currentName = "keepawakecontext"
+                onActivated: root.popouts.show("keepawakecontext")
             }
         }
     }

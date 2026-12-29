@@ -234,7 +234,7 @@ ColumnLayout {
             radius: parent.radius
 
             onClicked: {
-                root.popouts.hasCurrent = false;
+                root.popouts.close();
                 WindowFactory.create(null, {
                     initialPageIdx: "panels",
                     initialSubPage: "barTray"

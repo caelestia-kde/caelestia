@@ -58,7 +58,7 @@ StyledRect {
     readonly property bool showTitle: Config.bar.appmenu.showTitle && !root.isCompact
     readonly property bool showIcon: Config.bar.appmenu.showIcon
     readonly property bool showChevron: Config.bar.appmenu.showChevron && !root.isCompact
-    readonly property bool isPopoutOpen: Boolean(root.popouts?.hasCurrent && (root.popouts?.currentName === "appmenu" || root.popouts?.currentName === "appmenucontext"))
+    readonly property bool isPopoutOpen: Boolean(root.popouts?.is("appmenu") || root.popouts?.is("appmenucontext"))
     readonly property string tooltipText: {
         if (!root.hasActiveWindow)
             return qsTr("App menu (Desktop)");
@@ -72,12 +72,6 @@ StyledRect {
             WinIcons.request(root.appClass, root.windowTitle, root.activeWindow.pid ?? 0, String(root.activeWindow.address));
     }
 
-    function centerFor(): real {
-        return root.isHorizontal
-            ? root.mapToItem(null, root.implicitWidth / 2, 0).x
-            : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
-    }
-
     function openPopout(name: string): void {
         const popouts = root.popouts;
         if (!popouts)
@@ -85,10 +79,7 @@ StyledRect {
 
         if (popouts.selectedClientAddress !== undefined)
             popouts.selectedClientAddress = root.activeWindow?.address ?? "";
-        popouts.currentName = name;
-        popouts.currentCenter = root.centerFor();
-        popouts.hasCurrent = true;
-        popouts.staysOpen = true;
+        popouts.open(name, root, true);
     }
 
     visible: enabled && (!Config.bar.appmenu.autoHide || root.hasActiveWindow)
@@ -119,8 +110,8 @@ StyledRect {
                 return;
 
             if (mouse.button === Qt.RightButton) {
-                if (popouts.hasCurrent && popouts.currentName === "appmenucontext") {
-                    popouts.hasCurrent = false;
+                if (popouts.is("appmenucontext")) {
+                    popouts.close();
                 } else {
                     root.openPopout("appmenucontext");
                 }
@@ -132,8 +123,8 @@ StyledRect {
                     Launch.exec([bin]);
                 }
             } else {
-                if (popouts.hasCurrent && (popouts.currentName === "appmenu" || popouts.currentName === "appmenucontext")) {
-                    popouts.hasCurrent = false;
+                if (popouts.is("appmenu") || popouts.is("appmenucontext")) {
+                    popouts.close();
                 } else if (Config.bar.popouts.appmenu) {
                     root.openPopout("appmenu");
                 }

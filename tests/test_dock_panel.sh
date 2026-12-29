@@ -555,7 +555,7 @@ test_dock_item_does_not_dismiss_preview_on_icon_exit() {
         "hovering a dock item must open its preview popout"
     assert_not_contains "$item" 'onExited:' \
         "leaving a dock icon must not close dockhover before the pointer can reach the preview"
-    assert_contains "$bar" 'popouts.currentName === "dockhover"' \
+    assert_contains "$bar" 'popouts.is("dockhover")' \
         "bar hover routing must keep dockhover open when the pointer moves toward the preview"
 }
 

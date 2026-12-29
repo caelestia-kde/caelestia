@@ -260,7 +260,7 @@ StackView {
                                                 }));
                                             else {
                                                 item.modelData.triggered();
-                                                root.popouts.hasCurrent = false;
+                                                root.popouts.close();
                                             }
                                         }
                                     }

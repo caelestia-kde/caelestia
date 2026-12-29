@@ -194,7 +194,7 @@ CustomMouseArea {
 
         const grabActive = root.focusGrab && (root.focusGrab.active || popouts.isDetached);
         const menuOpen = Visibilities.contextPopoutOpen;
-        const boxOpen = popouts.staysOpen && popouts.hasCurrent;
+        const boxOpen = popouts.isPinned;
 
         if (grabActive || menuOpen || boxOpen) {
             let inside = false;
@@ -213,7 +213,7 @@ CustomMouseArea {
                 if (menuOpen)
                     Visibilities.closeContextPopouts();
                 if (boxOpen)
-                    popouts.hasCurrent = false;
+                    popouts.close();
             }
         }
     }
@@ -418,7 +418,7 @@ CustomMouseArea {
                 visibilities.dashboard = false;
         }
 
-        const isDockPopout = popouts.sourcePanel === "dockPanel" || popouts.isDockPanelPopout;
+        const isDockPopout = popouts.isDockPanelPopout;
         const inCallingPanel = isDockPopout ? inDockPanelArea(x, y, true) : inBarArea(x, y);
 
         if (inCallingPanel) {
@@ -513,18 +513,18 @@ CustomMouseArea {
         onTriggered: {
             if (popouts.isContextPopout || panels.popoutsWrapper.hovered)
                 return;
-            if (popouts.staysOpen)
+            if (popouts.isPinned)
                 return;
             // A drag out of the bar opens the box under the pointer, which is
             // outside every panel until the pointer reaches it: taking the panel
             // away mid-gesture would leave the drag with nothing to land on.
             if (TrayDrag.active)
                 return;
-            const isDockPopout = popouts.sourcePanel === "dockPanel" || popouts.isDockPanelPopout;
+            const isDockPopout = popouts.isDockPanelPopout;
             if (isDockPopout && root.containsMouse && (inDockPanelArea(root.mouseX, root.mouseY, true) || inLeftPanel(panels.popoutsWrapper, root.mouseX, root.mouseY)))
                 return;
             if (!TrayRegistry.isTrayPopout(popouts.currentName) || ((popouts.current as StackView)?.depth ?? 0) <= 1) {
-                popouts.hasCurrent = false;
+                popouts.close();
                 bar.closeTray();
             }
         }
@@ -596,7 +596,7 @@ CustomMouseArea {
         function onPointerHoveredChanged(): void {
             if (!root.dockPanel)
                 return;
-            const isDockPopout = popouts.sourcePanel === "dockPanel" || popouts.isDockPanelPopout;
+            const isDockPopout = popouts.isDockPanelPopout;
             if (!isDockPopout)
                 return;
 

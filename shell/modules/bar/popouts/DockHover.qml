@@ -40,7 +40,7 @@ StyledRect {
             return;
 
         if (remaining.length === 0 && !root.model.isPinned) {
-            root.popouts.hasCurrent = false;
+            root.popouts.close();
             return;
         }
 
@@ -83,7 +83,7 @@ StyledRect {
                     if (root.model && root.model.entry)
                         Launch.launchEntry(root.model.entry);
 
-                    root.popouts.hasCurrent = false;
+                    root.popouts.close();
                 }
             }
             RowLayout {
@@ -178,7 +178,7 @@ StyledRect {
                             if (card.modelData.address) {
                                 DesktopPort.windows.focusWindow(String(card.modelData.address));
                             }
-                            root.popouts.hasCurrent = false;
+                            root.popouts.close();
                         }
                     }
                     ColumnLayout {

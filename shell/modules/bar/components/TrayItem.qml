@@ -39,9 +39,7 @@ BarIcon {
 
     onContextMenuRequested: {
         if (root.hasMenuEntries && root.popouts) {
-            root.openPopout(root.popoutName);
-            if (root.popouts.hasCurrent && root.popouts.currentName === root.popoutName)
-                root.popouts.staysOpen = true;
+            root.popouts.toggle(root.popoutName, root, true);
         } else if (root.modelData) {
             root.modelData.secondaryActivate();
         }

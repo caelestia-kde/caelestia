@@ -40,7 +40,7 @@ BarIcon {
     onActivated: {
         if (root.iconId === "notifications") {
             if (root.popouts)
-                root.popouts.hasCurrent = false;
+                root.popouts.close();
 
             const vis = root.bar?.visibilities ?? Visibilities.getForActive();
             vis.sidebar = !vis.sidebar;
@@ -50,13 +50,8 @@ BarIcon {
             return;
         }
 
-        if (root.popouts && root.popouts.hasCurrent && root.popouts.currentName === root.popoutName) {
-            root.popouts.hasCurrent = false;
-            return;
-        }
-        root.openPopout(root.popoutName);
         if (root.popouts)
-            root.popouts.staysOpen = true;
+            root.popouts.toggle(root.popoutName, root, true);
     }
 
     onContextMenuRequested: root.openPopout("statusiconscontext")

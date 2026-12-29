@@ -83,7 +83,7 @@ ColumnLayout {
 
     function openRecent(entry: var): void {
         Launch.exec(["xdg-open", entry.path]);
-        root.popouts.hasCurrent = false;
+        root.popouts.close();
     }
 
     onAppNamesChanged: root.loadRecents()
@@ -125,7 +125,7 @@ ColumnLayout {
                         DockManager.pinApp(idToPin, root.dock);
                     }
 
-                    root.popouts.hasCurrent = false;
+                    root.popouts.close();
                 }
             }
 
@@ -137,7 +137,7 @@ ColumnLayout {
 
                 onActivated: {
                     Visibilities.showAppWindows(root.appNames);
-                    root.popouts.hasCurrent = false;
+                    root.popouts.close();
                 }
             }
 
@@ -150,7 +150,7 @@ ColumnLayout {
                     if (model.entry)
                         Launch.launchEntry(model.entry);
 
-                    root.popouts.hasCurrent = false;
+                    root.popouts.close();
                 }
             }
         }
@@ -235,7 +235,7 @@ ColumnLayout {
                     DesktopPort.windows.closeWindow(String(toplevel.address));
                 }
             }
-            root.popouts.hasCurrent = false;
+            root.popouts.close();
         }
     }
 

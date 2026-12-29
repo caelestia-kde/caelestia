@@ -49,7 +49,7 @@ ColumnLayout {
             return;
 
         IdleInhibitor.keepAwakeUntil(root.pickedDate);
-        root.popouts.hasCurrent = false;
+        root.popouts.close();
     }
 
     width: card.implicitWidth
@@ -146,7 +146,7 @@ ColumnLayout {
                 TextButton {
                     text: qsTr("Cancel")
                     type: TextButton.Text
-                    onClicked: root.popouts.currentName = "keepawakemenu"
+                    onClicked: root.popouts.show("keepawakemenu")
                 }
 
                 TextButton {

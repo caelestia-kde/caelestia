@@ -82,7 +82,7 @@ ColumnLayout {
             radius: row.radius
 
             onClicked: {
-                root.popouts.hasCurrent = false;
+                root.popouts.close();
                 WindowFactory.create(null, {
                     initialPageIdx: PageRegistry.indexForKey(row.pageKey),
                     initialSubPage: row.subPage

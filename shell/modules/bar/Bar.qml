@@ -155,11 +155,19 @@ Item {
     }
 
     function closeTray(): void {
-        if (popouts.currentName !== "trayOverflow")
+        if (!popouts.is("trayOverflow") || popouts.isPinned)
             return;
-        if (popouts.staysOpen)
-            return;
-        popouts.hasCurrent = false;
+        popouts.close();
+    }
+
+    // The item under the pointer at `pos`, or null when the pointer is past it.
+    function hoveredItem(ch: var, pos: real, top: real): var {
+        const item = ch.item;
+        if (!item)
+            return null;
+        const relPos = pos - top;
+        const inside = isHorizontal ? (relPos >= 0 && relPos <= item.implicitWidth) : (relPos >= 0 && relPos <= item.implicitHeight);
+        return inside ? item : null;
     }
 
     function isInfoOnlyOnHover(id: string): bool {
@@ -190,7 +198,7 @@ Item {
 
         // A box the user opened is theirs to dismiss: hovering the bar must not swap
         // it for another panel or take it away.
-        if (popouts.staysOpen && popouts.hasCurrent)
+        if (popouts.isPinned)
             return;
 
         // Dragging a widget between the tray and its overflow panel must not let
@@ -210,9 +218,9 @@ Item {
         }
 
         if (!ch) {
-            if (popouts.hasCurrent && (popouts.currentName === "dockhover" || popouts.currentName === "greeter" || popouts.currentName === "greetercontext")) return;
+            if (popouts.is("dockhover") || popouts.is("greeter") || popouts.is("greetercontext")) return;
             if (!Config.bar.popouts.tray && TrayRegistry.isTrayPopout(popouts.currentName)) return;
-            popouts.hasCurrent = false;
+            popouts.close();
             return;
         }
 
@@ -227,37 +235,25 @@ Item {
             if (tray.arrowHit(root, pos)) {
                 if (tray.canOpenOnHover())
                     tray.openOverflow();
-            } else if (popouts.currentName !== "trayOverflow") {
-                popouts.hasCurrent = false;
+            } else if (!popouts.is("trayOverflow")) {
+                popouts.close();
             }
         } else if (root.isInfoOnlyOnHover(id)) {
             return;
         } else if (id === "greeter") {
             if (Config.bar.popouts.greeter && Config.bar.greeter.showOnHover) {
-                const item = ch.item as Item;
+                const item = hoveredItem(ch, pos, top);
                 if (item) {
-                    const relPos = pos - top;
-                    const inside = isHorizontal ? (relPos >= 0 && relPos <= item.implicitWidth) : (relPos >= 0 && relPos <= item.implicitHeight);
-                    if (inside) {
-                        if (!popouts.hasCurrent || popouts.currentName !== "greetercontext") {
-                            popouts.currentName = "greeter";
-                            popouts.currentCenter = isHorizontal ? item.mapToItem(null, item.implicitWidth / 2, 0).x : (item.mapToItem(null, 0, item.implicitHeight / 2).y ?? 0);
-                            popouts.hasCurrent = true;
-                        }
-                    } else {
-                        if (popouts.currentName !== "greetercontext") {
-                            popouts.hasCurrent = false;
-                        }
-                    }
-                } else {
-                    popouts.hasCurrent = false;
+                    if (!popouts.is("greetercontext"))
+                        popouts.open("greeter", item);
+                } else if (!popouts.is("greetercontext")) {
+                    popouts.close();
                 }
-            } else {
-                if (popouts.hasCurrent && popouts.currentName !== "greeter" && popouts.currentName !== "greetercontext")
-                    popouts.hasCurrent = false;
+            } else if (!popouts.is("greeter") && !popouts.is("greetercontext")) {
+                popouts.close();
             }
         } else if (id === "dock") {
-            if (popouts.hasCurrent && (popouts.currentName === "dockcontext" || popouts.currentName === "dockbgcontext" || popouts.currentName === "greeter" || popouts.currentName === "greetercontext" || popouts.currentName === "statusiconscontext")) return;
+            if (popouts.is("dockcontext") || popouts.is("dockbgcontext") || popouts.is("greeter") || popouts.is("greetercontext") || popouts.is("statusiconscontext")) return;
 
             const item = ch.item;
             if (item && typeof item.handleHover === "function") {
@@ -265,62 +261,35 @@ Item {
                 item.handleHover(relPos, isHorizontal, popouts);
                 return;
             }
-            popouts.hasCurrent = false;
+            popouts.close();
         } else if (id === "github") {
-            const item = ch.item as Item;
-            if (item) {
-                const relPos = pos - top;
-                const inside = isHorizontal ? (relPos >= 0 && relPos <= item.implicitWidth) : (relPos >= 0 && relPos <= item.implicitHeight);
-                if (inside) {
-                    popouts.currentName = "github";
-                    popouts.currentCenter = isHorizontal ? item.mapToItem(null, item.implicitWidth / 2, 0).x : (item.mapToItem(null, 0, item.implicitHeight / 2).y ?? 0);
-                    popouts.hasCurrent = true;
-                } else {
-                    popouts.hasCurrent = false;
-                }
-            } else {
-                popouts.hasCurrent = false;
-            }
+            const item = hoveredItem(ch, pos, top);
+            if (item)
+                popouts.open("github", item);
+            else
+                popouts.close();
         } else if (id === "weather") {
-            const item = ch.item as Item;
-            if (item) {
-                const relPos = pos - top;
-                const inside = isHorizontal ? (relPos >= 0 && relPos <= item.implicitWidth) : (relPos >= 0 && relPos <= item.implicitHeight);
-                if (inside) {
-                    popouts.currentName = id;
-                    popouts.currentCenter = isHorizontal ? item.mapToItem(null, item.implicitWidth / 2, 0).x : (item.mapToItem(null, 0, item.implicitHeight / 2).y ?? 0);
-                    popouts.hasCurrent = true;
-                } else {
-                    popouts.hasCurrent = false;
-                }
-            } else {
-                popouts.hasCurrent = false;
-            }
+            const item = hoveredItem(ch, pos, top);
+            if (item)
+                popouts.open("weather", item);
+            else
+                popouts.close();
         } else if (id === "media") {
-            const item = ch.item as Item;
-            if (item) {
-                const relPos = pos - top;
-                const inside = isHorizontal ? (relPos >= 0 && relPos <= item.implicitWidth) : (relPos >= 0 && relPos <= item.implicitHeight);
-                if (inside) {
-                    popouts.currentName = "media";
-                    popouts.currentCenter = isHorizontal ? item.mapToItem(null, item.implicitWidth / 2, 0).x : (item.mapToItem(null, 0, item.implicitHeight / 2).y ?? 0);
-                    popouts.hasCurrent = true;
-                } else {
-                    popouts.hasCurrent = false;
-                }
-            } else {
-                popouts.hasCurrent = false;
-            }
+            const item = hoveredItem(ch, pos, top);
+            if (item)
+                popouts.open("media", item);
+            else
+                popouts.close();
         } else if (id === "clock") {
-            if (popouts.hasCurrent && popouts.currentName !== "clock")
-                popouts.hasCurrent = false;
+            if (!popouts.is("clock"))
+                popouts.close();
         } else {
             const item = ch.item;
             if (item && typeof item.handleHover === "function") {
                 item.handleHover(pos - top, isHorizontal, popouts);
                 return;
             }
-            popouts.hasCurrent = false;
+            popouts.close();
         }
     }
 

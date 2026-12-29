@@ -39,18 +39,8 @@ Item {
     signal contextMenuRequested()
 
     function openPopout(name: string): void {
-        const popouts = root.popouts;
-        if (!popouts)
-            return;
-
-        if (popouts.hasCurrent && popouts.currentName === name) {
-            popouts.hasCurrent = false;
-            return;
-        }
-
-        popouts.currentName = name;
-        popouts.currentCenter = root.isHorizontal ? root.mapToItem(null, root.width / 2, 0).x : root.mapToItem(null, 0, root.height / 2).y;
-        popouts.hasCurrent = true;
+        if (root.popouts)
+            root.popouts.toggle(name, root);
     }
 
     implicitWidth: root.isHorizontal ? Math.round(glyphLoader.implicitWidth) : root.barThickness

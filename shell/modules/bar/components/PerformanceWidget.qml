@@ -133,7 +133,6 @@ StyledRect {
 
         target: root
         popouts: root.popouts
-        isHorizontal: root.isHorizontal
         popoutName: "performance"
         contextName: "performancecontext"
     }
