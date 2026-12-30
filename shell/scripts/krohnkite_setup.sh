@@ -257,6 +257,14 @@ download_kwinscript() {
     return 1
 }
 
+ensure_tiled_window_layer() {
+    local current
+    current="$(kreadconfig6 --file kwinrc --group "Script-krohnkite" --key "tiledWindowsLayer" 2>/dev/null || true)"
+    if [[ -z "$current" ]]; then
+        kwriteconfig6 --file kwinrc --group "Script-krohnkite" --key "tiledWindowsLayer" "1" 2>/dev/null || true
+    fi
+}
+
 do_install() {
     if ! command -v kpackagetool6 >/dev/null 2>&1; then
         echo "Error: kpackagetool6 is not available." >&2
@@ -293,6 +301,7 @@ do_install() {
             kpackagetool6 -t KWin/Script -i "$kwinscript" 2>/dev/null || true
         fi
 
+        ensure_tiled_window_layer
         kwriteconfig6 --file kwinrc --group "Plugins" --key "krohnkiteEnabled" "true" 2>/dev/null || true
         qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
         notify "Installation Completed" "Krohnkite has been installed successfully."
@@ -349,6 +358,7 @@ do_update() {
             kpackagetool6 -t KWin/Script -i "$kwinscript" 2>/dev/null || true
         fi
 
+        ensure_tiled_window_layer
         kwriteconfig6 --file kwinrc --group "Plugins" --key "krohnkiteEnabled" "true" 2>/dev/null || true
         qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
         notify "Krohnkite Updated" "Updated to version ${target_ver}."
@@ -387,6 +397,7 @@ case "$mode" in
         if ! is_installed; then
             do_install
         else
+            ensure_tiled_window_layer
             kwriteconfig6 --file kwinrc --group "Plugins" --key "krohnkiteEnabled" "true" 2>/dev/null || true
             qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
         fi

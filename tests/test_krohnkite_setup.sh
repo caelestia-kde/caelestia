@@ -240,4 +240,62 @@ test_download_accepts_the_pinned_release_when_the_bytes_match_the_pin() {
     assert_file_exists "$tmp/download"
 }
 
+test_startup_tasks_set_krohnkite_tiled_window_layer_to_normal() {
+    local initial_task="$REPO_ROOT/shell/services/startuptasks/02-krohnkite-setup.sh"
+    local migration_task="$REPO_ROOT/shell/services/startuptasks/10-krohnkite-layer.sh"
+    local runner="$REPO_ROOT/shell/scripts/run-startup-tasks.sh"
+
+    assert_file_contains "$initial_task" 'kwriteconfig6 --file kwinrc --group Script-krohnkite --key tiledWindowsLayer 1' \
+        "02-krohnkite-setup.sh should configure tiledWindowsLayer=1 so tiled apps stay above desktop widgets"
+    assert_file_contains "$runner" '"10-krohnkite-layer"' \
+        "run-startup-tasks.sh should register 10-krohnkite-layer for existing installs"
+
+    local tmp rc
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/bin" "$tmp/config"
+
+    cat > "$tmp/bin/kreadconfig6" <<'EOF'
+#!/usr/bin/env bash
+[[ -f "$MOCK_STATE" ]] && cat "$MOCK_STATE" || true
+EOF
+    cat > "$tmp/bin/kwriteconfig6" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "${@: -1}" > "$MOCK_STATE"
+EOF
+    chmod +x "$tmp/bin/kreadconfig6" "$tmp/bin/kwriteconfig6"
+
+    rc=0
+    PATH="$tmp/bin:$PATH" MOCK_STATE="$tmp/layer" bash "$migration_task" || rc=$?
+    assert_status 3 "$rc" "10-krohnkite-layer.sh should exit 3 to trigger KWin reconfigure when setting unset tiledWindowsLayer"
+    assert_eq "1" "$(cat "$tmp/layer")" "10-krohnkite-layer.sh should set tiledWindowsLayer to 1 (Normal)"
+
+    printf '2\n' > "$tmp/layer"
+    rc=0
+    PATH="$tmp/bin:$PATH" MOCK_STATE="$tmp/layer" bash "$migration_task" || rc=$?
+    assert_status 0 "$rc" "10-krohnkite-layer.sh should exit 0 without reconfiguring when tiledWindowsLayer is already set"
+    assert_eq "2" "$(cat "$tmp/layer")" "10-krohnkite-layer.sh must preserve an explicit user tiledWindowsLayer value"
+}
+
+test_ensure_tiled_window_layer_sets_normal_only_when_unset() {
+    local tmp
+    tmp="$(new_tmpdir)"
+
+    (
+        eval "$(extract_function "$SETUP_SCRIPT" ensure_tiled_window_layer)"
+        kreadconfig6() { [[ -f "$tmp/layer" ]] && cat "$tmp/layer" || true; }
+        kwriteconfig6() { printf '%s\n' "${@: -1}" > "$tmp/layer"; }
+        ensure_tiled_window_layer
+    )
+    assert_eq "1" "$(cat "$tmp/layer")" "ensure_tiled_window_layer should write 1 when unset"
+
+    printf '2\n' > "$tmp/layer"
+    (
+        eval "$(extract_function "$SETUP_SCRIPT" ensure_tiled_window_layer)"
+        kreadconfig6() { [[ -f "$tmp/layer" ]] && cat "$tmp/layer" || true; }
+        kwriteconfig6() { printf '%s\n' "${@: -1}" > "$tmp/layer"; }
+        ensure_tiled_window_layer
+    )
+    assert_eq "2" "$(cat "$tmp/layer")" "ensure_tiled_window_layer must not overwrite an existing user setting"
+}
+
 run_tests
