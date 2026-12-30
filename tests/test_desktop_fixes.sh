@@ -172,6 +172,25 @@ test_desktop_grid_and_overlay_use_exclusive_zone_to_prevent_hover_shift() {
         "edit mode overlay must not read visualThickness which changes on mouse hover"
 }
 
+test_desktop_grid_and_lyrics_clear_screen_border_and_clip_edges() {
+    local desktop_icons="$REPO_ROOT/shell/modules/background/DesktopIcons.qml"
+    local desktop_lyrics="$REPO_ROOT/shell/modules/background/DesktopLyrics.qml"
+
+    assert_file_contains "$desktop_icons" 'readonly property int borderZone: (barItem?.isIsland ?? barConfig.islands) ? 0 : Config.border.thickness' \
+        "desktop icons grid must derive borderZone from Config.border.thickness when not in island mode"
+    assert_file_contains "$desktop_icons" 'barPosition === "left" ? barZone : borderZone' \
+        "marginLeft must reserve borderZone so frameless column-0 widgets clear the left border"
+    assert_file_contains "$desktop_icons" 'barPosition === "top" ? barZone : borderZone' \
+        "marginTop must reserve borderZone so row-0 widgets clear the top border"
+    assert_file_contains "$desktop_icons" 'barPosition === "bottom" ? barZone : borderZone' \
+        "marginBottom must reserve borderZone so bottom-row widgets clear the bottom border"
+
+    assert_file_contains "$desktop_lyrics" 'readonly property real horizontalPadding: Tokens.padding.small * root.lyricsScale' \
+        "DesktopLyrics must define horizontal padding inside the clipped fade container"
+    assert_file_contains "$desktop_lyrics" 'width: Math.max(0, parent.width - root.horizontalPadding * 2)' \
+        "DesktopLyrics text containers must inset from fadeContainer edges to avoid clipping text and glow"
+}
+
 test_toggling_desktop_icons_rebuilds_the_entries() {
     local session="$REPO_ROOT/shell/modules/background/desktopicons/DesktopSession.qml"
     assert_file_contains "$session" 'onIconsEnabledChanged:' \

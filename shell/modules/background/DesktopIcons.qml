@@ -291,14 +291,15 @@ Item {
         readonly property bool barEnabled: !Strings.testRegexList(barConfig.excludedScreens, root.screenData.name)
         readonly property string barPosition: barConfig.position ?? Config.bar.position
         readonly property var barItem: Visibilities.bars.get(root.screenData.name)
-        readonly property int barZone: barEnabled ? (barItem?.exclusiveZone ?? (barConfig.persistent ? (Tokens.sizes.bar.innerWidth + Math.max(Tokens.padding.small, Config.border.thickness)) : (barConfig.islands ? 0 : Config.border.thickness))) : 0
+        readonly property int borderZone: (barItem?.isIsland ?? barConfig.islands) ? 0 : Config.border.thickness
+        readonly property int barZone: barEnabled ? (barItem?.exclusiveZone ?? (barConfig.persistent ? (Tokens.sizes.bar.innerWidth + Math.max(Tokens.padding.small, Config.border.thickness)) : borderZone)) : borderZone
         readonly property var screenExclusions: Visibilities.exclusionsFor(root.screenData)
         readonly property int sidebarZone: screenExclusions?.reserveSidebar ? Math.round(screenExclusions.sidebarWidth) : 0
         readonly property int baseMargin: Math.round(Tokens.padding.large * 0.5 * root.effectiveScale)
-        readonly property int marginLeft: baseMargin + (barPosition === "left" ? barZone : 0) + (barPosition === "right" ? sidebarZone : 0)
-        readonly property int marginRight: baseMargin + (barPosition === "right" ? barZone : 0) + (barPosition !== "right" ? sidebarZone : 0)
-        readonly property int marginTop: barPosition === "top" ? baseMargin + barZone : baseMargin
-        readonly property int marginBottom: barPosition === "bottom" ? baseMargin + barZone : baseMargin
+        readonly property int marginLeft: baseMargin + (barPosition === "left" ? barZone : borderZone) + (barPosition === "right" ? sidebarZone : 0)
+        readonly property int marginRight: baseMargin + (barPosition === "right" ? barZone : borderZone) + (barPosition !== "right" ? sidebarZone : 0)
+        readonly property int marginTop: baseMargin + (barPosition === "top" ? barZone : borderZone)
+        readonly property int marginBottom: baseMargin + (barPosition === "bottom" ? barZone : borderZone)
         readonly property real areaWidth: root.width - marginLeft - marginRight
         readonly property real areaHeight: root.height - marginTop - marginBottom
 
