@@ -157,8 +157,9 @@ StyledRect {
         onClicked: mouse => {
             if (!root.popouts)
                 return;
+            const center = root.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
+            root.popouts.currentCenter = center;
             root.popouts.currentName = "performancecontext";
-            root.popouts.currentCenter = root.isHorizontal ? root.mapToItem(null, root.implicitWidth / 2, 0).x : (root.mapToItem(null, 0, root.implicitHeight / 2).y ?? 0);
             root.popouts.hasCurrent = true;
             mouse.accepted = true;
         }
