@@ -173,22 +173,33 @@ test_desktop_grid_and_overlay_use_exclusive_zone_to_prevent_hover_shift() {
 }
 
 test_desktop_grid_and_lyrics_clear_screen_border_and_clip_edges() {
-    local desktop_icons="$REPO_ROOT/shell/modules/background/DesktopIcons.qml"
-    local desktop_lyrics="$REPO_ROOT/shell/modules/background/DesktopLyrics.qml"
+    command -v python3 >/dev/null 2>&1 || { skip_test "python3 is not installed"; return 0; }
 
-    assert_file_contains "$desktop_icons" 'readonly property int borderZone: (barItem?.isIsland ?? barConfig.islands) ? 0 : Config.border.thickness' \
-        "desktop icons grid must derive borderZone from Config.border.thickness when not in island mode"
-    assert_file_contains "$desktop_icons" 'barPosition === "left" ? barZone : borderZone' \
-        "marginLeft must reserve borderZone so frameless column-0 widgets clear the left border"
-    assert_file_contains "$desktop_icons" 'barPosition === "top" ? barZone : borderZone' \
-        "marginTop must reserve borderZone so row-0 widgets clear the top border"
-    assert_file_contains "$desktop_icons" 'barPosition === "bottom" ? barZone : borderZone' \
-        "marginBottom must reserve borderZone so bottom-row widgets clear the bottom border"
+    python3 - "$REPO_ROOT/shell/modules/background/DesktopIcons.qml" \
+        "$REPO_ROOT/shell/modules/background/DesktopLyrics.qml" <<'PY' \
+        || fail "DesktopIcons or DesktopLyrics fails border/clip inset checks"
+import re
+import sys
 
-    assert_file_contains "$desktop_lyrics" 'readonly property real horizontalPadding: Tokens.padding.small * root.lyricsScale' \
-        "DesktopLyrics must define horizontal padding inside the clipped fade container"
-    assert_file_contains "$desktop_lyrics" 'width: Math.max(0, parent.width - root.horizontalPadding * 2)' \
-        "DesktopLyrics text containers must inset from fadeContainer edges to avoid clipping text and glow"
+icons = open(sys.argv[1], encoding="utf-8").read()
+lyrics = open(sys.argv[2], encoding="utf-8").read()
+
+if not re.search(r"readonly property int borderZone:.*Config\.border\.thickness", icons):
+    sys.exit("DesktopIcons.qml must compute borderZone from Config.border.thickness")
+
+for prop, side in (("marginLeft", "left"), ("marginRight", "right"), ("marginTop", "top"), ("marginBottom", "bottom")):
+    m = re.search(rf"readonly property int {prop}: ([^\n]+)", icons)
+    if not m or f'barPosition === "{side}" ? barZone : borderZone' not in m.group(1):
+        sys.exit(f"DesktopIcons.qml {prop} must fall back to borderZone when bar is not on {side}")
+
+if not re.search(r"readonly property real horizontalPadding:\s*Tokens\.padding\.\w+\s*\*\s*root\.lyricsScale", lyrics):
+    sys.exit("DesktopLyrics.qml must define scaled horizontalPadding")
+
+for item_id in ("prevLyricItem", "lyricContainer", "nextLyricItem"):
+    m = re.search(rf"id:\s*{item_id}\b([\s\S]{{0,240}})", lyrics)
+    if not m or "root.horizontalPadding * 2" not in m.group(1):
+        sys.exit(f"DesktopLyrics.qml {item_id} must inset width by root.horizontalPadding * 2 inside fadeContainer")
+PY
 }
 
 test_toggling_desktop_icons_rebuilds_the_entries() {
