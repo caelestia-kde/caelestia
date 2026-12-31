@@ -16,7 +16,13 @@ Singleton {
     readonly property MprisPlayer active: (props.manualActive && list.includes(props.manualActive)) ? props.manualActive : (list.find(p => getIdentity(p) === GlobalConfig.services.defaultPlayer) ?? list.find(p => p.isPlaying) ?? list[0] ?? null)
     property alias manualActive: props.manualActive
 
-    readonly property list<string> appVolumePlayers: ["Spotify", "Fastpotify", "YouTube Music"]
+    readonly property list<string> appVolumePlayers: ["Spotify", "Fastpotify", "YouTube Music", "Yandex Music"]
+    // Players whose desktop entry can offer the default-player choice before they have
+    // ever been opened, so an installed player is not missing from the list.
+    readonly property var knownPlayerApps: [
+        { identity: "Yandex Music", desktopId: "yandexmusic", startupClass: "YandexMusic" }
+    ]
+    readonly property var installedPlayerIdentities: root.knownPlayerApps.filter(app => root.appInstalled(app)).map(app => app.identity)
     readonly property string artCacheDir: `${Paths.imagecache}/mpris`
 
     property string lastNowPlayingKey: ""
@@ -33,7 +39,21 @@ Singleton {
             return alias.to;
         if (player.identity === "com.github.th-ch.youtube-music" || player.identity === "com.github.th_ch.youtube_music")
             return "YouTube Music";
+        if (String(player.identity ?? "").toLowerCase().replace(/[^a-z0-9]/g, "") === "yandexmusic")
+            return "Yandex Music";
         return player.identity;
+    }
+
+    function appInstalled(app: var): bool {
+        const wantedId = String(app?.desktopId ?? "").toLowerCase().replace(/\.desktop$/, "");
+        const wantedClass = String(app?.startupClass ?? "").toLowerCase();
+        if (!wantedId && !wantedClass)
+            return false;
+        return (DesktopEntries.applications?.values ?? []).some(entry => {
+            const entryId = String(entry.id ?? "").toLowerCase().replace(/\.desktop$/, "");
+            const entryClass = String(entry.startupClass ?? "").toLowerCase();
+            return (wantedId && entryId === wantedId) || (wantedClass && entryClass === wantedClass);
+        });
     }
 
     function playerMatchesSource(player: MprisPlayer, name: string): bool {
