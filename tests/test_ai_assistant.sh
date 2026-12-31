@@ -141,6 +141,16 @@ assert.strictEqual(ClaudeCode.handleExit(stopped, 143, true).text, "", "a stoppe
 '
 }
 
+test_a_plugin_agent_fails_in_its_own_name() {
+    have_node || { skip_test "node is not installed"; return 0; }
+    check_ai_js "a missing CLI should be named after the agent, not after Claude Code" '
+const missing = ClaudeCode.createState({ name: "Some Agent", bin: "some" });
+const text = ClaudeCode.handleExit(missing, 127, false).text;
+assert.ok(text.includes("`some` CLI installed") && !text.includes("Claude"));
+assert.ok(ClaudeCode.handleExit(ClaudeCode.createState(), 127, false).text.includes("`claude` CLI installed"));
+'
+}
+
 test_the_command_line_follows_the_chat_settings() {
     have_node || { skip_test "node is not installed"; return 0; }
     check_ai_js "permission mode, model, effort, attachments and resume should map to CLI flags" '

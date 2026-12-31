@@ -128,7 +128,7 @@ const row = Manifest.fromIndex(Object.assign({ path: "plugins/p", updated: "2026
 const shared = ["id", "name", "version", "description", "type", "icon", "mediaurl", "keywords",
     "screenshots", "category", "license", "homepage", "repository", "authorName", "authorUrl",
     "authorHandle", "official", "restart", "settings", "capabilities", "unknownCapabilities",
-    "shellCompat", "barWidgets", "backgroundWidgets", "menuItems"];
+    "shellCompat", "barWidgets", "backgroundWidgets", "menuItems", "aiAgents"];
 for (const field of shared)
     assert.deepStrictEqual(row[field], installed[field], "a store row answers " + field + " the way an installed manifest does");
 
@@ -185,6 +185,19 @@ assert.strictEqual(plugin.menuItems[0].target, "desktop");
 assert.strictEqual(plugin.menuItems[3].target, "desktop", "an unnamed target means the desktop menu");
 assert.strictEqual(plugin.menuItems[4].target, "desktop", "and an invented one does too");
 assert.deepStrictEqual(Manifest.menuItemsFor(plugin, "launcher").map(item => item.id), ["b", "c"], "both means both");
+'
+}
+
+test_an_agent_names_what_holds_it() {
+    run_manifest '
+const plugin = Manifest.normalize({ id: "p", name: "P", aiAgents: [
+    { id: "a", name: "A", agent: "first" }, { id: "b", agent: "second" }, { id: "c" }, { agent: "d" }, null
+] }, "/p", "user", []);
+assert.deepStrictEqual(plugin.aiAgents, [
+    { key: "plugin:p/a", id: "a", name: "A", agent: "first" },
+    { key: "plugin:p/b", id: "b", name: "b", agent: "second" }
+]);
+assert.deepStrictEqual(Manifest.blank().aiAgents, []);
 '
 }
 
