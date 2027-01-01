@@ -422,6 +422,8 @@ void test_input() {
     check(!Input::is_text_input("KEY_up"), "named key is not text input");
     check(!Input::is_text_input("\x03"), "control byte is not text input");
     std::string value = "aé";
+    check(Input::utf8_length(value) == 2, "utf8_length counts codepoints, not bytes");
+    check(Input::utf8_length("привіт") == 6, "utf8_length counts Cyrillic characters accurately");
     Input::pop_last_utf8(value);
     check(value == "a", "utf8 backspace removes one codepoint");
 }

@@ -248,6 +248,15 @@ void pop_last_utf8(std::string& value) {
     value.erase(index);
 }
 
+size_t utf8_length(const std::string& value) {
+    size_t count = 0;
+    for (unsigned char byte : value) {
+        if ((byte & 0xC0) != 0x80)
+            ++count;
+    }
+    return count;
+}
+
 std::string wait_key(int timeout_ms) {
     while (!g_quit) {
         if (g_sigint_received || g_sigterm_received) {
