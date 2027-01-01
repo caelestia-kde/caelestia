@@ -121,11 +121,25 @@ bool auth_screen(AppContext& app) {
                                      "The installer needs root privileges to install packages and themes.",
                                      Role::Foreground, Role::Panel);
                     card.put(bx + 2, by + 5, "Password", Role::Muted, Role::Panel);
-                    std::string masked(password.size(), '*');
+                    const size_t char_count = Input::utf8_length(password);
+                    std::string masked(std::min<size_t>(char_count, 28), '*');
                     masked.resize(28, ' ');
                     card.put(bx + 13, by + 5, masked + "_", Role::Primary, Role::Panel);
-                    if (!error.empty())
+                    bool has_non_ascii = false;
+                    for (unsigned char c : password) {
+                        if (c >= 0x80) {
+                            has_non_ascii = true;
+                            break;
+                        }
+                    }
+                    if (!error.empty()) {
                         card.put_wrapped(bx + 2, by + 7, w - 4, 2, error, Role::Error, Role::Panel);
+                    } else if (has_non_ascii) {
+                        card.put_wrapped(
+                            bx + 2, by + 7, w - 4, 2,
+                            "Warning: non-ASCII characters entered. Check your keyboard layout.",
+                            Role::Warn, Role::Panel);
+                    }
                     std::string lock = Auth::faillock_warning();
                     if (!lock.empty())
                         card.put_wrapped(bx + 2, by + h - 3, w - 4, 1, lock, Role::Warn, Role::Panel);
@@ -171,6 +185,13 @@ bool auth_screen(AppContext& app) {
                                           Role::Warn, Role::Panel);
                             blit(app, verifying);
                         }
+                        bool had_non_ascii = false;
+                        for (unsigned char c : password) {
+                            if (c >= 0x80) {
+                                had_non_ascii = true;
+                                break;
+                            }
+                        }
                         bool ok = Auth::verify_password(password);
                         if (ok) {
                             bool prepared = Sudo::prepare(password);
@@ -182,8 +203,9 @@ bool auth_screen(AppContext& app) {
                         }
                         Auth::secure_wipe(password);
                         ++attempts;
-                        error = "Incorrect password (attempt " + std::to_string(attempts) +
-                                "). Try again or press Esc to choose another route.";
+                        error = "Incorrect password (attempt " + std::to_string(attempts) + ")" +
+                                (had_non_ascii ? " - non-ASCII input (check keyboard layout)."
+                                               : ". Try again or press Esc to choose another route.");
                         continue;
                     }
                     if (pkey.rfind("paste:", 0) == 0) {

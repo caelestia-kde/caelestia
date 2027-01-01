@@ -20,4 +20,5 @@ std::string wait_key(int timeout_ms = -1);
 
 bool is_text_input(const std::string& key);
 void pop_last_utf8(std::string& value);
+size_t utf8_length(const std::string& value);
 } // namespace Input
