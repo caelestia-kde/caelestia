@@ -1157,4 +1157,79 @@ test_a_row_is_written_to_its_place_so_it_can_be_taken_there() {
         "and it uses the spatial curve a row moving sideways asks for"
 }
 
+test_opening_a_popout_measures_anchor_before_switching_current_name() {
+    if ! command -v node >/dev/null 2>&1; then
+        skip_test "node is not available"
+        return 0
+    fi
+
+    check_qml_function "BarIcon measures its window anchor before currentName can unload TrayOverflow" \
+        "$BAR_ICON" openPopout '
+for (const isHorizontal of [true, false]) {
+    let detached = false;
+    const popouts = {
+        _name: "trayOverflow",
+        hasCurrent: true,
+        currentCenter: 0,
+        get currentName() { return this._name; },
+        set currentName(v) {
+            this._name = v;
+            if (v !== "trayOverflow")
+                detached = true;
+        }
+    };
+    globalThis.root = {
+        popouts,
+        isHorizontal,
+        width: 24,
+        height: 24,
+        mapToItem(item, x, y) {
+            assert.strictEqual(item, null);
+            return detached ? { x, y } : { x: 1540 + x, y: 820 + y };
+        }
+    };
+    openPopout("traymenuupdates#1");
+    assert.strictEqual(popouts.currentName, "traymenuupdates#1");
+    assert.strictEqual(popouts.currentCenter, isHorizontal ? 1552 : 832,
+        "center must be computed while the icon is still attached to the window");
+    assert.strictEqual(popouts.hasCurrent, true);
+}
+'
+
+    check_qml_function "PopoutMouseArea measures its target anchor before currentName can unload TrayOverflow" \
+        "$REPO_ROOT/shell/modules/bar/components/PopoutMouseArea.qml" openPopout '
+for (const isHorizontal of [true, false]) {
+    let detached = false;
+    const popouts = {
+        _name: "trayOverflow",
+        hasCurrent: true,
+        currentCenter: 0,
+        get currentName() { return this._name; },
+        set currentName(v) {
+            this._name = v;
+            if (v !== "trayOverflow")
+                detached = true;
+        }
+    };
+    globalThis.root = {
+        popouts,
+        isHorizontal,
+        target: {
+            implicitWidth: 32,
+            implicitHeight: 28,
+            mapToItem(item, x, y) {
+                assert.strictEqual(item, null);
+                return detached ? { x, y } : { x: 1600 + x, y: 740 + y };
+            }
+        }
+    };
+    openPopout("weather");
+    assert.strictEqual(popouts.currentName, "weather");
+    assert.strictEqual(popouts.currentCenter, isHorizontal ? 1616 : 754,
+        "target center must be computed while the widget is still attached to the window");
+    assert.strictEqual(popouts.hasCurrent, true);
+}
+'
+}
+
 run_tests
