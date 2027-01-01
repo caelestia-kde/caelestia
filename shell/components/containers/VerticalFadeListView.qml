@@ -1,14 +1,14 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import qs.components
 import qs.components.effects
 
 StyledListView {
     id: root
 
-    property real fadeAmount: 0.2
+    property real fadeSize: 48
+    readonly property real fadeAmount: Math.min(0.5, fadeSize / Math.max(1, height))
 
     property real topFadeOpacity: fadeShouldBeActive(true) ? 0 : 1
     property real bottomFadeOpacity: fadeShouldBeActive(false) ? 0 : 1
@@ -26,7 +26,7 @@ StyledListView {
     orientation: ListView.Vertical
 
     layer.enabled: true
-    layer.effect: MultiEffect { maskEnabled: true;
+    layer.effect: Mask {
         maskSource: mask
 
         Rectangle {

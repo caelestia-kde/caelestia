@@ -238,7 +238,7 @@ Item {
         onTriggered: root.rebuild()
     }
 
-    StyledListView {
+    VerticalFadeListView {
         id: historyList
 
         anchors.top: historySearch.bottom
