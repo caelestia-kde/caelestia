@@ -91,6 +91,7 @@ struct Facts {
     bool sddm = false;
     bool root = false;
     bool sudo = false;
+    bool su = false;
     bool network = false;
     bool tty = false;
     long long free_bytes = 0;

@@ -116,6 +116,7 @@ Facts detect_facts(const std::string& bundle_dir) {
     facts.tty = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
     facts.root = geteuid() == 0;
     facts.sudo = executable_exists("/usr/bin/sudo") || executable_exists("/bin/sudo");
+    facts.su = executable_exists("/usr/bin/su") || executable_exists("/bin/su");
     facts.installed = is_caelestia_installed();
     facts.sddm = fs::exists("/usr/bin/sddm") || fs::exists("/usr/share/sddm");
     facts.free_bytes = free_bytes_for_home();
@@ -202,11 +203,11 @@ Facts detect_facts(const std::string& bundle_dir) {
         facts.findings.push_back({Finding::Level::Blocker, "No supported package manager",
                                   "The installer found none of pacman, dnf, or apt-get.",
                                   "Install a supported distribution or package manager."});
-    if (!facts.root && !facts.sudo)
+    if (!facts.root && !facts.sudo && !facts.su)
         facts.findings.push_back({Finding::Level::Blocker, "Administrator access unavailable",
-                                  "The installer needs sudo or root to install packages and theme "
-                                  "the system.",
-                                  "Install sudo or run as root."});
+                                  "The installer needs sudo, su, or root to install packages and "
+                                  "theme the system.",
+                                  "Install sudo or su, or run as root."});
     if (facts.arch != "x86_64" && facts.arch != "aarch64")
         facts.findings.push_back({Finding::Level::Warn, "Unusual architecture",
                                   "Architecture: " + facts.arch,

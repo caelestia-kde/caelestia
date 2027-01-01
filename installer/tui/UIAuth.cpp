@@ -31,9 +31,12 @@ using namespace Detail;
 bool auth_screen(AppContext& app) {
     if (Auth::prepare_without_password())
         return true;
-    if (Auth::find_sudo().empty()) {
-        UI::error_screen(app, "Cannot gain administrator access",
-                         "The installer could not find sudo. Run it as root or install sudo.", "");
+    const bool has_sudo = !Auth::find_sudo().empty();
+    const bool has_su = !Auth::find_su().empty();
+    if (!has_sudo && !has_su) {
+        UI::error_screen(
+            app, "Cannot gain administrator access",
+            "The installer could not find sudo or su. Run it as root or install sudo.", "");
         return false;
     }
     struct Route {
@@ -42,16 +45,23 @@ bool auth_screen(AppContext& app) {
         std::string help;
     };
     std::vector<Route> routes;
-    routes.push_back({"password", "Password", "Type your administrator password in this window."});
-    if (Auth::pam_has_fprintd())
+    if (has_sudo)
+        routes.push_back(
+            {"password", "Password (sudo)", "Type your sudo password in this window."});
+    if (has_su)
+        routes.push_back(
+            {"su", "Root password (su)",
+             "Authenticate as root using su and the root password (no sudo required)."});
+    if (has_sudo && Auth::pam_has_fprintd())
         routes.push_back({"fingerprint", "Fingerprint reader",
                           "Touch the reader when prompted. sudo uses pam_fprintd on this system."});
-    std::string askpass = Auth::find_askpass();
+    std::string askpass = has_sudo ? Auth::find_askpass() : "";
     if (!askpass.empty())
         routes.push_back({"askpass", "Use askpass helper",
                           "Authorize with " + askpass + "."});
-    routes.push_back({"terminal", "Authorize in this terminal",
-                      "Leave the installer, run sudo -v in the terminal, then return."});
+    if (has_sudo)
+        routes.push_back({"terminal", "Authorize in this terminal",
+                          "Leave the installer, run sudo -v in the terminal, then return."});
     routes.push_back({"back", "Back", "Return to the plan."});
     int selected = 0;
     std::string route_error;
@@ -99,7 +109,8 @@ bool auth_screen(AppContext& app) {
             const std::string& id = routes[static_cast<size_t>(selected)].id;
             if (id == "back")
                 return false;
-            if (id == "password") {
+            if (id == "password" || id == "su") {
+                const bool use_su = (id == "su");
                 std::string password;
                 std::string error;
                 int attempts = 0;
@@ -110,25 +121,35 @@ bool auth_screen(AppContext& app) {
                         return false;
                     Canvas card(app.caps.width, app.caps.height);
                     Layout layout = layout_for(app);
-                    draw_chrome(app, card, "AUTH" + ui_dot(app) + "PASSWORD", "Enter verify   Esc back");
+                    draw_chrome(app, card,
+                                "AUTH" + ui_dot(app) + (use_su ? "ROOT (SU)" : "PASSWORD"),
+                                "Enter verify   Esc back");
                     int w = std::min(layout.w, 60);
                     int h = 11;
                     int bx = centered_x(card.width(), w);
                     int by = layout.y + std::max(0, (layout.h - h) / 2);
-                    card.box(bx, by, w, h, "Administrator password", Role::Rule, Role::Panel,
-                             Role::Primary, app.theme.unicode());
-                    card.put_wrapped(bx + 2, by + 2, w - 4, 2,
-                                     "The installer needs root privileges to install packages and themes.",
-                                     Role::Foreground, Role::Panel);
+                    card.box(bx, by, w, h,
+                             use_su ? "Root password (su)" : "Administrator password",
+                             Role::Rule, Role::Panel, Role::Primary, app.theme.unicode());
+                    card.put_wrapped(
+                        bx + 2, by + 2, w - 4, 2,
+                        use_su ? "The installer needs root privileges. Enter the root password "
+                                 "to authorize via su."
+                               : "The installer needs root privileges to install packages and "
+                                 "themes.",
+                        Role::Foreground, Role::Panel);
                     card.put(bx + 2, by + 5, "Password", Role::Muted, Role::Panel);
                     std::string masked(password.size(), '*');
                     masked.resize(28, ' ');
                     card.put(bx + 13, by + 5, masked + "_", Role::Primary, Role::Panel);
                     if (!error.empty())
                         card.put_wrapped(bx + 2, by + 7, w - 4, 2, error, Role::Error, Role::Panel);
-                    std::string lock = Auth::faillock_warning();
-                    if (!lock.empty())
-                        card.put_wrapped(bx + 2, by + h - 3, w - 4, 1, lock, Role::Warn, Role::Panel);
+                    if (!use_su) {
+                        std::string lock = Auth::faillock_warning();
+                        if (!lock.empty())
+                            card.put_wrapped(bx + 2, by + h - 3, w - 4, 1, lock, Role::Warn,
+                                             Role::Panel);
+                    }
                     blit(app, card);
                     std::string pkey = Input::wait_key();
                     if (pkey.empty()) {
@@ -160,20 +181,42 @@ bool auth_screen(AppContext& app) {
                         {
                             Canvas verifying(app.caps.width, app.caps.height);
                             Layout verify_layout = layout_for(app);
-                            draw_chrome(app, verifying, "AUTH" + ui_dot(app) + "PASSWORD", "Verifying...");
+                            draw_chrome(app, verifying,
+                                        "AUTH" + ui_dot(app) + (use_su ? "ROOT (SU)" : "PASSWORD"),
+                                        "Verifying...");
                             int vw = std::min(verify_layout.w, 44);
                             int vx = centered_x(verifying.width(), vw);
                             int vy = verify_layout.y +
                                      std::max(0, (verify_layout.h - 5) / 2);
                             verifying.box(vx, vy, vw, 5, "Checking password", Role::Rule,
                                           Role::Panel, Role::Primary, app.theme.unicode());
-                            verifying.put(vx + 2, vy + 2, "Verifying administrator password...",
+                            verifying.put(vx + 2, vy + 2,
+                                          use_su ? "Verifying root password..."
+                                                 : "Verifying administrator password...",
                                           Role::Warn, Role::Panel);
                             blit(app, verifying);
                         }
-                        bool ok = Auth::verify_password(password);
-                        if (ok) {
-                            bool prepared = Sudo::prepare(password);
+                        if (use_su) {
+                            bool ok = Auth::verify_su_password(password);
+                            if (ok) {
+                                bool prepared = Sudo::prepare(password, Sudo::Backend::Su);
+                                Auth::secure_wipe(password);
+                                if (prepared)
+                                    return true;
+                                error = "The system accepted the root password, but the privilege "
+                                        "helper failed to start.";
+                                continue;
+                            }
+                            Auth::secure_wipe(password);
+                            ++attempts;
+                            error = "Incorrect root password (attempt " +
+                                    std::to_string(attempts) +
+                                    "). Try again or press Esc to choose another route.";
+                            continue;
+                        }
+                        Auth::VerifyStatus status = Auth::verify_password_detailed(password);
+                        if (status == Auth::VerifyStatus::Ok) {
+                            bool prepared = Sudo::prepare(password, Sudo::Backend::Sudo);
                             Auth::secure_wipe(password);
                             if (prepared)
                                 return true;
@@ -182,8 +225,20 @@ bool auth_screen(AppContext& app) {
                         }
                         Auth::secure_wipe(password);
                         ++attempts;
-                        error = "Incorrect password (attempt " + std::to_string(attempts) +
-                                "). Try again or press Esc to choose another route.";
+                        if (status == Auth::VerifyStatus::NotAllowed) {
+                            error = has_su
+                                        ? "This user cannot use sudo. Press Esc and choose 'Root "
+                                          "password (su)'."
+                                        : "This user is not allowed to use sudo.";
+                        } else {
+                            error = has_su
+                                        ? "Incorrect sudo password (attempt " +
+                                              std::to_string(attempts) +
+                                              "). Try again or press Esc for 'Root password (su)'."
+                                        : "Incorrect password (attempt " +
+                                              std::to_string(attempts) +
+                                              "). Try again or press Esc to choose another route.";
+                        }
                         continue;
                     }
                     if (pkey.rfind("paste:", 0) == 0) {

@@ -192,6 +192,132 @@ void test_shim_connects_without_a_token_pipe() {
     std::error_code ignored;
     std::filesystem::remove_all(base, ignored);
 }
+
+void test_su_argument_helpers() {
+    check(shell_single_quote("plain") == "'plain'", "shell_single_quote wraps plain text");
+    check(shell_single_quote("") == "''", "shell_single_quote handles empty string");
+    check(shell_single_quote("it's $HOME") == "'it'\\''s $HOME'",
+          "shell_single_quote escapes single quotes and preserves dollar signs");
+
+    std::string user;
+    bool preserve_env = false;
+    std::vector<std::string> cmd;
+
+    check(parse_su_invocation({"dnf", "install", "-y", "pkg"}, user, preserve_env, cmd) &&
+              user == "root" && !preserve_env &&
+              cmd == std::vector<std::string>({"dnf", "install", "-y", "pkg"}),
+          "parse_su_invocation keeps plain command args");
+
+    check(parse_su_invocation({"-n", "-S", "-k", "-p", "pw:", "--", "bash", "-c", "echo hi"}, user,
+                              preserve_env, cmd) &&
+              user == "root" && !preserve_env &&
+              cmd == std::vector<std::string>({"bash", "-c", "echo hi"}),
+          "parse_su_invocation strips sudo flags before --");
+
+    check(parse_su_invocation({"-E", "-u", "builder", "make", "all"}, user, preserve_env, cmd) &&
+              user == "builder" && preserve_env &&
+              cmd == std::vector<std::string>({"make", "all"}),
+          "parse_su_invocation preserves -E and -u target user");
+
+    check(parse_su_invocation({"-nv"}, user, preserve_env, cmd) && user == "root" &&
+              cmd == std::vector<std::string>({"true"}),
+          "parse_su_invocation maps validate-only flags to true");
+}
+
+void test_su_pty_mediation() {
+    std::string base = temp_dir();
+    if (base.empty()) {
+        check(false, "su mediation test needs a temporary directory");
+        return;
+    }
+
+    std::string fake_su = base + "/fake-su";
+    write_file(
+        fake_su,
+        "#!/usr/bin/env python3\n"
+        "import os, sys, termios\n"
+        "args = sys.argv[1:]\n"
+        "shell = '/bin/sh'\n"
+        "cmd = None\n"
+        "i = 0\n"
+        "while i < len(args):\n"
+        "    if args[i] == '-s':\n"
+        "        shell = args[i + 1]; i += 2\n"
+        "    elif args[i] == '-c':\n"
+        "        cmd = args[i + 1]; i += 2\n"
+        "    elif args[i] == '-m':\n"
+        "        i += 1\n"
+        "    elif args[i] == '--':\n"
+        "        i += 1; break\n"
+        "    else:\n"
+        "        i += 1\n"
+        "if not os.isatty(0) or not os.isatty(2):\n"
+        "    sys.exit(2)\n"
+        "attrs = termios.tcgetattr(0)\n"
+        "noecho = list(attrs)\n"
+        "noecho[3] &= ~termios.ECHO\n"
+        "termios.tcsetattr(0, termios.TCSAFLUSH, noecho)\n"
+        "os.write(2, b'Password: ')\n"
+        "pw = b''\n"
+        "while not pw.endswith(b'\\n'):\n"
+        "    chunk = os.read(0, 1)\n"
+        "    if not chunk:\n"
+        "        break\n"
+        "    pw += chunk\n"
+        "termios.tcsetattr(0, termios.TCSANOW, attrs)\n"
+        "os.write(2, b'\\n')\n"
+        "if pw.rstrip(b'\\r\\n') != b's3cr3t!pass':\n"
+        "    os.write(2, b'su: Authentication failure\\n')\n"
+        "    sys.exit(1)\n"
+        "os.execv(shell, [shell, '-c', cmd])\n",
+        0755);
+
+    auto run_case = [&](const std::string& pw, const std::vector<std::string>& args,
+                        const std::string& stdin_payload, std::string& stdout_out,
+                        std::string& stderr_out) -> int {
+        int in_fd = open_scratch_fd();
+        int out_fd = open_scratch_fd();
+        int err_fd = open_scratch_fd();
+        if (in_fd < 0 || out_fd < 0 || err_fd < 0)
+            return -1;
+        if (!stdin_payload.empty()) {
+            write_all(in_fd, stdin_payload.data(), stdin_payload.size());
+            lseek(in_fd, 0, SEEK_SET);
+        }
+        g_password = pw;
+        int fds[3] = {in_fd, out_fd, err_fd};
+        int rc = run_mediated_via_su_binary(fake_su, args, fds);
+        g_password.clear();
+        stdout_out.clear();
+        stderr_out.clear();
+        if (lseek(out_fd, 0, SEEK_SET) >= 0)
+            read_fd_to_string(out_fd, stdout_out);
+        if (lseek(err_fd, 0, SEEK_SET) >= 0)
+            read_fd_to_string(err_fd, stderr_out);
+        close(in_fd);
+        close(out_fd);
+        close(err_fd);
+        return rc;
+    };
+
+    std::string out, err;
+    int rc = run_case(
+        "s3cr3t!pass",
+        {"/bin/sh", "-c", "IFS= read -r line; printf 'IN=%s ARG=%s\\n' \"$line\" \"$1\"; printf 'ERR=%s\\n' \"$2\" >&2; exit 42",
+         "sh", "it's $HOME\n2", "clean-err"},
+        "from-stdin\n", out, err);
+    check(rc == 42, "su mediation propagates child exit code");
+    check(out == "IN=from-stdin ARG=it's $HOME\n2\n",
+          "su mediation forwards stdin and quotes arguments cleanly without prompt bleed");
+    check(err == "ERR=clean-err\n",
+          "su mediation forwards stderr cleanly without PAM Password prompt");
+
+    int bad_rc = run_case("wrong-pass", {"/bin/true"}, "", out, err);
+    check(bad_rc == 1, "su mediation fails when password is rejected");
+
+    std::error_code ignored;
+    std::filesystem::remove_all(base, ignored);
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -205,6 +331,8 @@ int main(int argc, char** argv) {
 
     test_nested_trusted_script_is_authorized();
     test_shim_connects_without_a_token_pipe();
+    test_su_argument_helpers();
+    test_su_pty_mediation();
     if (failures > 0) {
         std::cerr << failures << " sudo test check(s) failed\n";
         return 1;
