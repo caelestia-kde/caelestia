@@ -164,9 +164,12 @@ bool preflight_screen(AppContext& app) {
                         system_ok ? app.theme.glyph("check") : app.theme.glyph("cross"),
                         system_ok ? Role::Ok : Role::Error});
 
-        bool access = app.facts.root || app.facts.sudo;
+        bool access = app.facts.root || app.facts.sudo || app.facts.su;
         rows.push_back({"Access",
-                        app.facts.root ? "root" : app.facts.sudo ? "sudo available" : "sudo unavailable",
+                        app.facts.root   ? "root"
+                        : app.facts.sudo ? (app.facts.su ? "sudo / su available" : "sudo available")
+                        : app.facts.su   ? "su available"
+                                         : "sudo/su unavailable",
                         access ? app.theme.glyph("check") : app.theme.glyph("cross"),
                         access ? Role::Ok : Role::Error});
 

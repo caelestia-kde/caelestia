@@ -24,6 +24,7 @@
 #include <sys/types.h>
 #include <sys/un.h>
 #include <sys/wait.h>
+#include <termios.h>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -36,6 +37,7 @@ string g_password;
 string g_token;
 string g_socket_path;
 string g_trusted_dir;
+Sudo::Backend g_backend = Sudo::Backend::Sudo;
 int g_listen_fd = -1;
 thread g_server_thread;
 atomic<bool> g_server_stop{false};
@@ -91,6 +93,108 @@ string find_sudo_path() {
             return candidate;
     }
     return "";
+}
+
+string find_su_path() {
+    for (const char* candidate : {"/usr/bin/su", "/bin/su"}) {
+        if (executable_is_trusted(candidate))
+            return candidate;
+    }
+    return "";
+}
+
+string shell_single_quote(const string& arg) {
+    string out = "'";
+    for (char c : arg) {
+        if (c == '\'')
+            out += "'\\''";
+        else
+            out.push_back(c);
+    }
+    out.push_back('\'');
+    return out;
+}
+
+bool parse_su_invocation(const vector<string>& args, string& target_user, bool& preserve_env,
+                         vector<string>& command_args) {
+    target_user = "root";
+    preserve_env = false;
+    command_args.clear();
+    bool saw_validate = false;
+    for (size_t i = 0; i < args.size(); ++i) {
+        const string& a = args[i];
+        if (a == "--") {
+            for (++i; i < args.size(); ++i)
+                command_args.push_back(args[i]);
+            break;
+        }
+        if (!a.empty() && a[0] == '-') {
+            if (a == "-v" || a == "--validate" || a == "-nv" || a == "-vn") {
+                saw_validate = true;
+                continue;
+            }
+            if (a == "-E" || a == "--preserve-environment") {
+                preserve_env = true;
+                continue;
+            }
+            if (a == "-u" || a == "--user") {
+                if (i + 1 >= args.size() || args[i + 1].empty())
+                    return false;
+                target_user = args[++i];
+                continue;
+            }
+            if (a == "-n" || a == "--non-interactive" || a == "-A" || a == "--askpass" ||
+                a == "-S" || a == "--stdin" || a == "-k" || a == "--reset-timestamp" ||
+                a == "-K" || a == "--remove-timestamp" || a == "-H" || a == "--set-home" ||
+                a == "-i" || a == "--login" || a == "-b" || a == "--background") {
+                continue;
+            }
+            if (a == "-g" || a == "-U" || a == "-C" || a == "-D" || a == "-R" ||
+                a == "-T" || a == "-h" || a == "-p" || a == "-r" || a == "-t" ||
+                a == "--group" || a == "--other-user" || a == "--close-from" ||
+                a == "--chdir" || a == "--chroot" || a == "--command-timeout" || a == "--host" ||
+                a == "--prompt" || a == "--role" || a == "--type") {
+                if (i + 1 < args.size())
+                    ++i;
+                continue;
+            }
+            continue;
+        }
+        for (; i < args.size(); ++i)
+            command_args.push_back(args[i]);
+        break;
+    }
+    if (command_args.empty()) {
+        if (saw_validate) {
+            command_args.push_back("true");
+            return true;
+        }
+        return false;
+    }
+    return !command_args[0].empty();
+}
+
+bool write_all_pty(int fd, const void* data, size_t len) {
+    const char* ptr = static_cast<const char*>(data);
+    while (len > 0) {
+        ssize_t n = write(fd, ptr, len);
+        if (n < 0) {
+            if (errno == EINTR)
+                continue;
+            if (errno == EAGAIN || errno == EWOULDBLOCK) {
+                struct pollfd pfd {};
+                pfd.fd = fd;
+                pfd.events = POLLOUT;
+                if (poll(&pfd, 1, 200) < 0 && errno != EINTR)
+                    return false;
+                continue;
+            }
+            return false;
+        }
+        ptr += n;
+        len -= static_cast<size_t>(n);
+    }
+    return true;
 }
 
 void wipe_secret() {
@@ -365,7 +469,167 @@ int wait_status_to_exit(int status) {
     return 1;
 }
 
+int run_mediated_via_su_binary(const string& su_path, const vector<string>& args,
+                               const int client_fds[3]) {
+    if (su_path.empty())
+        return 1;
+    string target_user;
+    bool preserve_env = false;
+    vector<string> command_args;
+    if (!parse_su_invocation(args, target_user, preserve_env, command_args))
+        return 1;
+
+    string shell_cmd = "exec 0<&3 2>&4 3<&- 4>&- && exec";
+    for (const string& a : command_args) {
+        shell_cmd.push_back(' ');
+        shell_cmd += shell_single_quote(a);
+    }
+
+    vector<string> prepared_args = {"su"};
+    if (preserve_env)
+        prepared_args.push_back("-m");
+    prepared_args.push_back("-s");
+    prepared_args.push_back("/bin/sh");
+    prepared_args.push_back("-c");
+    prepared_args.push_back(shell_cmd);
+    prepared_args.push_back("--");
+    prepared_args.push_back(target_user);
+
+    vector<char*> argv;
+    argv.reserve(prepared_args.size() + 1);
+    for (string& a : prepared_args)
+        argv.push_back(a.data());
+    argv.push_back(nullptr);
+
+    int master_fd = posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC);
+    if (master_fd < 0)
+        return 1;
+    if (grantpt(master_fd) != 0 || unlockpt(master_fd) != 0) {
+        close(master_fd);
+        return 1;
+    }
+    char slave_name[128] = {};
+    if (ptsname_r(master_fd, slave_name, sizeof(slave_name)) != 0) {
+        close(master_fd);
+        return 1;
+    }
+    int master_flags = fcntl(master_fd, F_GETFL, 0);
+    if (master_flags >= 0)
+        fcntl(master_fd, F_SETFL, master_flags | O_NONBLOCK);
+
+    pid_t child = fork();
+    if (child < 0) {
+        close(master_fd);
+        return 1;
+    }
+    if (child == 0) {
+        close(master_fd);
+        setsid();
+        int slave_fd = open(slave_name, O_RDWR);
+        if (slave_fd < 0)
+            _exit(127);
+        ioctl(slave_fd, TIOCSCTTY, 0);
+
+        int tmp_slave = fcntl(slave_fd, F_DUPFD_CLOEXEC, 10);
+        int tmp_in = fcntl(client_fds[0], F_DUPFD_CLOEXEC, 10);
+        int tmp_out = fcntl(client_fds[1], F_DUPFD_CLOEXEC, 10);
+        int tmp_err = fcntl(client_fds[2], F_DUPFD_CLOEXEC, 10);
+        if (tmp_slave < 0 || tmp_in < 0 || tmp_out < 0 || tmp_err < 0)
+            _exit(127);
+
+        if (dup2(tmp_slave, STDIN_FILENO) < 0 ||
+            dup2(tmp_out, STDOUT_FILENO) < 0 ||
+            dup2(tmp_slave, STDERR_FILENO) < 0 ||
+            dup2(tmp_in, 3) < 0 ||
+            dup2(tmp_err, 4) < 0)
+            _exit(127);
+
+        if (slave_fd > 4)
+            close(slave_fd);
+        for (int i = 0; i < 3; ++i) {
+            if (client_fds[i] > 4)
+                close(client_fds[i]);
+        }
+        close(tmp_slave);
+        close(tmp_in);
+        close(tmp_out);
+        close(tmp_err);
+
+        setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", 1);
+        execv(su_path.c_str(), argv.data());
+        _exit(127);
+    }
+
+    int status = 0;
+    bool reaped = false;
+    bool sent_password = false;
+    bool echo_off_seen = false;
+    bool prompt_data_seen = false;
+    auto auth_deadline = chrono::steady_clock::now() + chrono::seconds(15);
+    auto echo_off_time = chrono::steady_clock::time_point{};
+
+    while (true) {
+        pid_t done = waitpid(child, &status, WNOHANG);
+        if (done == child) {
+            reaped = true;
+            break;
+        }
+        if (done < 0 && errno != EINTR)
+            break;
+
+        struct pollfd pfd {};
+        pfd.fd = master_fd;
+        pfd.events = POLLIN;
+        int ready = poll(&pfd, 1, 10);
+        if (ready > 0 && (pfd.revents & POLLIN)) {
+            char discard[512];
+            while (true) {
+                ssize_t n = read(master_fd, discard, sizeof(discard));
+                if (n > 0) {
+                    prompt_data_seen = true;
+                    continue;
+                }
+                if (n < 0 && errno == EINTR)
+                    continue;
+                break;
+            }
+        }
+
+        if (!sent_password) {
+            auto now = chrono::steady_clock::now();
+            struct termios tio {};
+            if (tcgetattr(master_fd, &tio) == 0 && !(tio.c_lflag & ECHO)) {
+                if (!echo_off_seen) {
+                    echo_off_seen = true;
+                    echo_off_time = now;
+                }
+                if (prompt_data_seen ||
+                    now - echo_off_time >= chrono::milliseconds(50)) {
+                    string line = g_password + "\n";
+                    (void)write_all_pty(master_fd, line.data(), line.size());
+                    if (!line.empty()) {
+                        volatile char* p = &line[0];
+                        for (size_t i = 0; i < line.size(); ++i)
+                            p[i] = 0;
+                    }
+                    line.clear();
+                    sent_password = true;
+                }
+            } else if (now >= auth_deadline) {
+                sent_password = true;
+            }
+        }
+    }
+
+    close(master_fd);
+    if (!reaped && !wait_child(child, status))
+        status = 1 << 8;
+    return wait_status_to_exit(status);
+}
+
 int run_mediated_command(const vector<string>& args, const int client_fds[3]) {
+    if (g_backend == Sudo::Backend::Su)
+        return run_mediated_via_su_binary(find_su_path(), args, client_fds);
     string sudo_path = find_sudo_path();
     if (sudo_path.empty())
         return 1;
@@ -858,7 +1122,7 @@ void server_loop() {
         pfd.events = POLLIN;
         int ready = poll(&pfd, 1, 200);
         if (ready <= 0) {
-            if (g_password.empty()) {
+            if (g_backend == Sudo::Backend::Sudo && g_password.empty()) {
                 time_t now = time(nullptr);
                 if (now - last_keepalive >= 60) {
                     last_keepalive = now;
@@ -1189,9 +1453,10 @@ void Sudo::cleanup() {
         g_sudo_bin_dir.clear();
     }
     wipe_secret();
+    g_backend = Sudo::Backend::Sudo;
 }
 
-bool Sudo::prepare(const string& password) {
+bool Sudo::prepare(const string& password, Backend backend) {
     if (!g_sudo_bin_dir.empty())
         Sudo::cleanup();
     string dir;
@@ -1213,13 +1478,14 @@ bool Sudo::prepare(const string& password) {
     if (listen(g_listen_fd, 8) != 0)
         goto fail;
 
+    g_backend = backend;
     g_password = password;
     if (!make_token(g_token))
         goto fail;
     if (!prepare_trusted_dir())
         goto fail;
     signal(SIGPIPE, SIG_IGN);
-    if (!password.empty())
+    if (g_backend == Sudo::Backend::Sudo && !password.empty())
         invalidate_sudo_cache();
     if (!take_idle_inhibitor())
         goto fail;
@@ -1247,5 +1513,6 @@ fail:
         g_sudo_bin_dir.clear();
     }
     wipe_secret();
+    g_backend = Sudo::Backend::Sudo;
     return false;
 }
