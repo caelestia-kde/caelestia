@@ -106,7 +106,7 @@ Item {
                     {
                         isClose: true
                     },
-                    ...(root.notif?.actions ?? []),
+                    ...(root.notif?.buttonActions ?? []),
                     {
                         isCopy: true
                     }

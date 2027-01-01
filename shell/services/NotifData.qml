@@ -54,6 +54,7 @@ QtObject {
     property bool hasActionIcons
     property bool shellRaised
     property list<var> actions
+    readonly property var buttonActions: NotifApp.visibleActions(actions)
 
     readonly property bool hasInlineReply: notif.notification?.hasInlineReply ?? false
     readonly property string inlineReplyPlaceholder: notif.notification?.inlineReplyPlaceholder || qsTr("Reply…")
@@ -271,10 +272,12 @@ QtObject {
         const classNamesApp = (cls, ids) => DesktopPort.windows.classNamesApp(cls, ids);
         const names = NotifApp.candidates(desktopEntry, hints?.["desktop-entry"], appIcon, appName);
         const entry = NotifApp.findEntry(names, name => DesktopEntries.heuristicLookup(name), DesktopEntries.applications.values, classNamesApp);
-        if (NotifApp.isBlockedEntry(entry))
+        if (NotifApp.isShellEntry(entry))
             return false;
 
-        const wins = NotifApp.matchingWindows(DesktopPort.windows.windowList || [], names, entry, classNamesApp);
+        // AppImages and other senders often have no installed desktop file.
+        // Still raise a matching window; launching needs an entry.
+        const wins = NotifApp.matchingWindows(DesktopPort.windows.windowList || [], names, entry, classNamesApp, NotifApp.senderPid(hints));
         const activeAddr = DesktopPort.windows.activeWindow && DesktopPort.windows.activeWindow.address ? String(DesktopPort.windows.activeWindow.address) : "";
         const target = NotifApp.chooseWindow(wins, activeAddr);
         const address = target?.address ? String(target.address) : "";
@@ -282,6 +285,9 @@ QtObject {
             DesktopPort.windows.focusWindow(address);
             return true;
         }
+
+        if (NotifApp.isBlockedEntry(entry))
+            return false;
 
         Launch.launchEntry(entry);
         return true;
@@ -291,9 +297,12 @@ QtObject {
         if (!action)
             return;
 
-        action.invoke();
-        // The primary action means "open this", so the same window handling as a
-        // card click applies. Other actions (mark as read, reply, ...) only act.
+        // Let the action run first so an app that opens a specific window
+        // is not racing a raise of whichever window was focused before.
+        // Quickshell's ActionInvoked still has no xdg-activation token, so
+        // raise afterwards. History items restored from disk lose invoke.
+        if (typeof action.invoke === "function")
+            action.invoke();
         if (NotifApp.opensApp(action))
             notif.activateApp();
     }

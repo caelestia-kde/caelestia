@@ -53,14 +53,74 @@ function findEntry(names, heuristicLookup, applications, classNamesApp) {
     return null;
 }
 
-function matchingWindows(windows, names, entry, classNamesApp) {
+function matchingWindows(windows, names, entry, classNamesApp, pid) {
     var all = names.slice();
     if (entry)
         all.push(entry.id ?? "", entry.startupClass ?? "", entry.name ?? "");
     if (!windows || all.length === 0)
         return [];
-    return windows.filter(function (w) {
+    var classMatches = windows.filter(function (w) {
         return w && classNamesApp(w.class ?? "", all);
+    });
+    // Prefer the sender's PID when it matches a class hit, but fall back to
+    // classMatches when the sender is a helper, portal, or notify-send PID.
+    var senderPid = Number(pid) || 0;
+    if (senderPid > 0) {
+        var pidMatches = classMatches.filter(function (w) {
+            return (Number(w.pid) || 0) === senderPid;
+        });
+        if (pidMatches.length > 0)
+            return pidMatches;
+    }
+    return classMatches;
+}
+
+// Electron's libnotify backend tags notifications with the sender PID.
+// Chromium usually omits it, so a missing hint is normal.
+function senderPid(hints) {
+    if (!hints || typeof hints !== "object")
+        return 0;
+    var candidates = [hints["sender-pid"], hints.sender_pid];
+    for (var i = 0; i < candidates.length; ++i) {
+        var raw = candidates[i];
+        var pid = 0;
+        if (typeof raw === "number")
+            pid = raw;
+        else if (typeof raw === "string" && /^\d+$/.test(raw.trim()))
+            pid = Number(raw.trim());
+        else
+            continue;
+        if (Number.isInteger(pid) && pid > 0)
+            return pid;
+    }
+    return 0;
+}
+
+// Keep only small, restart-safe hints in history and lockscreen IPC. Raw hints
+// can carry megabyte image-data buffers, non-JSON values, or sender-pid values
+// that go stale across restarts and break window matching.
+function persistableHints(hints) {
+    var out = {};
+    if (!hints || typeof hints !== "object")
+        return out;
+    if (typeof hints["desktop-entry"] === "string" && hints["desktop-entry"].length > 0)
+        out["desktop-entry"] = hints["desktop-entry"];
+    if (typeof hints.value === "number" && Number.isFinite(hints.value))
+        out.value = hints.value;
+    return out;
+}
+
+function actionList(actions) {
+    if (!actions)
+        return [];
+    return Array.from(actions);
+}
+
+// The default action is the body click, not a button. Chromium labels it
+// "Activate", which would otherwise show up as a duplicate control.
+function visibleActions(actions) {
+    return actionList(actions).filter(function (a) {
+        return a && a.identifier !== "default";
     });
 }
 
@@ -86,11 +146,15 @@ function isBlockedSender(appName, desktopEntry) {
 }
 
 function isBlockedEntry(entry) {
-    return !entry || String(entry.id ?? "").includes("caelestia-shell");
+    return !entry || isShellEntry(entry);
+}
+
+function isShellEntry(entry) {
+    return !!entry && String(entry.id ?? "").includes("caelestia-shell");
 }
 
 function primaryAction(actions) {
-    var list = actions ?? [];
+    var list = actionList(actions).filter(Boolean);
     return list.find(function (a) {
         return a.identifier === "default";
     }) ?? list.find(function (a) {

@@ -30,7 +30,7 @@ StyledRect {
     readonly property bool hovered: cardMouse.containsMouse
     // A body that already fits the preview has nothing behind the chevron, so the chevron is
     // only offered when it would actually reveal something.
-    readonly property bool disclosable: (root.modelData?.actions?.length ?? 0) > 0 || bodyPreview.truncated
+    readonly property bool disclosable: (root.modelData?.buttonActions?.length ?? 0) > 0 || bodyPreview.truncated
 
     function holdOpen(hold: bool): void {
         if (hold)
@@ -129,7 +129,7 @@ StyledRect {
             if (!Config.notifs.actionOnClick || event.button !== Qt.LeftButton || swiped || (root.expanded && body.hoveredLink))
                 return;
 
-            if (root.modelData.activate())
+            if (root.modelData.activate() && !root.modelData.resident)
                 root.modelData.popup = false;
         }
 
@@ -524,7 +524,7 @@ StyledRect {
                 }
 
                 Repeater {
-                    model: root.modelData?.actions ?? []
+                    model: root.modelData?.buttonActions ?? []
 
                     Column {
                         required property var modelData
