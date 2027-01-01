@@ -23,7 +23,7 @@ THEME_DIR="$STATE_DIR/theme"
 USER_TEMPLATES="$CONFIG_HOME/caelestia/templates"
 CLI_CONFIG="$CONFIG_HOME/caelestia/cli.json"
 
-WORK_DIR="$STATE_DIR/matugen"
+WORK_DIR="${CAELESTIA_WORK_DIR:-$STATE_DIR/matugen}"
 GENERATED_CONFIG="$WORK_DIR/config.toml"
 FANOUT_CONFIG="$WORK_DIR/fanout.toml"
 IMPORT_JSON="$WORK_DIR/import.json"

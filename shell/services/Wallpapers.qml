@@ -215,6 +215,15 @@ Searcher {
     function preview(path: string): void {
         previewPath = path;
         previewColourOf(path);
+        if (Colours.scheme === "dynamic")
+            warmPalettes(path);
+    }
+
+    // The neighbours of the highlight are the next ones asked for, so they go first.
+    function warmPalettes(path: string): void {
+        const at = list.findIndex(w => w.path === path);
+        const near = list.map((w, i) => [Math.abs(i - at), w.path]).sort((a, b) => a[0] - b[0]);
+        PreviewPalettes.warm(near.map(n => Images.isVideo(n[1]) ? (videoThumbs[n[1]] || "") : n[1]));
     }
 
     function previewColourOf(path: string): void {

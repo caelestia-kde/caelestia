@@ -7,6 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COLOURS="$REPO_ROOT/shell/services/Colours.qml"
 PREVIEW_COLOURS="$REPO_ROOT/shell/services/PreviewColours.qml"
+PREVIEW_PALETTES="$REPO_ROOT/shell/services/PreviewPalettes.qml"
 WALLPAPERS="$REPO_ROOT/shell/services/Wallpapers.qml"
 WALLPAPER_QML="$REPO_ROOT/shell/modules/background/Wallpaper.qml"
 LAUNCHER="$REPO_ROOT/shell/modules/launcher/Content.qml"
@@ -62,6 +63,59 @@ test_a_result_is_shown_only_when_it_loaded_and_is_still_wanted() {
     assert_contains "$PC_SRC" 'if (!root.active && !root.held)' "a result nobody waits for must be dropped"
     assert_contains "$PC_SRC" 'root.wanted !== root.running' "a result for an earlier highlight must not be shown"
     assert_contains "$PC_SRC" 'Colours.loadPreview(text)' "the result must go through the scheme parse gate"
+}
+
+test_a_known_palette_is_shown_without_rendering_it_again() {
+    check_qml_function "a palette worked out before is shown at once, and only a missing one is rendered" \
+        "$PREVIEW_COLOURS" show '
+let known = true, renders = 0;
+globalThis.root = { showKnown: () => known };
+globalThis.proc = { running: false };
+globalThis.start = () => renders++;
+show("/a.png");
+assert.strictEqual(renders, 0);
+known = false;
+show("/b.png");
+assert.strictEqual(renders, 1);'
+    check_qml_function "only a palette that is known reaches the screen" "$PREVIEW_COLOURS" showKnown '
+const shown = [];
+globalThis.PreviewPalettes = { get: source => source === "/a.png" ? "palette a" : "" };
+globalThis.Colours = { loadPreview: text => shown.push(text) };
+globalThis.wanted = "/a.png";
+assert.strictEqual(showKnown(), true);
+globalThis.wanted = "/b.png";
+assert.strictEqual(showKnown(), false);
+assert.deepStrictEqual(shown, ["palette a"]);'
+}
+
+test_a_palette_is_kept_for_the_settings_it_was_made_with() {
+    check_qml_function "another mode is another palette, unless the picture decides it" "$PREVIEW_PALETTES" keyFor '
+globalThis.Colours = { smartArg: ["--no-smart"], currentLight: false, variant: "v", flavour: "f", intensity: 1 };
+const dark = keyFor("/a.png");
+Colours.currentLight = true;
+assert.notStrictEqual(keyFor("/a.png"), dark);
+Colours.smartArg = [];
+const smart = keyFor("/a.png");
+Colours.currentLight = false;
+assert.strictEqual(keyFor("/a.png"), smart);'
+}
+
+test_missing_palettes_are_rendered_ahead_outside_game_mode() {
+    check_qml_function "known and failed pictures are skipped, and game mode rests the queue" "$PREVIEW_PALETTES" next '
+globalThis.GameMode = { enabled: true };
+globalThis.proc = { running: false };
+globalThis.root = {
+    queue: ["", "/known", "/failed", "/new", "/later"],
+    palettes: { "/known": "p" }, failed: { "/failed": true }, keyFor: source => source
+};
+next();
+assert.strictEqual(proc.running, false);
+assert.strictEqual(root.queue.length, 5);
+GameMode.enabled = false;
+next();
+assert.strictEqual(proc.running, true);
+assert.strictEqual(root.running, "/new");
+assert.deepStrictEqual(root.queue, ["/later"]);'
 }
 
 test_the_preview_ends_only_while_nothing_wants_it() {
