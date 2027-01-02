@@ -240,4 +240,94 @@ test_download_accepts_the_pinned_release_when_the_bytes_match_the_pin() {
     assert_file_exists "$tmp/download"
 }
 
+test_startup_tasks_set_krohnkite_tiled_window_layer_to_normal() {
+    local tasks_dir="$REPO_ROOT/shell/services/startuptasks"
+    local initial_task="$tasks_dir/02-krohnkite-setup.sh"
+    local migration_task="$tasks_dir/10-krohnkite-layer.sh"
+    local runner="$REPO_ROOT/shell/scripts/run-startup-tasks.sh"
+
+    local tmp rc
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/bin" "$tmp/home/.local/share/caelestia/state"
+
+    cat > "$tmp/bin/kreadconfig6" <<'EOF'
+#!/usr/bin/env bash
+key=""
+prev=""
+for arg in "$@"; do
+    [[ "$prev" == "--key" ]] && key="$arg"
+    prev="$arg"
+done
+[[ -n "$key" && -f "$MOCK_DIR/$key" ]] && cat "$MOCK_DIR/$key" || true
+EOF
+    cat > "$tmp/bin/kwriteconfig6" <<'EOF'
+#!/usr/bin/env bash
+key=""
+prev=""
+for arg in "$@"; do
+    [[ "$prev" == "--key" ]] && key="$arg"
+    prev="$arg"
+done
+[[ -n "$key" ]] && printf '%s\n' "${@: -1}" > "$MOCK_DIR/$key"
+EOF
+    chmod +x "$tmp/bin/kreadconfig6" "$tmp/bin/kwriteconfig6"
+
+    mkdir -p "$tmp/initial"
+    rc=0
+    PATH="$tmp/bin:$PATH" MOCK_DIR="$tmp/initial" bash "$initial_task" >/dev/null || rc=$?
+    assert_status 3 "$rc" "02-krohnkite-setup.sh should exit 3 to trigger KWin reconfigure"
+    assert_eq "1" "$(cat "$tmp/initial/tiledWindowsLayer" 2>/dev/null || true)" \
+        "02-krohnkite-setup.sh should set tiledWindowsLayer to 1 (Normal)"
+
+    cat > "$tmp/home/.local/share/caelestia/state/startup_tasks.txt" <<'EOF'
+01-magic-lamp
+02-krohnkite-setup
+03-wallpaper-fill
+04-stale-font-families
+05-matugen
+06-kde-desktop-mode
+07-export-plasma-config
+08-skwd-wall-hook
+09-skwd-drawing-pack
+EOF
+    mkdir -p "$tmp/migrate"
+    rc=0
+    HOME="$tmp/home" PATH="$tmp/bin:$PATH" MOCK_DIR="$tmp/migrate" \
+        bash "$runner" "$tasks_dir" "$REPO_ROOT/shell/scripts" >/dev/null || rc=$?
+    assert_status 1 "$rc" "run-startup-tasks.sh should run 10-krohnkite-layer and exit 1 to trigger KWin reconfigure"
+    assert_eq "1" "$(cat "$tmp/migrate/tiledWindowsLayer" 2>/dev/null || true)" \
+        "10-krohnkite-layer.sh should set unset tiledWindowsLayer to 1 (Normal)"
+    assert_eq "10-krohnkite-layer" "$(tail -n 1 "$tmp/home/.local/share/caelestia/state/startup_tasks.txt")" \
+        "run-startup-tasks.sh should record 10-krohnkite-layer after completion"
+
+    printf '2\n' > "$tmp/migrate/tiledWindowsLayer"
+    rc=0
+    PATH="$tmp/bin:$PATH" MOCK_DIR="$tmp/migrate" bash "$migration_task" || rc=$?
+    assert_status 0 "$rc" "10-krohnkite-layer.sh should exit 0 without reconfiguring when tiledWindowsLayer is already set"
+    assert_eq "2" "$(cat "$tmp/migrate/tiledWindowsLayer")" \
+        "10-krohnkite-layer.sh must preserve an explicit user tiledWindowsLayer value"
+}
+
+test_ensure_tiled_window_layer_sets_normal_only_when_unset() {
+    local tmp
+    tmp="$(new_tmpdir)"
+
+    (
+        eval "$(extract_function "$SETUP_SCRIPT" ensure_tiled_window_layer)"
+        kreadconfig6() { [[ -f "$tmp/layer" ]] && cat "$tmp/layer" || true; }
+        kwriteconfig6() { printf '%s\n' "${@: -1}" > "$tmp/layer"; }
+        ensure_tiled_window_layer
+    )
+    assert_eq "1" "$(cat "$tmp/layer")" "ensure_tiled_window_layer should write 1 when unset"
+
+    printf '2\n' > "$tmp/layer"
+    (
+        eval "$(extract_function "$SETUP_SCRIPT" ensure_tiled_window_layer)"
+        kreadconfig6() { [[ -f "$tmp/layer" ]] && cat "$tmp/layer" || true; }
+        kwriteconfig6() { printf '%s\n' "${@: -1}" > "$tmp/layer"; }
+        ensure_tiled_window_layer
+    )
+    assert_eq "2" "$(cat "$tmp/layer")" "ensure_tiled_window_layer must not overwrite an existing user setting"
+}
+
 run_tests

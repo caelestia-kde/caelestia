@@ -29,6 +29,7 @@ TASKS=(
     "07-export-plasma-config"
     "08-skwd-wall-hook"
     "09-skwd-drawing-pack"
+    "10-krohnkite-layer"
 )
 
 MODIFIED=false

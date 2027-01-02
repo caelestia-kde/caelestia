@@ -55,6 +55,10 @@ kwriteconfig6 --file kwinrc --group Script-krohnkite --key screenGapLeft 4
 kwriteconfig6 --file kwinrc --group Script-krohnkite --key screenGapRight 4
 kwriteconfig6 --file kwinrc --group Script-krohnkite --key screenGapTop 4
 
+# Keep tiled windows on the Normal layer so desktop widgets (WlrLayer.Bottom,
+# which KWin places in BelowLayer) do not render on top of tiled apps.
+kwriteconfig6 --file kwinrc --group Script-krohnkite --key tiledWindowsLayer 1
+
 # Set binary as the tiling method and disable others to avoid interference
 kwriteconfig6 --file kwinrc --group Script-krohnkite --key binaryTreeLayoutOrder 1
 kwriteconfig6 --file kwinrc --group Script-krohnkite --key cascadeLayoutOrder 0
