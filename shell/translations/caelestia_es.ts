@@ -11900,7 +11900,7 @@ Pulsa para continuar</translation>
     <message>
       <location filename="../services/NotifData.qml" line="+23"/>
       <location line="+1"/>
-      <location line="+203"/>
+      <location line="+204"/>
       <source>now</source>
       <translation>ahora</translation>
     </message>
@@ -12417,7 +12417,7 @@ Pulsa para continuar</translation>
   <context>
     <name>Notifs</name>
     <message>
-      <location filename="../services/Notifs.qml" line="+57"/>
+      <location filename="../services/Notifs.qml" line="+58"/>
       <source>Do not disturb enabled</source>
       <translation>No molestar activado</translation>
     </message>
@@ -12442,7 +12442,7 @@ Pulsa para continuar</translation>
       <translation>Caelestia</translation>
     </message>
     <message>
-      <location line="+234"/>
+      <location line="+235"/>
       <source>Clear all notifications</source>
       <translation>Borrar todas las notificaciones</translation>
     </message>
