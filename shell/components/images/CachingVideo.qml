@@ -162,10 +162,12 @@ Item {
         root.videoReady = false;
         root.resumePosition = 0;
         root.loading = false;
+        // Let go of the old file first. Replacing a playing source reports the old media as
+        // loaded once more, which was taken for the new one and left that never started.
+        mediaPlayer.stop();
+        mediaPlayer.source = "";
         if (!root.path) {
             root.wantPlaying = false;
-            mediaPlayer.stop();
-            mediaPlayer.source = "";
             return;
         }
         root.wantPlaying = true;
