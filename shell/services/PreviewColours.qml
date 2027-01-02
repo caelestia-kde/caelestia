@@ -20,13 +20,23 @@ Item {
     property bool held
     property string wanted
     property string running
+    property string runningKey
 
     function show(source: string): void {
         if (source === "")
             return;
         wanted = source;
+        if (root.showKnown())
+            return;
         if (!proc.running)
             start();
+    }
+
+    function showKnown(): bool {
+        const known = PreviewPalettes.get(wanted);
+        if (known !== "")
+            Colours.loadPreview(known);
+        return known !== "";
     }
 
     function hold(): void {
@@ -55,9 +65,10 @@ Item {
     }
 
     function start(): void {
-        if (!active)
+        if (!active || root.showKnown())
             return;
         running = wanted;
+        runningKey = PreviewPalettes.keyFor(wanted);
         proc.running = true;
     }
 
@@ -67,6 +78,7 @@ Item {
         command: ["caelestia", "wallpaper", "-p", root.running, ...Colours.smartArg]
         stdout: StdioCollector {
             onStreamFinished: {
+                PreviewPalettes.put(root.runningKey, text);
                 // Nothing wants a preview any more and no chosen scheme is waiting on one.
                 if (!root.active && !root.held)
                     return;
