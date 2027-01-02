@@ -272,19 +272,24 @@ bool save_answers_file(const std::string& path, const Answers& answers, std::str
     return true;
 }
 
+bool is_valid_env_key(const std::string& key) {
+    if (key.empty())
+        return false;
+    if (!(key[0] == '_' || (key[0] >= 'a' && key[0] <= 'z') ||
+          (key[0] >= 'A' && key[0] <= 'Z')))
+        return false;
+    for (char c : key)
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '_'))
+            return false;
+    return true;
+}
+
 bool write_install_env(const std::string& path, const std::map<std::string, std::string>& answers,
                        std::string& error) {
     std::ostringstream out;
     for (const auto& [key, value] : answers) {
-        if (key.empty())
-            continue;
-        bool valid = (key[0] == '_') || (key[0] >= 'a' && key[0] <= 'z') ||
-                     (key[0] >= 'A' && key[0] <= 'Z');
-        for (char c : key)
-            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                  (c >= '0' && c <= '9') || c == '_'))
-                valid = false;
-        if (!valid)
+        if (!is_valid_env_key(key))
             continue;
         out << key << "='";
         for (char c : value) {

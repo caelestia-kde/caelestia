@@ -221,6 +221,7 @@ double estimate_seconds(const Timings& timings, const std::vector<Step>& steps);
 
 bool load_answers_file(const std::string& path, Answers& answers, std::string& error);
 bool save_answers_file(const std::string& path, const Answers& answers, std::string& error);
+bool is_valid_env_key(const std::string& key);
 bool write_install_env(const std::string& path, const std::map<std::string, std::string>& answers,
                        std::string& error);
 bool file_exists(const std::string& path);

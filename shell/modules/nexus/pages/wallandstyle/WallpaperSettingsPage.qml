@@ -25,15 +25,16 @@ PageBase {
     readonly property var cfg: monitorTarget.targetScreen ? GlobalConfig.forScreen(monitorTarget.targetScreen).background : GlobalConfig.background
 
     readonly property bool isQuickshell: root.cfg.wallpaperEngine === "quickshell" || (root.cfg.wallpaperEngine === "auto" && !Wallpapers.hasSkwd)
-    readonly property bool isSkwd: Wallpapers.hasSkwd && root.cfg.wallpaperEngine !== "quickshell"
-    readonly property bool isPlasma: !Wallpapers.hasSkwd && (root.cfg.wallpaperEngine === "skwd/plasma" || root.cfg.wallpaperEngine === "plasma")
+    readonly property bool isSkwd: Wallpapers.hasSkwd && root.cfg.wallpaperEngine !== "quickshell" && root.cfg.wallpaperEngine !== "waywallen"
+    readonly property bool isPlasma: root.cfg.wallpaperEngine === "waywallen" || (!Wallpapers.hasSkwd && (root.cfg.wallpaperEngine === "skwd/plasma" || root.cfg.wallpaperEngine === "plasma"))
 
     readonly property list<MenuItem> engineItems: [
         MenuItem { text: qsTr("Auto") },
         MenuItem { text: qsTr("Quickshell") },
+        MenuItem { text: qsTr("Waywallen") },
         MenuItem { text: qsTr("skwd / Plasma") }
     ]
-    readonly property list<string> engineValues: ["auto", "quickshell", "skwd/plasma"]
+    readonly property list<string> engineValues: ["auto", "quickshell", "waywallen", "skwd/plasma"]
     readonly property list<MenuItem> scalingItems: [
         MenuItem { text: qsTr("Crop") },
         MenuItem { text: qsTr("Fit") },
@@ -234,8 +235,10 @@ PageBase {
             SettingsRow {
                 icon: "info"
                 wrapSubtext: true
-                label: qsTr("Managed by KDE Plasma")
-                subtext: qsTr("skwd-wall is not installed, so wallpaper settings are managed by the Plasma desktop environment.")
+                label: root.cfg.wallpaperEngine === "waywallen" ? qsTr("Managed by Waywallen") : qsTr("Managed by KDE Plasma")
+                subtext: root.cfg.wallpaperEngine === "waywallen"
+                    ? qsTr("Waywallen renders the wallpaper through the Plasma plugin while Caelestia desktop widgets stay active. Configure wallpapers in the Waywallen app.")
+                    : qsTr("skwd-wall is not installed, so wallpaper settings are managed by the Plasma desktop environment.")
             }
         }
 

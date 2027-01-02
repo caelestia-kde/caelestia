@@ -129,6 +129,7 @@ void test_menu_and_presets(const Model::Menu& menu, const std::string& root) {
     std::map<std::string, std::string> answers;
     Model::apply_preset(menu, "recommended", answers);
     check(answers["DEFAULT_SHELL"] == "zsh", "recommended preset defaults to zsh");
+    check(answers["INSTALL_WAYWALLEN"] == "false", "Waywallen component is opt-in");
     check(answers["INSTALL_ZSH"] == "true" && answers["INSTALL_FISH"] == "false",
           "zsh choice derives INSTALL_ZSH and clears INSTALL_FISH");
     answers["DEFAULT_SHELL"] = "fish";
@@ -212,6 +213,9 @@ void test_policy_and_plan(const Model::Menu& menu) {
     check(StepPolicy::skip_reason("Update system", {{"SKIP_SYSTEM_UPDATE", "true"}}) ==
               "system update is off",
           "policy reports skip reason");
+    check(StepPolicy::skip_reason("Install optional components", {{"INSTALL_WAYWALLEN", "true"}})
+              .empty(),
+          "Waywallen keeps the optional-components step enabled");
 }
 
 void test_persistence() {
@@ -267,6 +271,9 @@ void test_persistence() {
           "install.env escapes single quotes");
     check(env_text.str().find("BAD-KEY") == std::string::npos,
           "install.env rejects invalid keys");
+    check(Model::is_valid_env_key("INSTALL_WAYWALLEN") && !Model::is_valid_env_key("BAD-KEY") &&
+              !Model::is_valid_env_key("1ABC"),
+          "environment key validation");
 
     check(Model::format_duration(0) == "0s", "format zero duration");
     check(Model::format_duration(65) == "1m 05s", "format minute duration");

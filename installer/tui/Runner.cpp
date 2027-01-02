@@ -251,7 +251,8 @@ void update_latest_log(const std::string& log_path, const std::string& latest) {
 
 void configure_step_environment(const std::string& cache_dir, const std::string& step_root,
                                 const std::string& run_id, const std::string& log_path,
-                                const std::string& base_distro) {
+                                const std::string& base_distro,
+                                const std::map<std::string, std::string>& answers) {
     setenv("CACHE_DIR", cache_dir.c_str(), 1);
     setenv("BUILDDIR", (cache_dir + "/makepkg-build").c_str(), 1);
     setenv("PKGDEST", (cache_dir + "/makepkg-packages").c_str(), 1);
@@ -270,6 +271,10 @@ void configure_step_environment(const std::string& cache_dir, const std::string&
     setenv("CAELESTIA_SETUP_RUNNING", "1", 1);
     if (!g_bundle_dir.empty())
         setenv("CAELESTIA_SOURCE_DIR", g_bundle_dir.c_str(), 1);
+    for (const auto& [key, value] : answers) {
+        if (Model::is_valid_env_key(key))
+            setenv(key.c_str(), value.c_str(), 1);
+    }
     std::string shim_dir = Sudo::trusted_dir();
     if (shim_dir.empty())
         shim_dir = g_sudo_bin_dir;
@@ -324,7 +329,7 @@ Model::RunResult execute(AppContext& app, const Model::Plan& plan, const RunOpti
     if (step_root.empty())
         step_root = options.bundle_dir;
     configure_step_environment(paths.cache_dir, step_root, options.run_id, log_path,
-                               app.facts.base_distro);
+                               app.facts.base_distro, options.answers);
 
     Model::Progress progress;
     progress.run_id = options.run_id;

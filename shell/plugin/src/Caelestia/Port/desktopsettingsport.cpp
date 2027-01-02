@@ -49,4 +49,8 @@ bool DesktopSettingsPort::setPlasmaWallpaper(const QString& imagePath) {
     return m_backend->setPlasmaWallpaper(imagePath);
 }
 
+bool DesktopSettingsPort::setPlasmaWallpaperPlugin(const QString& pluginId) {
+    return m_backend->setPlasmaWallpaperPlugin(pluginId);
+}
+
 } // namespace caelestia::port

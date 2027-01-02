@@ -7,6 +7,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/download.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/privileges.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/checksum.sh"
+# shellcheck source=scripts/lib/waywallen.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/waywallen.sh"
 
 BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR not set}"
 SRC_DIR="$BUNDLE_DIR/src"
@@ -132,6 +134,22 @@ if [[ "${INSTALL_FIREFOX_THEME:-false}" == "true" ]]; then
         fi
     fi
 
+fi
+
+if [[ "${INSTALL_WAYWALLEN:-false}" == "true" ]]; then
+    echo "  Setting up Waywallen..."
+    waywallen_status=0
+    ensure_waywallen || waywallen_status=$?
+    case "$waywallen_status" in
+        0)
+            ;;
+        2)
+            info "Waywallen is only available on Arch Linux via the AUR; skipping."
+            ;;
+        *)
+            warn "Waywallen setup failed. Install manually with: yay -S waywallen plasma-wallpaper-waywallen open-wallpaper-engine"
+            ;;
+    esac
 fi
 
 ok "Optional components done."

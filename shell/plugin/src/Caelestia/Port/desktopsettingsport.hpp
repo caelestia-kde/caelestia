@@ -32,6 +32,7 @@ public:
     Q_INVOKABLE bool setFaceAuthEnabled(bool enabled);
     Q_INVOKABLE bool setWebSearchProvider(const QString& id);
     Q_INVOKABLE bool setPlasmaWallpaper(const QString& imagePath);
+    Q_INVOKABLE bool setPlasmaWallpaperPlugin(const QString& pluginId);
 
 signals:
     void lockScreenDisplayChanged();

@@ -76,8 +76,8 @@ test_the_shell_watches_the_renderer_and_re_applies_through_the_daemon() {
         "an outage at shell start must be caught without waiting a full interval"
     assert_contains "$qml" 'repeat: true' \
         "the watchdog must keep checking, not look once"
-    assert_contains "$qml" 'root.hasSkwd && root.actualCurrent !== "" && !GlobalConfig.background.wallpaperEnabled' \
-        "the watchdog must idle when the shell paints the wallpaper itself"
+    assert_contains "$qml" 'root.hasSkwd && Config.background.wallpaperEngine !== "waywallen" && root.actualCurrent !== "" && !GlobalConfig.background.wallpaperEnabled' \
+        "the watchdog must idle when the shell or Waywallen paints the wallpaper"
     assert_contains "$qml" 'Logger.log("[wallpapers] the external wallpaper renderer is gone, re-applying")' \
         "a repair must be visible in the log"
     assert_contains "$qml" 'if (code === 127)' \

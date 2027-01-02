@@ -224,6 +224,7 @@ void apply_preset(const Menu& menu, const std::string& preset,
         "INSTALL_KVANTUM",
         "INSTALL_THUNAR",      "INSTALL_VSCODE",  "INSTALL_ZED",      "INSTALL_SPICETIFY",
         "INSTALL_DISCORD",     "INSTALL_TODOIST", "INSTALL_FIREFOX_THEME",
+        "INSTALL_WAYWALLEN",
         "APPLY_DARKLY",        "APPLY_FONTS",     "APPLY_LOCKSCREEN", "INSTALL_SDDM",
     };
     for (auto& [id, value] : answers) {

@@ -524,6 +524,31 @@ test_drawing_adoption_startup_task_enables_daemon() {
         "startup task should enable the skwd-walld user service"
 }
 
+test_drawing_adoption_startup_task_skips_waywallen() {
+    local tmp
+    tmp="$(new_tmpdir)"
+    mkdir -p "$tmp/bin" "$tmp/config/caelestia" "$tmp/config/skwd-wall-v2" "$tmp/scripts"
+    echo '{}' > "$tmp/config/skwd-wall-v2/config.json"
+    printf '{"background":{"wallpaperEngine":"waywallen"}}\n' > "$tmp/config/caelestia/shell.json"
+    cat > "$tmp/scripts/adopt-skwd-drawing-pack.sh" <<EOF
+#!/bin/sh
+printf 'called\\n' >> "$tmp/adopt.log"
+EOF
+    stub_bin "$tmp/bin" systemctl "printf '%s\\n' \"\$*\" >> \"$tmp/systemctl.log\""
+
+    (
+        export XDG_CONFIG_HOME="$tmp/config"
+        export SCRIPTS_DIR="$tmp/scripts"
+        export PATH="$tmp/bin:$PATH"
+        bash "$ADOPT_TASK" >/dev/null
+    ) || fail "Drawing adoption startup task should skip when Waywallen is selected"
+
+    assert_file_missing "$tmp/systemctl.log" \
+        "startup task must not enable skwd-walld when Waywallen is selected"
+    assert_file_missing "$tmp/adopt.log" \
+        "startup task must not adopt the skwd Drawing pack when Waywallen is selected"
+}
+
 test_drawing_adoption_startup_task_propagates_retry() {
     local tmp rc
     tmp="$(new_tmpdir)"

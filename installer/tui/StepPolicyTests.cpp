@@ -30,6 +30,7 @@ int main() {
   expect_skipped(false, "Install SDDM theme", {{"INSTALL_SDDM", "true"}});
   expect_skipped(true, "Install optional components", Answers{});
   expect_skipped(false, "Install optional components", {{"INSTALL_ZED", "true"}});
+  expect_skipped(false, "Install optional components", {{"INSTALL_WAYWALLEN", "true"}});
   expect_skipped(false, "Build Caelestia shell", Answers{});
 
   if (failures > 0) {

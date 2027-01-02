@@ -25,6 +25,7 @@ public:
     virtual QString webSearchProvider() const = 0;
     virtual bool setWebSearchProvider(const QString& id) = 0;
     virtual bool setPlasmaWallpaper(const QString& imagePath) = 0;
+    virtual bool setPlasmaWallpaperPlugin(const QString& pluginId) = 0;
 };
 
 /// The KDE adapter, backed by KConfig files, Plasma's scripting D-Bus
@@ -42,6 +43,7 @@ public:
     QString webSearchProvider() const override;
     bool setWebSearchProvider(const QString& id) override;
     bool setPlasmaWallpaper(const QString& imagePath) override;
+    bool setPlasmaWallpaperPlugin(const QString& pluginId) override;
 };
 
 } // namespace caelestia::port

@@ -124,4 +124,28 @@ bool KwinDesktopSettingsBackend::setPlasmaWallpaper(const QString& imagePath) {
     return bus.send(message);
 }
 
+bool KwinDesktopSettingsBackend::setPlasmaWallpaperPlugin(const QString& pluginId) {
+    if (pluginId.isEmpty())
+        return false;
+
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return false;
+
+    QJsonArray array;
+    array.append(pluginId);
+    const QByteArray serialized = QJsonDocument(array).toJson(QJsonDocument::Compact);
+    const QString quoted = QString::fromUtf8(serialized.mid(1, serialized.size() - 2));
+    const QString script = QStringLiteral("var allDesktops = desktops();"
+                                          "for (var i = 0; i < allDesktops.length; i++) {"
+                                          "    allDesktops[i].wallpaperPlugin = %1;"
+                                          "}")
+                               .arg(quoted);
+
+    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.plasmashell"),
+        QStringLiteral("/PlasmaShell"), QStringLiteral("org.kde.PlasmaShell"), QStringLiteral("evaluateScript"));
+    message << script;
+    return bus.send(message);
+}
+
 } // namespace caelestia::port

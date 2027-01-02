@@ -49,6 +49,13 @@
           "default": false
         },
         {
+          "id": "INSTALL_WAYWALLEN",
+          "type": "boolean",
+          "title": "Waywallen wallpaper engine",
+          "help": "Waywallen and its Plasma plugin from the AUR (Arch only), with live and Wallpaper Engine wallpapers.",
+          "default": false
+        },
+        {
           "id": "action_back",
           "type": "action",
           "title": "Back"

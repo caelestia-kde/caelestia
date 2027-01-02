@@ -708,7 +708,9 @@ public:
     int faceAuthWrites = 0;
     int providerWrites = 0;
     int plasmaWrites = 0;
+    int plasmaPluginWrites = 0;
     QString lastPlasmaWallpaper;
+    QString lastPlasmaWallpaperPlugin;
 
     QString lockScreenDisplay() const override { return displayValue; }
 
@@ -743,6 +745,12 @@ public:
     bool setPlasmaWallpaper(const QString& imagePath) override {
         ++plasmaWrites;
         lastPlasmaWallpaper = imagePath;
+        return true;
+    }
+
+    bool setPlasmaWallpaperPlugin(const QString& pluginId) override {
+        ++plasmaPluginWrites;
+        lastPlasmaWallpaperPlugin = pluginId;
         return true;
     }
 };
@@ -1795,6 +1803,10 @@ private slots:
         QVERIFY(settings->setPlasmaWallpaper(QStringLiteral("/tmp/desktop.png")));
         QCOMPARE(fake->plasmaWrites, 1);
         QCOMPARE(fake->lastPlasmaWallpaper, QStringLiteral("/tmp/desktop.png"));
+
+        QVERIFY(settings->setPlasmaWallpaperPlugin(QStringLiteral("org.waywallen.kde")));
+        QCOMPARE(fake->plasmaPluginWrites, 1);
+        QCOMPARE(fake->lastPlasmaWallpaperPlugin, QStringLiteral("org.waywallen.kde"));
     }
 };
 

@@ -21,13 +21,14 @@ std::string skip_reason(const std::string &step_name,
     static const char *optional_answers[] = {
         "INSTALL_VSCODE", "INSTALL_ZED", "INSTALL_SPICETIFY",
         "INSTALL_DISCORD", "INSTALL_TODOIST", "INSTALL_FIREFOX_THEME",
+        "INSTALL_WAYWALLEN",
     };
     for (const char *answer : optional_answers) {
       if (answer_is_true(answers, answer)) {
         return "";
       }
     }
-    return "no optional apps selected";
+    return "no optional components selected";
   }
   return "";
 }
