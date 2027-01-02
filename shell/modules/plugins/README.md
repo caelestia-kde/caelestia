@@ -283,3 +283,29 @@ Settings {
     category: "Plugin_my-plugin"
 }
 ```
+
+## Adding an agent to the assistant
+
+A plugin can add a command-line agent to the sidebar assistant by declaring it under `aiAgents`. It needs
+the `process` capability:
+
+```json
+"capabilities": ["process"],
+"aiAgents": [{ "id": "my-agent", "name": "My Agent", "agent": "myAgent" }]
+```
+
+`agent` names a property on the plugin's root item that holds an object with:
+
+| Member | Description |
+| --- | --- |
+| `name`, `bin` | The agent's name and command, for error messages. |
+| `modelsCommand` | The command, as an array, that lists its models. |
+| `parseModels(text)` | That command's output as `[{ id, label }]`, starting with the `default` id. |
+| `modes` | Optional. The permission modes it offers, out of `bypassPermissions`, `auto`, `acceptEdits`, `plan` and `default`. |
+| `autoMode` | Optional. The mode the Auto button turns on. Without it there is no button. |
+| `replyCommand({ prompt, sessionId, model, mode })` | The command, as an array, for one reply. `sessionId` is empty in a new chat. |
+| `createState()` | An object to keep between the lines of one reply. |
+| `translate(state, line)` | One line of output as a list of Claude Code `stream-json` events. |
+
+There is no approval prompt in the sidebar. `mode` is `default` until the person picks another one, and in
+`default` an agent should pass its CLI rules that keep it from changing anything.

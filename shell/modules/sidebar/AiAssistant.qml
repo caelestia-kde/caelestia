@@ -48,6 +48,7 @@ Item {
             fetchOpenaiCompatModels(provider);
         else if (isClaude)
             fetchClaudeModels();
+        pluginAgent.fetchModels();
     }
 
     onVisibleChanged: {
@@ -67,6 +68,7 @@ Item {
         fetchOllamaModels();
         fetchClaudeCodeModels();
         fetchClaudeModels();
+        pluginAgent.fetchModels();
         const compat = root.openaiCompatProviders;
         for (var i = 0; i < compat.length; i++) {
             if (providerList.indexOf(compat[i]) !== -1)
@@ -177,11 +179,28 @@ Item {
         claudeCodeModelsList = ClaudeCode.parseModelList(text);
     }
 
-    readonly property string provider: GlobalConfig.ai.defaultProvider || "ollama"
+    readonly property string provider: {
+        const p = GlobalConfig.ai.defaultProvider || "ollama";
+        // The plugin that offered it may be gone.
+        return p.startsWith("plugin:") && !AiAgentRegistry.item(p) ? providerList[0] ?? "ollama" : p;
+    }
 
     readonly property bool isClaude: provider === "claude"
 
     readonly property bool isClaudeCode: provider === "claude-code"
+
+    // A plugin's command-line agent; its runs share Claude Code's machinery.
+    readonly property bool isPluginAgent: pluginAgent.agent !== null
+
+    readonly property bool usesCli: isClaudeCode || isPluginAgent
+
+    PluginAgent {
+        id: pluginAgent
+
+        provider: root.provider
+        chosen: chatStore.currentProp("agentModels") || ({})
+        chosenModes: chatStore.currentProp("agentModes") || ({})
+    }
 
     property var claudeCodeRuns: ({})
 
@@ -201,7 +220,23 @@ Item {
         return GlobalConfig.ai.claudeCodeSkipPermissions ? "bypassPermissions" : "default";
     }
 
+    readonly property var permissionModes: isPluginAgent ? pluginAgent.modes : claudeCodePermissionModes
+
+    readonly property string permissionMode: isPluginAgent ? pluginAgent.mode : ClaudeCode.effectivePermissionMode(claudeCodePermissionMode, GlobalConfig.ai.claudeCodeSkipPermissions)
+
+    // What the Auto button turns on; empty when the agent has no such mode.
+    readonly property string autoMode: isPluginAgent ? pluginAgent.agent.autoMode ?? "" : "auto"
+
+    function setPermissionMode(mode) {
+        if (isPluginAgent)
+            chatStore.setChatProps(currentChatId, { "agentModes": Object.assign({}, pluginAgent.chosenModes, { [provider]: mode }) });
+        else
+            setClaudeCodePermissionMode(mode);
+    }
+
     function permissionModeLabel(mode) {
+        if (mode === "default" && isPluginAgent)
+            return qsTr("Read-only");
         switch (mode) {
         case "bypassPermissions": return qsTr("Bypass");
         case "acceptEdits": return qsTr("Accept edits");
@@ -218,7 +253,7 @@ Item {
             return;
         // The old session lives under the previous directory's project, so --resume
         // would fail; the next send seeds a fresh session with the transcript instead.
-        chatStore.setChatProps(currentChatId, { "claudeCodeCwd": dir, "claudeCodeSessionId": "" });
+        chatStore.setChatProps(currentChatId, { "claudeCodeCwd": dir, "claudeCodeSessionId": "", "cliSession": null });
     }
 
     function setClaudeCodePermissionMode(mode) {
@@ -290,14 +325,14 @@ Item {
     Timer {
         interval: 1000
         repeat: true
-        running: root.isClaudeCode && root.isTyping && root.claudeCodeStartedAt > 0
+        running: root.usesCli && root.isTyping && root.claudeCodeStartedAt > 0
         onTriggered: root.claudeCodeElapsed = Math.floor((Date.now() - root.claudeCodeStartedAt) / 1000)
     }
 
     Timer {
         interval: 4000
         repeat: true
-        running: root.isClaudeCode && root.isTyping && !root.claudeCodeToolRunning
+        running: root.usesCli && root.isTyping && !root.claudeCodeToolRunning
         onTriggered: root.currentActionText = root.randomThinkingVerb()
     }
 
@@ -590,6 +625,8 @@ Item {
     function activeModel() {
         if (isClaudeCode)
             return GlobalConfig.ai.defaultClaudeCodeModel || "default";
+        if (isPluginAgent)
+            return pluginAgent.model;
         if (isClaude)
             return GlobalConfig.ai.defaultClaudeModel || root.claudeModelsList[0] || "";
         if (isOpenaiCompat)
@@ -632,6 +669,7 @@ Item {
             l.push("opencode-go");
         if (GlobalConfig.ai.enableCheaperInference)
             l.push("cheaperinference");
+        AiAgentRegistry.items.forEach(a => l.push(a.key));
         if (l.length === 0)
             l.push("ollama");
         return l;
@@ -654,6 +692,9 @@ Item {
             return "opencode Go";
         if (p === "cheaperinference")
             return "Cheaper Inference";
+        const agent = AiAgentRegistry.item(p);
+        if (agent)
+            return agent.name;
         return "Ollama";
     }
 
@@ -933,6 +974,27 @@ Item {
                 claudeCodeRuns[chatIds[i]].stop();
     }
 
+    function sendPluginAgent(promptText) {
+        claudeCodeElapsed = 0;
+        currentActionText = randomThinkingVerb();
+        const reply = startReply();
+        const chat = chatStore.session(reply.chatId);
+
+        // Another provider's session cannot be resumed; seed a fresh one with the transcript.
+        const saved = chat.cliSession;
+        const sid = saved && saved.provider === provider ? saved.id : "";
+        const prompt = sid === "" ? ClaudeCode.transcript(chat.messages) || promptText : promptText;
+
+        launchCli({
+            "chatId": reply.chatId,
+            "msgId": reply.msgId,
+            "agentKey": provider,
+            "agent": pluginAgent.agent,
+            "workingDirectory": claudeCodeCwd(),
+            "command": pluginAgent.agent.replyCommand({ prompt, "sessionId": sid, "model": pluginAgent.model, "mode": pluginAgent.mode })
+        });
+    }
+
     function setClaudeCodeRun(chatId, proc) {
         var runs = Object.assign({}, claudeCodeRuns);
         if (proc)
@@ -978,11 +1040,14 @@ Item {
         var configDir = activeClaudeConfigDir();
         if (configDir !== "")
             props.environment = { "CLAUDE_CONFIG_DIR": configDir };
+        launchCli(props);
+    }
 
+    function launchCli(props) {
         var proc = claudeCodeSessionComponent.createObject(root, props);
         if (!proc) {
-            chatStore.update(reply.chatId, reply.msgId, {
-                "text": "⚠️ Failed to launch Claude Code: " + claudeCodeSessionComponent.errorString(),
+            chatStore.update(props.chatId, props.msgId, {
+                "text": "⚠️ Failed to launch " + providerLabel(props.agentKey || "claude-code") + ": " + claudeCodeSessionComponent.errorString(),
                 "isFinished": true
             });
             isTyping = false;
@@ -991,7 +1056,7 @@ Item {
             return;
         }
         proc.startedAt = Date.now();
-        setClaudeCodeRun(reply.chatId, proc);
+        setClaudeCodeRun(props.chatId, proc);
         proc.running = true;
     }
 
@@ -1048,7 +1113,10 @@ Item {
         var text = reply.text;
         if (text === "" && reply.tools.length === 0)
             text = proc.stopped ? qsTr("(stopped)") : "(no output)";
-        setClaudeCodeSession(proc.chatId, reply.sessionId);
+        if (proc.agentKey === "")
+            setClaudeCodeSession(proc.chatId, reply.sessionId);
+        else if (reply.sessionId)
+            chatStore.setChatProps(proc.chatId, { "cliSession": { "provider": proc.agentKey, "id": reply.sessionId } });
         chatStore.update(proc.chatId, proc.msgId, {
             "text": text,
             "toolsJson": reply.tools.length > 0 ? JSON.stringify(reply.tools) : "",
@@ -1314,7 +1382,9 @@ Item {
         leaveChat();
         chatStore.newChat({
             "claudeCodeCwd": claudeCodeChatCwd,
-            "claudeCodePermissionMode": claudeCodePermissionMode
+            "claudeCodePermissionMode": claudeCodePermissionMode,
+            "agentModels": pluginAgent.chosen,
+            "agentModes": pluginAgent.chosenModes
         });
         enterChat();
         attachments.take();
@@ -1400,6 +1470,12 @@ Item {
 
         if (root.isClaudeCode) {
             root.generateClaudeCodeTitleAsync(chatId, firstMessage);
+            return;
+        }
+
+        // Asking these for a title would cost a whole agent run.
+        if (root.isPluginAgent) {
+            root.applyGeneratedTitle(chatId, firstMessage);
             return;
         }
 
@@ -1563,6 +1639,11 @@ Item {
 
         if (root.isClaudeCode) {
             root.sendClaudeCode(ClaudeCode.withAttachmentList(promptText, attachmentPaths), attachmentPaths);
+            return;
+        }
+
+        if (root.isPluginAgent) {
+            root.sendPluginAgent(promptText);
             return;
         }
 
@@ -2101,12 +2182,22 @@ Item {
                  verticalPadding: 4
                  Layout.preferredWidth: implicitWidth
 
-                 active: menuItems.find(m => m.modelData === root.activeModel()) ?? menuItems[0] ?? null
+                 // Picking an item assigns active, so its onClicked restores the binding. Bound
+                 // from here: a binding made in the item would die with it.
+                 readonly property MenuItem chosen: menuItems.find(m => m.modelData === root.activeModel()) ?? menuItems[0] ?? null
+
+                 function followChosen(): void {
+                     active = Qt.binding(() => chosen);
+                 }
+
+                 active: chosen
                  menu.onItemSelected: item => {
                      if (root.isClaudeCode) {
                          GlobalConfig.ai.defaultClaudeCodeModel = item.modelData;
                          GlobalConfig.ai.claudeCodeEffort = "default";
-                     } else if (root.isClaude)
+                     } else if (root.isPluginAgent)
+                         chatStore.setChatProps(root.currentChatId, { "agentModels": Object.assign({}, pluginAgent.chosen, { [root.provider]: item.modelData }) });
+                     else if (root.isClaude)
                          GlobalConfig.ai.defaultClaudeModel = item.modelData;
                      else if (root.isOpenaiCompat)
                          GlobalConfig.ai[root.defaultModelField(root.provider)] = item.modelData;
@@ -2126,6 +2217,8 @@ Item {
                      model: {
                          if (root.isClaudeCode)
                              return root.claudeCodeModelsList;
+                         if (root.isPluginAgent)
+                             return pluginAgent.modelIds;
                          if (root.isClaude)
                              return root.claudeModelsList;
                          if (root.isOpenaiCompat)
@@ -2136,7 +2229,8 @@ Item {
                      delegate: MenuItem {
                          required property string modelData
 
-                         text: modelData
+                         text: root.isPluginAgent ? pluginAgent.modelLabel(modelData) : modelData
+                         onClicked: modelSelector.followChosen()
                      }
                  }
              }
@@ -2208,10 +2302,16 @@ Item {
 
                  type: SplitButton.Tonal
                  verticalPadding: 4
-                 visible: root.isClaudeCode
+                 visible: root.usesCli && root.permissionModes.length > 1
 
-                 active: menuItems.find(m => m.modelData === ClaudeCode.effectivePermissionMode(root.claudeCodePermissionMode, GlobalConfig.ai.claudeCodeSkipPermissions)) ?? menuItems[0] ?? null
-                 menu.onItemSelected: item => root.setClaudeCodePermissionMode(item.modelData)
+                 readonly property MenuItem chosen: menuItems.find(m => m.modelData === root.permissionMode) ?? menuItems[0] ?? null
+
+                 function followChosen(): void {
+                     active = Qt.binding(() => chosen);
+                 }
+
+                 active: chosen
+                 menu.onItemSelected: item => root.setPermissionMode(item.modelData)
 
                  menuItems: permissionVariants.instances
 
@@ -2222,20 +2322,33 @@ Item {
                  Variants {
                      id: permissionVariants
 
-                     model: root.claudeCodePermissionModes
+                     model: root.permissionModes
 
                      delegate: MenuItem {
                          required property string modelData
 
                          text: root.permissionModeLabel(modelData)
+                         onClicked: permissionSelector.followChosen()
                      }
                  }
+             }
+
+             IconTextButton {
+                 visible: root.usesCli && root.autoMode !== ""
+                 implicitHeight: providerSelector.height
+                 type: IconTextButton.Tonal
+                 isToggle: true
+                 checked: root.permissionMode === root.autoMode
+                 icon: "bolt"
+                 text: qsTr("Auto")
+                 accessibleName: qsTr("Auto mode: edit files and run commands without asking")
+                 onClicked: root.setPermissionMode(root.permissionMode === root.autoMode ? "default" : root.autoMode)
              }
 
              StyledRect {
                  id: cwdButton
 
-                 visible: root.isClaudeCode
+                 visible: root.usesCli
                  implicitWidth: Math.min(cwdRow.implicitWidth + Tokens.padding.medium * 2, 220)
                  implicitHeight: permissionSelector.height
                  radius: Tokens.rounding.full
@@ -2379,7 +2492,7 @@ Item {
                          Item {
                              id: statusFooter
 
-                             readonly property bool shown: isThinking || (root.isClaudeCode && root.isTyping)
+                             readonly property bool shown: isThinking || (root.usesCli && root.isTyping)
                              readonly property real maxBubbleWidth: listView.width * 0.85
                              readonly property real naturalWidth: footerCol.implicitWidth + Tokens.padding.medium * 2 + 8
                              property real stableWidth: 0
@@ -2420,7 +2533,7 @@ Item {
                                          spacing: Tokens.spacing.small
 
                                          LoadingIndicator {
-                                             visible: !root.isClaudeCode
+                                             visible: !root.usesCli
                                              width: 20
                                              height: 20
                                              color: Colours.palette.m3primary
@@ -2432,7 +2545,7 @@ Item {
                                              readonly property var frames: ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"]
                                              property int frame: 0
 
-                                             visible: root.isClaudeCode
+                                             visible: root.usesCli
                                              width: 20
                                              height: 20
                                              horizontalAlignment: Text.AlignHCenter
@@ -2543,7 +2656,7 @@ Item {
                                          }
                                      }
                                      StyledText {
-                                         visible: root.isClaudeCode && root.isTyping
+                                         visible: root.usesCli && root.isTyping
                                          width: Math.min(implicitWidth, statusFooter.maxBubbleWidth - Tokens.padding.medium * 2 - 8)
                                          leftPadding: 20 + Tokens.spacing.small
                                          text: root.formatElapsed(root.claudeCodeElapsed)

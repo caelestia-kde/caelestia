@@ -123,6 +123,19 @@ function normalizeMenuItems(specs, base) {
     return out;
 }
 
+// An agent names a property of the plugin's root item, the way a menu entry names a
+// function. The key is what the assistant stores as its provider.
+function normalizeAiAgents(specs, pluginId) {
+    return (Array.isArray(specs) ? specs : [])
+        .filter(spec => spec && text(spec.id, "") !== "" && text(spec.agent, "") !== "")
+        .map(spec => ({
+            key: "plugin:" + pluginId + "/" + spec.id,
+            id: spec.id,
+            name: text(spec.name, spec.id),
+            agent: spec.agent
+        }));
+}
+
 function normalizeSettings(specs) {
     var out = [];
     var list = specs || [];
@@ -258,6 +271,7 @@ function blank() {
     record.barWidgets = [];
     record.backgroundWidgets = [];
     record.menuItems = [];
+    record.aiAgents = [];
     return record;
 }
 
@@ -281,6 +295,7 @@ function normalize(raw, path, source, disabled) {
     record.barWidgets = normalizeBarWidgets(raw.barWidgets, base);
     record.backgroundWidgets = normalizeBackgroundWidgets(raw.backgroundWidgets, base);
     record.menuItems = normalizeMenuItems(raw.menuItems, base);
+    record.aiAgents = normalizeAiAgents(raw.aiAgents, record.id);
     return record;
 }
 
@@ -299,6 +314,7 @@ function fromIndex(raw) {
     record.barWidgets = normalizeBarWidgets(raw.barWidgets, "");
     record.backgroundWidgets = normalizeBackgroundWidgets(raw.backgroundWidgets, "");
     record.menuItems = normalizeMenuItems(raw.menuItems, "");
+    record.aiAgents = normalizeAiAgents(raw.aiAgents, record.id);
     return record;
 }
 

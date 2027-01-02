@@ -265,6 +265,13 @@ function isAuthError(text) {
     return needles.some(n => t.indexOf(n) !== -1);
 }
 
+// How another CLI's failures are worded; without one it is Claude Code.
+function cliAuthHint(cli) {
+    if (!cli)
+        return authHint;
+    return "It appears that " + cli.name + " is not logged in.\n\nOpen a terminal, run `" + cli.bin + "`, log in, then try again here.";
+}
+
 var authHint = "It appears that Claude is not logged into your account.\n\nOpen a terminal, run the command `claude`, and log in with your subscription, then try again here.";
 
 //   text { text }        the reply text so far
@@ -277,8 +284,9 @@ var authHint = "It appears that Claude is not logged into your account.\n\nOpen 
 //   usage { text }       the usage line changed after the reply finished
 //   finished { reply }   the reply is complete, see finish()
 
-function createState() {
+function createState(cli) {
     return {
+        cli: cli || null,
         acc: "",
         thought: "",
         sessionId: "",
@@ -466,7 +474,7 @@ function handleResult(st, evt, out) {
     if (!errored && st.tools.some(t => t.async && !t.done))
         return;
     if (errored && (isAuthError(resText) || isAuthError(st.errAcc)))
-        st.acc = authHint;
+        st.acc = cliAuthHint(st.cli);
     else if (st.acc.trim() === "" && resText !== "")
         st.acc = resText;
     else if (errored && resText !== "" && st.acc.indexOf(resText) === -1)
@@ -561,15 +569,17 @@ function handleExit(st, code, stopped) {
     if (st.done)
         return null;
     if (st.acc.trim() === "" && !stopped) {
+        var name = st.cli ? st.cli.name : "Claude Code";
+        var bin = st.cli ? st.cli.bin : "claude";
         if (isAuthError(st.errAcc)) {
-            st.acc = authHint;
+            st.acc = cliAuthHint(st.cli);
         } else if (code !== 0) {
             var err = st.errAcc.trim();
             var lines = err.split("\n");
             if (lines.length > 20)
                 err = lines.slice(lines.length - 20).join("\n");
-            st.acc = "⚠️ Claude Code exited with code " + code + "."
-                + (err !== "" ? "\n\n```\n" + err + "\n```" : "\n\nIs the `claude` CLI installed and logged in? Try running `claude` in a terminal.");
+            st.acc = "⚠️ " + name + " exited with code " + code + "."
+                + (err !== "" ? "\n\n```\n" + err + "\n```" : "\n\nIs the `" + bin + "` CLI installed and logged in? Try running `" + bin + "` in a terminal.");
         }
     }
     return finish(st);

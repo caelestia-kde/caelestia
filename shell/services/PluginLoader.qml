@@ -208,6 +208,18 @@ Item {
             MenuRegistry.register(key, plugin.name, plugin.menuItems, Manifest.may(plugin, "menu"));
         else
             MenuRegistry.unregister(key);
+
+        // An agent is a command the assistant runs, so it needs the capability to run one.
+        if (live && plugin.aiAgents.length > 0 && Manifest.may(plugin, "process"))
+            AiAgentRegistry.register(key, plugin.aiAgents);
+        else
+            AiAgentRegistry.unregister(key);
+    }
+
+    /// The object behind an agent key: the property its manifest names on the root item.
+    function aiAgent(key: string): var {
+        const item = AiAgentRegistry.item(key);
+        return item ? root.pluginInstances[item.pluginId]?.[item.agent] ?? null : null;
     }
 
     function loadPlugin(plugin): void {

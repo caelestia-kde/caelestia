@@ -1,7 +1,7 @@
 .pragma library
 
 // A session: { id, title, messages, claudeCodeCwd, claudeCodePermissionMode,
-// claudeCodeSessionId, claudeCodeSessionAccount, provider, updatedAt, pinned,
+// claudeCodeSessionId, claudeCodeSessionAccount, cliSession, agentModels, agentModes, provider, updatedAt, pinned,
 // titleLocked }. A message has a stable id, which is how running requests find
 // the message they write to.
 
