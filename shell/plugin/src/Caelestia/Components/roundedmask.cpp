@@ -122,7 +122,8 @@ void RoundedMask::watchProvider(QSGTextureProvider* provider) {
                 static_cast<RoundedMaskMaterial*>(m_node->material())->m_texture = nullptr;
                 m_node->markDirty(QSGNode::DirtyMaterial);
             }
-            update();
+            // update() may only touch the window's dirty list from the GUI thread
+            QMetaObject::invokeMethod(this, &QQuickItem::update, Qt::QueuedConnection);
         },
         Qt::DirectConnection);
 }
