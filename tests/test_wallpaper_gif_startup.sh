@@ -48,7 +48,7 @@ Scope {
             Timer { interval: 4500; running: true; onTriggered: {
                 const gif = /\\.gif$/i.test(img.imagePath);
                 const ok = root.current === img && wallpaperImage.status === Image.Ready && (!gif || root.frameSeen);
-                console.log("WALLPAPER_TEST", ok ? "PASS" : "FAIL");
+                console.info("WALLPAPER_TEST", ok ? "PASS" : "FAIL");
                 Qt.exit(ok ? 0 : 1);
             } }
         }
