@@ -452,6 +452,7 @@ Item {
                         ? delegateItem.mapToItem(null, delegateItem.width / 2, 0).x
                         : (delegateItem.mapToItem(null, 0, delegateItem.height / 2).y ?? 0);
                     root.popouts.dockModel = root.tile;
+                    root.popouts.selectedClientAddress = "";
                     root.popouts.hasCurrent = true;
                 }
             }

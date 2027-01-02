@@ -418,6 +418,17 @@ Singleton {
         if (!tile)
             return;
 
+        // Clicking a fullscreen game's taskbar entry while the launcher
+        // is keeping the bar up focuses the game but leaves the launcher
+        // open. The fullscreen window then covers it, so it looks closed.
+        // The next Super toggles that still-open launcher shut, and the
+        // close animation is raised above the fullscreen window, so the
+        // bar and launcher flash up and immediately close. Close the
+        // launcher when the taskbar activates an entry so the next Super
+        // opens it and leaves it open.
+        if (Visibilities.launcherOpen)
+            Visibilities.closeLauncher();
+
         const src = root.dockId(source || "");
 
         if (tile.toplevels && tile.toplevels.length > 0) {

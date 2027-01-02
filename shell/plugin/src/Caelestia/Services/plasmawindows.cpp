@@ -53,6 +53,7 @@ void PlasmaWindowHandle::org_kde_plasma_window_state_changed(uint32_t flags) {
     bool minimized = (flags & QtWayland::org_kde_plasma_window_management::state_minimized);
     bool maximized = (flags & QtWayland::org_kde_plasma_window_management::state_maximized);
     bool fullscreen = (flags & QtWayland::org_kde_plasma_window_management::state_fullscreen);
+    const bool keepAbove = (flags & QtWayland::org_kde_plasma_window_management::state_keep_above);
     bool demandsAttention = (flags & QtWayland::org_kde_plasma_window_management::state_demands_attention);
     bool skipTaskbar = (flags & QtWayland::org_kde_plasma_window_management::state_skiptaskbar);
 
@@ -71,6 +72,10 @@ void PlasmaWindowHandle::org_kde_plasma_window_state_changed(uint32_t flags) {
     }
     if (m_isFullscreen != fullscreen) {
         m_isFullscreen = fullscreen;
+        changed = true;
+    }
+    if (m_isKeepAbove != keepAbove) {
+        m_isKeepAbove = keepAbove;
         changed = true;
     }
     if (m_demandsAttention != demandsAttention) {

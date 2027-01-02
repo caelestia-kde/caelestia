@@ -28,6 +28,16 @@ StyledRect {
     readonly property int previewWidth: Math.round(Tokens.sizes.bar.windowPreviewSize * scaleOffset)
     readonly property int cardWidth: (root.model && root.model.toplevels && root.model.toplevels.length > 1) ? Math.round(previewWidth * 0.55) : previewWidth
 
+    function openWindowContext(win: var): void {
+        if (!win || !win.address)
+            return;
+        DesktopPort.windows.clearHighlight();
+        root.popouts.dockModel = root.model;
+        root.popouts.selectedClientAddress = String(win.address);
+        root.popouts.currentName = "dockcontext";
+        root.popouts.hasCurrent = true;
+    }
+
     function closeToplevel(address: string): void {
         DesktopPort.windows.clearHighlight();
         DesktopPort.windows.closeWindow(String(address));
@@ -244,6 +254,15 @@ StyledRect {
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignHCenter
                             Layout.preferredWidth: root.cardWidth
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: {
+                            previewTimer.stop();
+                            root.openWindowContext(card.modelData);
                         }
                     }
                 }

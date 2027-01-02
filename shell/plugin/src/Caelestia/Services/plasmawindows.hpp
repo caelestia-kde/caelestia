@@ -41,6 +41,8 @@ public:
 
     bool isFullscreen() const { return m_isFullscreen; }
 
+    bool isKeepAbove() const { return m_isKeepAbove; }
+
     bool demandsAttention() const { return m_demandsAttention; }
 
     bool skipTaskbar() const { return m_skipTaskbar; }
@@ -102,6 +104,7 @@ private:
     bool m_isMinimized = false;
     bool m_isMaximized = false;
     bool m_isFullscreen = false;
+    bool m_isKeepAbove = false;
     bool m_demandsAttention = false;
     bool m_skipTaskbar = false;
     bool m_hasInitialState = false;

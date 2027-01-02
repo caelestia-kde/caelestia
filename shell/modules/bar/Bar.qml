@@ -5,6 +5,7 @@ import "components"
 import "components/workspaces"
 import "components/performance"
 import "../../services/barscroll.js" as BarScroll
+import "../../services/PopoutOverlay.js" as PopoutOverlay
 import QtQuick
 import QtQuick.Window
 import Quickshell
@@ -185,7 +186,7 @@ Item {
 
         // A context menu stays open while the pointer moves over the bar, so
         // the hover routing below must not take it over or close it.
-        if (popouts.isContextPopout)
+        if (popouts.isContextPopout || (popouts.hasCurrent && PopoutOverlay.isContextName(popouts.currentName)))
             return;
 
         // A box the user opened is theirs to dismiss: hovering the bar must not swap
@@ -210,7 +211,7 @@ Item {
         }
 
         if (!ch) {
-            if (popouts.hasCurrent && (popouts.currentName === "dockhover" || popouts.currentName === "greeter" || popouts.currentName === "greetercontext")) return;
+            if (popouts.hasCurrent && (popouts.currentName === "dockhover" || popouts.currentName === "greeter" || popouts.currentName === "greetercontext" || PopoutOverlay.isContextName(popouts.currentName))) return;
             if (!Config.bar.popouts.tray && TrayRegistry.isTrayPopout(popouts.currentName)) return;
             popouts.hasCurrent = false;
             return;

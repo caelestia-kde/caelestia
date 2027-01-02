@@ -62,6 +62,8 @@ public:
     Q_INVOKABLE void sendToOutput(const QString& address, const QString& outputName);
     Q_INVOKABLE void setFullscreen(const QString& address, bool fullscreen);
     Q_INVOKABLE void setMaximized(const QString& address, bool maximized);
+    Q_INVOKABLE void requestMove(const QString& address);
+    Q_INVOKABLE void requestResize(const QString& address);
     Q_INVOKABLE void highlightWindow(const QString& address);
     Q_INVOKABLE void clearHighlight();
     Q_INVOKABLE void showAppMenu(const QString& service, const QString& objectPath, int x, int y, int actionId = 0);

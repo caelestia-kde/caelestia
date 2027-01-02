@@ -61,7 +61,7 @@ The monitors noun is `DesktopPort.monitors`, a `MonitorsPort` backed by a `Monit
 
 ### WindowsPort
 
-The windows noun is `DesktopPort.windows`, a `WindowsPort` backed by a `WindowsBackend` adapter. It exposes active, last-active and window-list state, pending/highlighted addresses, workspace-scoped queries (`windowsForWorkspace`, `isWindowOnWorkspace`, `filterWindows`), app matching (`classNamesApp`, `windowMatchesApp`, `isIgnoredWindow`), screen policy (`openedApp`, `hasWindowOverlapping`, `windowHidesDesktopWidgets`), window actions (`focusWindow`, `closeWindow`, `minimizeWindow`, `maximizeWindow`, `raiseWindow`, `setWindowDesktop`, `sendToOutput`, `setFullscreen`, `setMaximized`, `setWindowProperty`, `highlightWindow`, `clearHighlight`, `showAppMenu`, `refreshWindows`), and minimize-geometry publication (`setMinimizeGeometry`, `clearMinimizeGeometry`).
+The windows noun is `DesktopPort.windows`, a `WindowsPort` backed by a `WindowsBackend` adapter. It exposes active, last-active and window-list state, pending/highlighted addresses, workspace-scoped queries (`windowsForWorkspace`, `isWindowOnWorkspace`, `filterWindows`), app matching (`classNamesApp`, `windowMatchesApp`, `isIgnoredWindow`), screen policy (`openedApp`, `hasWindowOverlapping`, `windowHidesDesktopWidgets`), window actions (`focusWindow`, `closeWindow`, `minimizeWindow`, `maximizeWindow`, `raiseWindow`, `setWindowDesktop`, `sendToOutput`, `setFullscreen`, `setMaximized`, `requestMove`, `requestResize`, `setWindowProperty`, `highlightWindow`, `clearHighlight`, `showAppMenu`, `refreshWindows`), and minimize-geometry publication (`setMinimizeGeometry`, `clearMinimizeGeometry`). `setWindowDesktop` accepts a 1-based desktop index, `-1` for the current desktop, and `-2` for all desktops. `sendToOutput` hops one screen at a time until the window reaches the named output.
 
 `KwinWindowsBackend` wraps `KWinActiveWindowBridge`, hides the XWayland video bridge helper, and owns the minimize-geometry publication lifecycle behind `setMinimizeGeometry(anchor, address, x, y, width, height)` and `clearMinimizeGeometry(anchor, address)`: published-rectangle deduplication, watched-window cleanup, and preferred surface handling. The narrow `MinimizeGeometrySurface` helper in Services owns the Plasma/Wayland surface lookup and handle set/clear so the Port does not include the generated protocol headers or private Qt Wayland headers. `FakeWindowsBackend` drives the contract tests. Window and monitor QML asks `DesktopPort.windows` and `DesktopPort.monitors` instead of `Kwin`. QML bindings that call stateful query methods such as `openedApp`, `filterWindows`, or `windowHidesDesktopWidgets` must also read the reactive state they depend on (`windowList`, `activeWindow`, `workspaces.list`, `workspaces.activeId`, `workspaces.activeByOutput`, and `monitors.count` for `filterWindows`) so the binding re-evaluates; pure matchers such as `classNamesApp` and `windowMatchesApp` need no trigger. `DockManager` publishes its computed minimize rectangles through `DesktopPort.windows`, and `WindowsApi.geometry` exposes a narrow `setGeometry`/`clearGeometry` compatibility facade backed by those methods instead of the retired `Caelestia.Services.MinimizeGeometry` singleton.
 
@@ -103,9 +103,9 @@ Real-time window, monitor and window-list state from Plasma Window Management, n
 
 Properties:
 
-- `activeWindow` (`QVariantMap`): the focused window. Fields: `address` (string UUID), `title`, `class` (app id), `fullscreen`, `maximized`.
+- `activeWindow` (`QVariantMap`): the focused window. Fields: `address` (string UUID), `title`, `class` (app id), `fullscreen`, `maximized`, `minimized`, `keepAbove`, `onAllDesktops`.
 - `activeOutputName` (`QString`): the output the active window is on.
-- `windowList` (`QVariantList`): every window. Each map carries `address`, `title`, `class`, `floating`, `fullscreen`, `x`, `y`, `width`, `height`.
+- `windowList` (`QVariantList`): every window. Each map carries `address`, `title`, `class`, `floating`, `fullscreen`, `maximized`, `minimized`, `keepAbove`, `onAllDesktops`, `output`, `workspace`, `x`, `y`, `width`, `height`.
 
 Methods:
 
@@ -115,9 +115,11 @@ Methods:
 - `maximizeWindow(address, horz = true, vert = true)`
 - `setMaximized(address, maximized)`
 - `setFullscreen(address, fullscreen)`
+- `requestMove(address)`: restore and activate the window, then start KWin's interactive move (`org_kde_plasma_window.request_move`).
+- `requestResize(address)`: restore and activate the window, then start KWin's interactive resize (`org_kde_plasma_window.request_resize`). Both wait until a closing context menu has dropped its pointer grab and a minimized window is mapped again.
 - `raiseWindow(address)`
-- `setWindowProperty(address, property, enable)`: toggles legacy states.
-- `setWindowDesktop(address, desktopId)`: `-1` for the current desktop, `-2` for all.
+- `setWindowProperty(address, property, enable)`: `keep_above`, `keep_below`, `skip_taskbar`, `demands_attention`.
+- `setWindowDesktop(address, desktopId)`: a 1-based desktop index, `-1` for the current desktop, `-2` for all desktops.
 - `setActiveOutputName(outputName)`
 - `refreshWindows()`: kept for backward compatibility.
 

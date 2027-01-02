@@ -120,6 +120,14 @@ void KwinWindowsBackend::setMaximized(const QString& address, bool maximized) {
     bridge()->setMaximized(address, maximized);
 }
 
+void KwinWindowsBackend::requestMove(const QString& address) {
+    bridge()->requestMove(address);
+}
+
+void KwinWindowsBackend::requestResize(const QString& address) {
+    bridge()->requestResize(address);
+}
+
 void KwinWindowsBackend::highlightWindow(const QString& address) {
     bridge()->highlightWindow(address);
 }

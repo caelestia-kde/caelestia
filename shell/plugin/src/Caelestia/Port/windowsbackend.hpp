@@ -49,6 +49,8 @@ public:
     virtual void sendToOutput(const QString& address, const QString& outputName) = 0;
     virtual void setFullscreen(const QString& address, bool fullscreen) = 0;
     virtual void setMaximized(const QString& address, bool maximized) = 0;
+    virtual void requestMove(const QString& address) = 0;
+    virtual void requestResize(const QString& address) = 0;
     virtual void highlightWindow(const QString& address) = 0;
     virtual void clearHighlight() = 0;
     virtual void showAppMenu(const QString& service, const QString& objectPath, int x, int y, int actionId) = 0;
@@ -98,6 +100,8 @@ public:
     void sendToOutput(const QString& address, const QString& outputName) override;
     void setFullscreen(const QString& address, bool fullscreen) override;
     void setMaximized(const QString& address, bool maximized) override;
+    void requestMove(const QString& address) override;
+    void requestResize(const QString& address) override;
     void highlightWindow(const QString& address) override;
     void clearHighlight() override;
     void showAppMenu(const QString& service, const QString& objectPath, int x, int y, int actionId) override;

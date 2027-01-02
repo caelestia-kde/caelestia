@@ -101,6 +101,14 @@ Singleton {
         DesktopPort.windows.setMaximized(address ?? "", maximized);
     }
 
+    function requestMove(address: string): void {
+        DesktopPort.windows.requestMove(address ?? "");
+    }
+
+    function requestResize(address: string): void {
+        DesktopPort.windows.requestResize(address ?? "");
+    }
+
     function highlightWindow(address: string): void {
         DesktopPort.windows.highlightWindow(address ?? "");
     }

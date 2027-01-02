@@ -181,6 +181,14 @@ expect launcherReady true
 expect audioOpen true
 step dismiss 'workspace.activeWindow = game;' Virtual-0
 expect suppressed true
+call openLauncher
+expect launcherReady true
+[[ $(call rightClickDock) == true ]] || { echo "The pinned dock item is missing" >&2; exit 1; }
+expect dockMenuOpen true
+[[ $(call nudgeDock) == true ]] || { echo "The pinned dock item is missing" >&2; exit 1; }
+expect dockMenuOpen true
+call dismissDockMenu
+expect suppressed true
 step covered_for_preview 'workspace.sendClientToScreen(app, first); workspace.activeWindow = app;' none
 expect barOpen true
 [[ $(call crossDock) == true ]] || { echo "The pinned dock item is missing" >&2; exit 1; }

@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Caelestia.Config
 import qs.components
 import qs.services
+import "../../../services/PopoutOverlay.js" as PopoutOverlay
 import qs.modules.nexus
 import qs.modules.windowinfo
 
@@ -23,7 +24,10 @@ Item {
     readonly property Item current: (content.item as Content)?.current ?? null
     readonly property bool isDetached: detachedMode.length > 0
     readonly property bool sidebarOpen: popoutState.sidebarOpen
-    readonly property bool currentIsContext: (content.item as Content)?.currentIsContext ?? false
+    // The name counts before the content loader reports the menu. Until
+    // then a bar hover miss can close a dock menu, and over fullscreen
+    // that close looks like the right-click did nothing.
+    readonly property bool currentIsContext: (hasCurrent && PopoutOverlay.isContextName(currentName)) || ((content.item as Content)?.currentIsContext ?? false)
     readonly property bool currentOwnsSurface: (content.item as Content)?.currentOwnsSurface ?? false
     readonly property real currentMargin: (content.item as Content)?.popoutMargin ?? Tokens.padding.large
     readonly property bool blocksHoverNames: hasCurrent && !currentOwnsSurface && currentName !== "trayOverflow"

@@ -437,6 +437,14 @@ void WindowsPort::setMaximized(const QString& address, bool maximized) {
     m_backend->setMaximized(address, maximized);
 }
 
+void WindowsPort::requestMove(const QString& address) {
+    m_backend->requestMove(address);
+}
+
+void WindowsPort::requestResize(const QString& address) {
+    m_backend->requestResize(address);
+}
+
 void WindowsPort::highlightWindow(const QString& address) {
     m_backend->highlightWindow(address);
 }

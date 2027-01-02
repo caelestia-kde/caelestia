@@ -102,6 +102,28 @@ ShellRoot {
             input.mouseClick(audio, audio.width / 2, audio.height / 2, Qt.LeftButton);
             return true;
         }
+        function rightClickDock(): bool {
+            const dockItem = root.findItem(drawer.bar, item => item.tile?.isPinned === true && item.visible);
+            if (!dockItem)
+                return false;
+            input.mouseClick(dockItem, dockItem.width / 2, dockItem.height / 2, Qt.RightButton);
+            return true;
+        }
+        function nudgeDock(): bool {
+            const dockItem = root.findItem(drawer.bar, item => item.tile?.isPinned === true && item.visible);
+            if (!dockItem)
+                return false;
+            input.mouseMove(dockItem, dockItem.width / 2 + 3, dockItem.height / 2);
+            return true;
+        }
+        function dockMenuOpen(): bool {
+            return drawer.bar.popouts.hasCurrent && drawer.bar.popouts.currentName === "dockcontext"
+                && drawer.bar.popouts.isContextPopout && !drawer.hasFullscreen
+                && drawer.bar.shouldBeVisible && drawer.bar.popouts.implicitHeight > 0;
+        }
+        function dismissDockMenu(): void {
+            input.mouseClick(drawer.contentItem, 24, 24, Qt.LeftButton);
+        }
         function audioOpen(): bool {
             // Wait for both sides of the focus handoff before refocusing the game.
             return !drawer.visibilities.launcher && drawer.bar.popouts.hasCurrent

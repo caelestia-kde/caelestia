@@ -8,6 +8,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+class QScreen;
+
 namespace caelestia::services {
 
 class KWinWorkspaceState;
@@ -54,6 +56,8 @@ public:
     Q_INVOKABLE void sendToOutput(const QString& address, const QString& outputName);
     Q_INVOKABLE void setFullscreen(const QString& address, bool fullscreen);
     Q_INVOKABLE void setMaximized(const QString& address, bool maximized);
+    Q_INVOKABLE void requestMove(const QString& address);
+    Q_INVOKABLE void requestResize(const QString& address);
     Q_INVOKABLE void highlightWindow(const QString& address);
     Q_INVOKABLE void clearHighlight();
     Q_INVOKABLE void showAppMenu(const QString& service, const QString& objectPath, int x, int y, int actionId = 0);
@@ -83,9 +87,15 @@ private:
 
     QVariantMap windowToVariant(PlasmaWindowHandle* w) const;
     QStringList desktopUuids(const PlasmaWindowHandle* window) const;
+    bool windowOnAllDesktops(const PlasmaWindowHandle* window) const;
     QString getOutputNameForGeometry(int x, int y, int w, int h) const;
     void onStateChanged(PlasmaWindowHandle* handle);
     void rebuildIndex();
+    static const QScreen* screenNamed(const QString& name);
+    void startInteractiveOperation(const QString& address, bool resize);
+    void tryFinishInteractiveOperation();
+    void clearInteractiveOperation();
+    void watchInteractiveHandle(PlasmaWindowHandle* handle);
 
     QVariantMap m_activeWindow;
     QVariantMap m_lastActiveWindow;
@@ -100,6 +110,12 @@ private:
 
     QTimer m_updateTimer;
     QTimer m_fullscreenTimer;
+    QTimer m_interactiveTimer;
+    QTimer m_interactiveFallback;
+    QString m_interactiveAddress;
+    QMetaObject::Connection m_interactiveStateConnection;
+    int m_interactiveWaitedMs = 0;
+    bool m_interactiveResize = false;
 };
 
 } // namespace caelestia::services

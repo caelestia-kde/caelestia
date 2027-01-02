@@ -13,6 +13,7 @@ import Caelestia.Services
 import qs.components
 import qs.components.containers
 import qs.services
+import "../../services/PopoutOverlay.js" as PopoutOverlay
 import qs.utils
 import qs.modules.background
 import qs.modules.bar
@@ -126,6 +127,14 @@ StyledWindow {
         visibilities.launcher = false;
         visibilities.session = false;
         visibilities.dashboard = false;
+        // Right-clicking a dock icon closes the launcher that was keeping
+        // the bar up over a fullscreen window. Fullscreen suppression can
+        // come back before the menu's bindings count it as an overlay, and
+        // closing the popouts here then shut the menu straight away, so the
+        // right-click looked like it did nothing. The menu is open, so keep
+        // it; once its bindings settle it lifts the suppression itself.
+        if (panels.popouts.hasCurrent && PopoutOverlay.isContextName(panels.popouts.currentName))
+            return;
         panels.popouts.close();
     }
 
@@ -180,6 +189,20 @@ StyledWindow {
         }
 
         target: DesktopPort.windows
+    }
+    // A context menu often gains its size after the keyboard handoff.
+    // Behind a fullscreen window that later layout does not get a frame
+    // unless the layer surface is committed again.
+    Connections {
+        function onImplicitWidthChanged(): void {
+            root.queueLayerSurfaceCommit();
+        }
+
+        function onImplicitHeightChanged(): void {
+            root.queueLayerSurfaceCommit();
+        }
+
+        target: panels.popoutsWrapper
     }
     FocusReturn {
         active: root.wantsKeyboard
