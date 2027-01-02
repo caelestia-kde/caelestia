@@ -12,6 +12,7 @@ StyledRect {
     id: root
 
     property real cardWidth: Tokens.sizes.dashboard.perfNetworkCardWidth
+    property bool live: true
 
     color: Colours.tPalette.m3surfaceContainer
     radius: Tokens.rounding.extraLarge
@@ -20,7 +21,7 @@ StyledRect {
     implicitHeight: Tokens.sizes.dashboard.perfNetworkCardHeight
 
     ServiceRef {
-        service: NetworkUsage
+        service: root.live ? NetworkUsage : null
     }
 
     ColumnLayout {
@@ -90,6 +91,9 @@ StyledRect {
 
                 Connections {
                     function onSamplesUpdated(): void {
+                        if (!root.live)
+                            return;
+
                         sparkline.targetMax = Math.max(NetworkUsage.downloadBuffer.maximum, NetworkUsage.uploadBuffer.maximum, 1024);
 
                         const count = NetworkUsage.downloadBuffer.count;

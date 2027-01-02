@@ -9,6 +9,7 @@ Item {
     id: root
 
     property MprisPlayer player: Players.active
+    property bool live: true
 
     readonly property string artUrl: Players.getArtUrl(root.player)
     readonly property bool isPlaying: root.player?.isPlaying ?? false
@@ -17,7 +18,8 @@ Item {
         anchors.centerIn: parent
         width: Math.min(root.width, root.height)
         height: width
-        isPlaying: root.isPlaying
+        visible: root.live
+        isPlaying: root.live && root.isPlaying
         artUrl: root.artUrl
     }
 }

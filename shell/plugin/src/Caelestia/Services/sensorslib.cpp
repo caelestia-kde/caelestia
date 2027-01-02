@@ -4,11 +4,14 @@
 
 #include <sensors/sensors.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <vector>
 
 Q_LOGGING_CATEGORY(lcSensorsLib, "caelestia.services.sensorslib", QtInfoMsg)
 
@@ -64,20 +67,32 @@ bool labelStartsWith(const QByteArray& label, const char* prefix) {
     return static_cast<size_t>(label.size()) >= n && std::memcmp(label.constData(), prefix, n) == 0;
 }
 
-} // namespace
+struct TempSensor {
+    const sensors_chip_name* chip = nullptr;
+    const sensors_feature* feat = nullptr;
+};
 
-void ensureInit() {
-    std::call_once(g_initFlag, doInit);
+constexpr std::chrono::seconds kSensorRescanInterval{ 30 };
+
+std::mutex g_cacheMutex;
+bool g_cpuScanned = false;
+bool g_gpuScanned = false;
+std::chrono::steady_clock::time_point g_cpuScannedAt{};
+std::chrono::steady_clock::time_point g_gpuScannedAt{};
+std::vector<TempSensor> g_cpuPrimary;
+std::vector<TempSensor> g_cpuFallback;
+std::vector<TempSensor> g_gpuPrimary;
+std::vector<TempSensor> g_gpuFallback;
+
+[[nodiscard]] bool dueForRescan(bool scanned, std::chrono::steady_clock::time_point scannedAt) {
+    if (!scanned)
+        return true;
+    return std::chrono::steady_clock::now() - scannedAt >= kSensorRescanInterval;
 }
 
-std::optional<double> cpuPackageTemp() {
-    ensureInit();
-    if (!g_initOk.load(std::memory_order_acquire)) {
-        return std::nullopt;
-    }
-
-    std::optional<double> primary;
-    std::optional<double> fallback;
+void cacheCpuSensors() {
+    g_cpuPrimary.clear();
+    g_cpuFallback.clear();
 
     int chipNr = 0;
     while (const sensors_chip_name* chip = sensors_get_detected_chips(nullptr, &chipNr)) {
@@ -92,30 +107,20 @@ std::optional<double> cpuPackageTemp() {
             }
 
             if (labelStartsWith(label, "Package id ") || labelEquals(label, "Tdie")) {
-                if (auto v = readTempInput(chip, feat)) {
-                    primary = v;
-                }
+                g_cpuPrimary.push_back({ .chip = chip, .feat = feat });
             } else if (labelEquals(label, "Tctl")) {
-                if (auto v = readTempInput(chip, feat)) {
-                    fallback = v;
-                }
+                g_cpuFallback.push_back({ .chip = chip, .feat = feat });
             }
         }
     }
 
-    return primary.has_value() ? primary : fallback;
+    g_cpuScanned = true;
+    g_cpuScannedAt = std::chrono::steady_clock::now();
 }
 
-std::optional<double> gpuPciAverageTemp() {
-    ensureInit();
-    if (!g_initOk.load(std::memory_order_acquire)) {
-        return std::nullopt;
-    }
-
-    // Prefer the maximum primary GPU temperature across all PCI GPU devices;
-    // if none found, fall back to the maximum fallback sensor.
-    double maxPrimary = -1.0;
-    double maxFallback = -1.0;
+void cacheGpuSensors() {
+    g_gpuPrimary.clear();
+    g_gpuFallback.clear();
 
     int chipNr = 0;
     while (const sensors_chip_name* chip = sensors_get_detected_chips(nullptr, &chipNr)) {
@@ -138,31 +143,97 @@ std::optional<double> gpuPciAverageTemp() {
             const bool isPrimary = tempIndexed || labelEquals(label, "GPU core") || labelEquals(label, "edge");
             const bool isFallback = labelEquals(label, "junction") || labelEquals(label, "mem");
 
-            if (!isPrimary && !isFallback) {
-                continue;
-            }
-
-            const auto v = readTempInput(chip, feat);
-            if (!v) {
-                continue;
-            }
             if (isPrimary) {
-                if (*v > maxPrimary) {
-                    maxPrimary = *v;
-                }
-            } else {
-                if (*v > maxFallback) {
-                    maxFallback = *v;
-                }
+                g_gpuPrimary.push_back({ .chip = chip, .feat = feat });
+            } else if (isFallback) {
+                g_gpuFallback.push_back({ .chip = chip, .feat = feat });
             }
         }
     }
 
-    if (maxPrimary >= 0.0) {
-        return maxPrimary;
+    g_gpuScanned = true;
+    g_gpuScannedAt = std::chrono::steady_clock::now();
+}
+
+[[nodiscard]] std::optional<double> lastTemp(const std::vector<TempSensor>& sensors) {
+    std::optional<double> value;
+    for (const TempSensor& sensor : sensors) {
+        if (const auto v = readTempInput(sensor.chip, sensor.feat)) {
+            value = v;
+        }
     }
-    if (maxFallback >= 0.0) {
-        return maxFallback;
+    return value;
+}
+
+[[nodiscard]] std::optional<double> maxTemp(const std::vector<TempSensor>& sensors) {
+    double maxValue = -1.0;
+    for (const TempSensor& sensor : sensors) {
+        if (const auto v = readTempInput(sensor.chip, sensor.feat)) {
+            maxValue = std::max(maxValue, *v);
+        }
+    }
+    if (maxValue >= 0.0) {
+        return maxValue;
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+void ensureInit() {
+    std::call_once(g_initFlag, doInit);
+}
+
+std::optional<double> cpuPackageTemp() {
+    ensureInit();
+    if (!g_initOk.load(std::memory_order_acquire)) {
+        return std::nullopt;
+    }
+
+    const std::scoped_lock lock(g_cacheMutex);
+    const bool haveCpu = !g_cpuPrimary.empty() || !g_cpuFallback.empty();
+    if (!haveCpu || dueForRescan(g_cpuScanned, g_cpuScannedAt))
+        cacheCpuSensors();
+
+    if (auto primary = lastTemp(g_cpuPrimary))
+        return primary;
+    if (auto fallback = lastTemp(g_cpuFallback))
+        return fallback;
+
+    // A cached chip can disappear after the first match. Rescan once
+    // on that miss; an empty scan already retries on the next tick.
+    if (haveCpu) {
+        cacheCpuSensors();
+        if (auto primary = lastTemp(g_cpuPrimary))
+            return primary;
+        return lastTemp(g_cpuFallback);
+    }
+    return std::nullopt;
+}
+
+std::optional<double> gpuPciAverageTemp() {
+    ensureInit();
+    if (!g_initOk.load(std::memory_order_acquire)) {
+        return std::nullopt;
+    }
+
+    // Prefer the maximum primary GPU temperature across all PCI GPU devices;
+    // if none found, fall back to the maximum fallback sensor.
+    const std::scoped_lock lock(g_cacheMutex);
+    const bool haveGpu = !g_gpuPrimary.empty() || !g_gpuFallback.empty();
+    if (!haveGpu || dueForRescan(g_gpuScanned, g_gpuScannedAt))
+        cacheGpuSensors();
+
+    if (auto primary = maxTemp(g_gpuPrimary))
+        return primary;
+    if (auto fallback = maxTemp(g_gpuFallback))
+        return fallback;
+
+    if (haveGpu) {
+        cacheGpuSensors();
+        if (auto primary = maxTemp(g_gpuPrimary))
+            return primary;
+        return maxTemp(g_gpuFallback);
     }
     return std::nullopt;
 }

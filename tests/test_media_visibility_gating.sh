@@ -34,8 +34,8 @@ test_dashboard_media_and_preview_gate_ambient_glow() {
     dash_src="$(cat "$SHELL_DIR/modules/dashboard/Media.qml")"
     preview_src="$(cat "$SHELL_DIR/modules/windowinfo/Preview.qml")"
 
-    assert_contains "$dash_src" 'active: root.visible && Config.dashboard.ambientColor && !Colours.light' \
-        "dashboard Media AmbientGlow must be gated on root.visible"
+    assert_contains "$dash_src" 'active: root.shown && Config.dashboard.ambientColor && !Colours.light' \
+        "dashboard Media AmbientGlow must be gated on the drawer being open"
     assert_contains "$preview_src" 'active: root.visible && Config.overview.ambientColor && !Colours.light' \
         "windowinfo Preview AmbientGlow must be gated on root.visible"
 }
@@ -46,8 +46,8 @@ test_cover_art_gates_layers_and_source_on_visible() {
 
     assert_not_contains "$src" 'layer.enabled: true' \
         "CoverArt must not enable layers unconditionally while hidden"
-    assert_eq "3" "$(grep -c 'layer.enabled: root.visible' "$SHELL_DIR/components/widgets/CoverArt.qml")" \
-        "all 3 CoverArt layers must be gated on root.visible"
+    assert_eq "3" "$(grep -c 'layer.enabled: root.visible && root.live' "$SHELL_DIR/components/widgets/CoverArt.qml")" \
+        "all 3 CoverArt layers must be gated on root.visible and live"
     assert_contains "$src" 'source: root.visible ? Players.getArtUrl(Players.active) : ""' \
         "CoverArt FadeImage must clear source when hidden"
 }

@@ -19,11 +19,14 @@ Item {
     property list<string> lyricList: Lyrics.lyrics
 
     property var player: Players.active
+    property bool live: true
     property real scaleOffset: 1.0
     property real fontScale: 1.0
 
+    readonly property bool shown: root.visible && root.live
+
     function reloadTrack() {
-        if (!root.visible)
+        if (!root.shown)
             return;
         const p = root.player;
         if (p) {
@@ -34,8 +37,8 @@ Item {
     }
 
     onPlayerChanged: root.reloadTrack()
-    onVisibleChanged: {
-        if (root.visible)
+    onShownChanged: {
+        if (root.shown)
             root.reloadTrack();
     }
 
@@ -43,14 +46,14 @@ Item {
         root.reloadTrack();
     }
 
-    layer.enabled: root.visible
+    layer.enabled: root.shown
     layer.effect: Mask {
         maskSource: mask
 
         Rectangle {
             id: mask
 
-            layer.enabled: root.visible
+            layer.enabled: root.shown
             visible: false
             implicitWidth: root.width
             implicitHeight: root.height

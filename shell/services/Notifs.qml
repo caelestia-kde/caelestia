@@ -441,6 +441,22 @@ Singleton {
         target: "notifs"
     }
 
+    // One clock updates every relative timestamp. Each notification used to
+    // own a repeating Timer, so a full history meant dozens of wakeups.
+    Timer {
+        interval: 5000
+        repeat: true
+        running: root.list.length > 0
+
+        onTriggered: {
+            const now = Date.now();
+            for (const notif of root.list) {
+                if (!notif.closed && now >= notif.nextTimeStrAt)
+                    notif.updateTimeStr();
+            }
+        }
+    }
+
     Component {
         id: notifComp
 

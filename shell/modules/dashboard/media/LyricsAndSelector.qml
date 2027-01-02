@@ -10,6 +10,10 @@ import qs.components.controls
 import qs.services
 
 Item {
+    id: root
+
+    property bool live: true
+
     ColumnLayout {
         id: layout
 
@@ -40,6 +44,7 @@ Item {
         LyricList {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            live: root.live
         }
 
         SplitButton {

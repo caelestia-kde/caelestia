@@ -13,6 +13,7 @@ StyledRect {
     id: root
 
     property int confirmPid: -1
+    property bool live: true
 
     readonly property bool byMemory: ProcessReader.sortBy === "memory"
     readonly property color accent: byMemory ? Colours.palette.m3tertiary : Colours.palette.m3primary
@@ -22,7 +23,7 @@ StyledRect {
     radius: Tokens.rounding.extraLarge
 
     ServiceRef {
-        service: ProcessReader
+        service: root.live ? ProcessReader : null
     }
 
     Timer {

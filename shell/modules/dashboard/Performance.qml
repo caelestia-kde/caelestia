@@ -16,6 +16,7 @@ Item {
     id: root
 
     property bool compact: false
+    property bool live: true
     property bool showProcesses: false
 
     implicitWidth: placeholder.active ? Tokens.sizes.dashboard.perfPlaceholderWidth : content.implicitWidth
@@ -159,10 +160,10 @@ Item {
                             temperature: Cpu.temperature
                             accent: Colours.palette.m3primary
                             history: UsageHistory.cpu
-                            active: !root.showProcesses
+                            active: root.live && !root.showProcesses
 
                             ServiceRef {
-                                service: Cpu
+                                service: root.live ? Cpu : null
                             }
                         }
                     }
@@ -181,10 +182,10 @@ Item {
                             temperature: Gpu.temperature
                             accent: Colours.palette.m3secondary
                             history: UsageHistory.gpu
-                            active: !root.showProcesses
+                            active: root.live && !root.showProcesses
 
                             ServiceRef {
-                                service: Gpu
+                                service: root.live ? Gpu : null
                             }
                         }
                     }
@@ -194,7 +195,9 @@ Item {
                     anchors.fill: parent
                     active: root.showProcesses
 
-                    sourceComponent: ProcessCard {}
+                    sourceComponent: ProcessCard {
+                        live: root.live
+                    }
                 }
             }
 
@@ -206,7 +209,9 @@ Item {
                     id: storageCard
 
                     active: Config.dashboard.performance.showStorage
-                    sourceComponent: StorageCard {}
+                    sourceComponent: StorageCard {
+                        live: root.live
+                    }
                 }
 
                 WrappedLoader {
@@ -215,6 +220,7 @@ Item {
                     active: Config.dashboard.performance.showNetwork
                     sourceComponent: NetworkCard {
                         cardWidth: root.compact ? 300 : Tokens.sizes.dashboard.perfNetworkCardWidth
+                        live: root.live
                     }
                 }
 
@@ -222,7 +228,9 @@ Item {
                     id: memoryCard
 
                     active: Config.dashboard.performance.showMemory
-                    sourceComponent: MemoryCard {}
+                    sourceComponent: MemoryCard {
+                        live: root.live
+                    }
                 }
             }
         }

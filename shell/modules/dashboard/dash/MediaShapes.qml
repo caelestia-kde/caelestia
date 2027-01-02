@@ -39,6 +39,7 @@ Item {
     readonly property real currentBpm: Math.max(50.0, Math.min(220.0, Audio.beatTracker?.bpm > 20 ? Audio.beatTracker.bpm : 120.0))
 
     property bool active: true
+    property bool live: true
     property color activeColor: Colours.palette.m3primary
     property bool hasAudio: false
 
@@ -161,14 +162,14 @@ Item {
     }
 
     Loader {
-        active: root.visible && root.audioSourceActive
+        active: root.visible && root.live && root.audioSourceActive
         sourceComponent: ServiceRef {
             service: Audio.cava
         }
     }
 
     Loader {
-        active: root.visible && root.audioSourceActive
+        active: root.visible && root.live && root.audioSourceActive
         sourceComponent: ServiceRef {
             service: Audio.beatTracker
         }

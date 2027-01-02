@@ -15,6 +15,7 @@ Item {
     id: root
 
     property var notes: []
+    property bool live: true
 
     property int selectedIndex: -1
 
@@ -1286,7 +1287,7 @@ Item {
 
                     SequentialAnimation {
                         loops: Animation.Infinite
-                        running: root.selectedNote === null && root.visible && Tokens.anim.enabled
+                        running: root.live && root.selectedNote === null && root.visible && Tokens.anim.enabled
 
                         ParallelAnimation {
                             Anim {

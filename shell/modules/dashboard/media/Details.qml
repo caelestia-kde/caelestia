@@ -13,13 +13,14 @@ ColumnLayout {
     id: root
 
     property bool textAnimated: false
+    property bool live: true
 
     spacing: Tokens.spacing.extraSmall
 
     Component.onCompleted: Qt.callLater(() => root.textAnimated = true)
 
     Timer {
-        running: Players.active?.isPlaying ?? false
+        running: root.live && (Players.active?.isPlaying ?? false)
         interval: GlobalConfig.dashboard.mediaUpdateInterval
         triggeredOnStart: true
         repeat: true

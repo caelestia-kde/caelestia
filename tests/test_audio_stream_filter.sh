@@ -47,7 +47,7 @@ test_media_shapes_unload_cava_when_there_is_no_source() {
 
     assert_contains "$qml" 'readonly property bool audioSourceActive: Audio.visualiserSourceActive || root.isPlaying' \
         "media shapes share the audio source predicate"
-    assert_contains "$qml" 'active: root.visible && root.audioSourceActive' \
+    assert_contains "$qml" 'active: root.visible && root.live && root.audioSourceActive' \
         "cava and the beat tracker only run while a source is active"
     assert_contains "$qml" 'onAudioSourceActiveChanged: {' \
         "stale audio state is cleared when the source goes away"

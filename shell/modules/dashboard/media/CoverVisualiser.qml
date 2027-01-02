@@ -13,11 +13,12 @@ Item {
 
     readonly property real spacing: Tokens.spacing.medium
     readonly property real maxMagnitude: (implicitWidth - cover.implicitWidth) / 2 - spacing
+    property bool live: true
 
     CircularVisualiser {
         anchors.fill: parent
-        visible: root.visible
-        active: root.visible
+        visible: root.visible && root.live
+        active: root.visible && root.live
         shape: cover.shape
         spacing: root.spacing
         maxMagnitude: root.maxMagnitude
@@ -26,6 +27,7 @@ Item {
     CoverArt {
         id: cover
 
+        live: root.live
         anchors.centerIn: parent
         shape.shape: MaterialShape.Cookie9Sided
         implicitWidth: Tokens.sizes.dashboard.mediaCoverArtSize

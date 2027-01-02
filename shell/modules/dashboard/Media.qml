@@ -14,6 +14,10 @@ Item {
 
     required property DrawerVisibilities visibilities
 
+    // keepLoaded retains this tab after the first visit, and the drawer hides
+    // without flipping this item's visible flag. Live work follows the drawer.
+    readonly property bool shown: root.visibilities.dashboard
+
     property bool initiated: false
 
     implicitWidth: Tokens.sizes.dashboard.mediaTabWidth
@@ -24,7 +28,7 @@ Item {
     AmbientGlow {
         anchors.fill: parent
         source: Players.active ? Players.getArtUrl(Players.active) : ""
-        active: root.visible && Config.dashboard.ambientColor && !Colours.light
+        active: root.shown && Config.dashboard.ambientColor && !Colours.light
         glowOpacity: Config.dashboard.ambientOpacity
         useFallback: false
         radius: Tokens.rounding.large
@@ -34,6 +38,7 @@ Item {
 
     BackgroundShapes {
         anchors.fill: parent
+        live: root.shown
     }
 
     RowLayout {
@@ -44,6 +49,7 @@ Item {
         CoverVisualiser {
             Layout.fillHeight: true
             implicitWidth: Tokens.sizes.dashboard.mediaSectionWidth
+            live: root.shown
         }
 
         Item {
@@ -181,11 +187,13 @@ Item {
 
                     Details {
                         Layout.fillWidth: true
+                        live: root.shown
                     }
 
                     LyricsAndSelector {
                         Layout.fillHeight: true
                         implicitWidth: Tokens.sizes.dashboard.mediaSectionWidth
+                        live: root.shown
                     }
                 }
             }

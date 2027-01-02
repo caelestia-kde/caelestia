@@ -49,7 +49,7 @@ test_the_editor_hides_the_markers_it_draws() {
 }
 
 test_the_notes_tab_is_still_the_one_the_dashboard_opens() {
-    assert_contains "$(cat "$DASHBOARD")" 'NotesTab {}' "the dashboard still builds the notes tab"
+    assert_contains "$(cat "$DASHBOARD")" 'NotesTab {' "the dashboard still builds the notes tab"
     assert_contains "$(cat "$DASHBOARD")" 'enabled: Config.dashboard.showNotes' "the tab is still gated on its setting"
 }
 

@@ -11,6 +11,7 @@ import qs.services
 StyledRect {
     id: root
 
+    property bool live: true
     readonly property color accent: Colours.palette.m3tertiary
 
     color: Colours.tPalette.m3surfaceContainer
@@ -19,11 +20,23 @@ StyledRect {
     implicitWidth: layout.implicitWidth + Tokens.padding.extraLargeIncreased * 2
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2
 
-    Component.onCompleted: SwapUsage.refCount++
-    Component.onDestruction: SwapUsage.refCount--
+    Component.onCompleted: {
+        if (root.live)
+            SwapUsage.refCount++;
+    }
+    Component.onDestruction: {
+        if (root.live)
+            SwapUsage.refCount--;
+    }
+    onLiveChanged: {
+        if (root.live)
+            SwapUsage.refCount++;
+        else
+            SwapUsage.refCount--;
+    }
 
     ServiceRef {
-        service: Memory
+        service: root.live ? Memory : null
     }
 
     ColumnLayout {

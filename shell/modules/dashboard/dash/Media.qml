@@ -15,6 +15,13 @@ import qs.utils
 Item {
     id: root
 
+    required property DrawerVisibilities visibilities
+
+    // The dashboard drawer hides by fading its wrapper, so this item's own
+    // visible flag stays true while the panel is closed. Gate live work on
+    // the drawer actually being open.
+    readonly property bool shown: root.visibilities.dashboard
+
     property MprisPlayer player: Players.active
 
     property real playerProgress: {
@@ -44,7 +51,7 @@ Item {
     }
 
     Timer {
-        running: root.visible && (root.player?.isPlaying ?? false)
+        running: root.shown && (root.player?.isPlaying ?? false)
         interval: GlobalConfig.dashboard.mediaUpdateInterval
         triggeredOnStart: true
         repeat: true
@@ -52,7 +59,7 @@ Item {
     }
 
     Loader {
-        active: root.visible && (root.player?.isPlaying ?? false)
+        active: root.shown && (root.player?.isPlaying ?? false)
         sourceComponent: ServiceRef {
             service: Audio.beatTracker
         }
@@ -73,11 +80,13 @@ Item {
         wavy: true
         waveFrequency: 8
         waveDuration: 2000
-        wavePaused: !root.player?.isPlaying
+        wavePaused: !root.shown || !root.player?.isPlaying
     }
 
     CoverArt {
         id: cover
+
+        live: root.shown
 
         anchors.top: parent.top
         anchors.left: parent.left
@@ -230,7 +239,7 @@ Item {
             active: root.showVisual && root.mediaVisual === DashboardMediaVisual.Media
             sourceComponent: MediaView {
                 path: Config.paths.mediaGif
-                playing: visible && (root.player?.isPlaying ?? false)
+                playing: root.shown && visible && (root.player?.isPlaying ?? false)
                 speed: Audio.beatTracker.bpm / Config.general.mediaGifSpeedAdjustment // qmllint disable unresolved-type
                 colourise: Config.dashboard.colorizeMediaGif
                 colouriseColor: Colours.palette.m3primary
@@ -241,7 +250,8 @@ Item {
             anchors.fill: parent
             active: root.showVisual && root.mediaVisual === DashboardMediaVisual.Shapes
             sourceComponent: MediaShapes {
-                active: visible
+                active: root.shown && visible
+                live: root.shown
             }
         }
 
@@ -250,6 +260,7 @@ Item {
             active: root.showVisual && root.mediaVisual === DashboardMediaVisual.Vinyl
             sourceComponent: MediaVinyl {
                 player: root.player
+                live: root.shown
             }
         }
     }

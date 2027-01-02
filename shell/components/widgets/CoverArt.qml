@@ -16,9 +16,10 @@ Item {
     readonly property alias shape: shape
 
     property bool hadPrevious
+    property bool live: true
     property color fallbackColour: Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
 
-    layer.enabled: root.visible
+    layer.enabled: root.visible && root.live
     layer.effect: MultiEffect {
         shadowEnabled: true
         blurMax: 1
@@ -34,7 +35,7 @@ Item {
         id: shapeWrapper
 
         anchors.fill: parent
-        layer.enabled: root.visible
+        layer.enabled: root.visible && root.live
         opacity: root.fallbackColour.a
 
         MaterialShape {
@@ -46,7 +47,7 @@ Item {
 
             Anim on rotation {
                 running: true
-                paused: !Players.active?.isPlaying || !root.visible || !Tokens.anim.enabled
+                paused: !Players.active?.isPlaying || !root.visible || !root.live || !Tokens.anim.enabled
                 from: 360
                 to: 0
                 duration: 23500
@@ -98,7 +99,7 @@ Item {
 
         source: root.visible ? Players.getArtUrl(Players.active) : ""
 
-        layer.enabled: root.visible
+        layer.enabled: root.visible && root.live
         layer.effect: Mask {
             maskSource: shapeWrapper
         }

@@ -225,7 +225,9 @@ Item {
             Component {
                 id: performanceComponent
 
-                Performance {}
+                Performance {
+                    live: root.visibilities.dashboard
+                }
             }
 
             Component {
@@ -237,7 +239,9 @@ Item {
             Component {
                 id: notesComponent
 
-                NotesTab {}
+                NotesTab {
+                    live: root.visibilities.dashboard
+                }
             }
 
             Component {

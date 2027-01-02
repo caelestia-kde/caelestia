@@ -12,6 +12,7 @@ import qs.services
 StyledRect {
     id: root
 
+    property bool live: true
     readonly property color accent: Colours.palette.m3secondary
     readonly property real percentage: Storage.primaryDisk?.perc ?? 0
 
@@ -22,7 +23,7 @@ StyledRect {
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2
 
     ServiceRef {
-        service: Storage
+        service: root.live ? Storage : null
     }
 
     ColumnLayout {

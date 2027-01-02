@@ -163,7 +163,7 @@ test_intel_xe_usage_uses_the_perf_helper() {
 
 test_swap_is_hidden_when_there_is_none() {
     assert_contains "$MEMORY_SRC" 'visible: SwapUsage.total > 0' "no swap means no swap line"
-    assert_contains "$MEMORY_SRC" 'Component.onCompleted: SwapUsage.refCount++' "the swap reader only runs while the card is shown"
+    assert_contains "$MEMORY_SRC" 'if (root.live)' "the swap reader only runs while the card is shown"
     assert_contains "$SWAP_SRC" 'path: "/proc/meminfo"' "swap comes from meminfo"
 }
 
