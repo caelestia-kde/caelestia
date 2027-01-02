@@ -47,6 +47,7 @@ Item {
     property string nextLyricText: ""
 
     property real lyricSpacing: Tokens.spacing.large * root.lyricsScale
+    readonly property real horizontalPadding: Tokens.padding.small * root.lyricsScale
     property real targetCenterY: lyricsContainer.height > 0 ? (lyricsContainer.height - lyricContainer.height) / 2 : 0
     property real targetPrevY: targetCenterY - prevLyricItem.height - lyricSpacing
     property real targetNextY: targetCenterY + lyricContainer.height + lyricSpacing
@@ -326,7 +327,7 @@ Item {
             Item {
                 id: prevLyricItem
 
-                width: parent.width
+                width: Math.max(0, parent.width - root.horizontalPadding * 2)
                 height: prevLyricLabel.implicitHeight
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: root.targetPrevY
@@ -358,7 +359,7 @@ Item {
             Item {
                 id: lyricContainer
 
-                width: parent.width
+                width: Math.max(0, parent.width - root.horizontalPadding * 2)
                 height: currentLyricLabel.implicitHeight
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: root.targetCenterY
@@ -417,7 +418,7 @@ Item {
             Item {
                 id: nextLyricItem
 
-                width: parent.width
+                width: Math.max(0, parent.width - root.horizontalPadding * 2)
                 height: nextLyricLabel.implicitHeight
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: root.targetNextY

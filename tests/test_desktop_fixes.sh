@@ -172,6 +172,36 @@ test_desktop_grid_and_overlay_use_exclusive_zone_to_prevent_hover_shift() {
         "edit mode overlay must not read visualThickness which changes on mouse hover"
 }
 
+test_desktop_grid_and_lyrics_clear_screen_border_and_clip_edges() {
+    command -v python3 >/dev/null 2>&1 || { skip_test "python3 is not installed"; return 0; }
+
+    python3 - "$REPO_ROOT/shell/modules/background/DesktopIcons.qml" \
+        "$REPO_ROOT/shell/modules/background/DesktopLyrics.qml" <<'PY' \
+        || fail "DesktopIcons or DesktopLyrics fails border/clip inset checks"
+import re
+import sys
+
+icons = open(sys.argv[1], encoding="utf-8").read()
+lyrics = open(sys.argv[2], encoding="utf-8").read()
+
+if not re.search(r"readonly property int borderZone:.*Config\.border\.thickness", icons):
+    sys.exit("DesktopIcons.qml must compute borderZone from Config.border.thickness")
+
+for prop, side in (("marginLeft", "left"), ("marginRight", "right"), ("marginTop", "top"), ("marginBottom", "bottom")):
+    m = re.search(rf"readonly property int {prop}: ([^\n]+)", icons)
+    if not m or f'barPosition === "{side}" ? barZone : borderZone' not in m.group(1):
+        sys.exit(f"DesktopIcons.qml {prop} must fall back to borderZone when bar is not on {side}")
+
+if not re.search(r"readonly property real horizontalPadding:\s*Tokens\.padding\.\w+\s*\*\s*root\.lyricsScale", lyrics):
+    sys.exit("DesktopLyrics.qml must define scaled horizontalPadding")
+
+for item_id in ("prevLyricItem", "lyricContainer", "nextLyricItem"):
+    m = re.search(rf"id:\s*{item_id}\b([\s\S]{{0,240}})", lyrics)
+    if not m or "root.horizontalPadding * 2" not in m.group(1):
+        sys.exit(f"DesktopLyrics.qml {item_id} must inset width by root.horizontalPadding * 2 inside fadeContainer")
+PY
+}
+
 test_toggling_desktop_icons_rebuilds_the_entries() {
     local session="$REPO_ROOT/shell/modules/background/desktopicons/DesktopSession.qml"
     assert_file_contains "$session" 'onIconsEnabledChanged:' \

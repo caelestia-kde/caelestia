@@ -613,10 +613,66 @@ test_grid_margins_reserve_pinned_sidebar_from_exclusions() {
         "DesktopIcons must reuse Visibilities.exclusionsFor as the single source of truth for sidebar reservation"
     assert_contains "$ICONS_SRC" 'readonly property int sidebarZone: screenExclusions?.reserveSidebar ? Math.round(screenExclusions.sidebarWidth) : 0' \
         "sidebarZone must come from screenExclusions.reserveSidebar and sidebarWidth"
-    assert_contains "$ICONS_SRC" 'readonly property int marginLeft: baseMargin + (barPosition === "left" ? barZone : 0) + (barPosition === "right" ? sidebarZone : 0)' \
-        "marginLeft must reserve sidebarZone when the bar is on the right"
-    assert_contains "$ICONS_SRC" 'readonly property int marginRight: baseMargin + (barPosition === "right" ? barZone : 0) + (barPosition !== "right" ? sidebarZone : 0)' \
-        "marginRight must reserve sidebarZone when the bar is not on the right"
+    assert_contains "$ICONS_SRC" 'readonly property int marginLeft: baseMargin + (barPosition === "left" ? barZone : borderZone) + (barPosition === "right" ? sidebarZone : 0)' \
+        "marginLeft must reserve sidebarZone when the bar is on the right and borderZone otherwise"
+    assert_contains "$ICONS_SRC" 'readonly property int marginRight: baseMargin + (barPosition === "right" ? barZone : borderZone) + (barPosition !== "right" ? sidebarZone : 0)' \
+        "marginRight must reserve sidebarZone when the bar is not on the right and borderZone otherwise"
+}
+
+test_grid_margins_clear_screen_border_on_non_bar_edges() {
+    have_node || { skip_test "node is not installed"; return 0; }
+    ICONS_FILE="$ICONS" check_js "grid margins must reserve Config.border.thickness on non-bar edges unless in island mode" "$ENGINE" Engine '
+const qmlSrc = fs.readFileSync(process.env.ICONS_FILE, "utf8");
+function formula(name) {
+    const m = qmlSrc.match(new RegExp("readonly property (?:int|real) " + name + ": ([^\\n]+)"));
+    if (!m)
+        throw new Error("missing QML property " + name);
+    return m[1].trim();
+}
+function evalMargins({ barPosition = "bottom", barEnabled = true, isIsland = false, persistent = true, exclusiveZone = 50, borderThickness = 10, sidebarZone = 0, effectiveScale = 0.92 }) {
+    const scope = {
+        Math,
+        root: { effectiveScale },
+        Tokens: { padding: { small: 8, large: 16 }, sizes: { bar: { innerWidth: 40 } } },
+        Config: { border: { thickness: borderThickness } },
+        barConfig: { islands: isIsland, persistent },
+        barItem: barEnabled ? { isIsland, exclusiveZone } : null,
+        barEnabled,
+        barPosition,
+        sidebarZone,
+    };
+    const evalP = name => new Function(...Object.keys(scope), "return (" + formula(name) + ");")(...Object.values(scope));
+    scope.borderZone = evalP("borderZone");
+    scope.barZone = evalP("barZone");
+    scope.baseMargin = evalP("baseMargin");
+    return {
+        borderZone: scope.borderZone,
+        baseMargin: scope.baseMargin,
+        left: evalP("marginLeft"),
+        right: evalP("marginRight"),
+        top: evalP("marginTop"),
+        bottom: evalP("marginBottom"),
+    };
+}
+
+const bottom = evalMargins({ barPosition: "bottom", borderThickness: 10, exclusiveZone: 50 });
+assert.strictEqual(bottom.left, bottom.baseMargin + 10, "left edge must clear the 10px border when bar is at bottom");
+assert.strictEqual(bottom.right, bottom.baseMargin + 10, "right edge must clear the 10px border when bar is at bottom");
+assert.strictEqual(bottom.top, bottom.baseMargin + 10, "top edge must clear the 10px border when bar is at bottom");
+assert.strictEqual(bottom.bottom, bottom.baseMargin + 50, "bottom edge must reserve barZone");
+
+const island = evalMargins({ barPosition: "bottom", isIsland: true, borderThickness: 10, exclusiveZone: 50 });
+assert.strictEqual(island.borderZone, 0, "island mode has no screen frame border");
+assert.strictEqual(island.left, island.baseMargin, "left edge uses baseMargin in island mode");
+assert.strictEqual(island.top, island.baseMargin, "top edge uses baseMargin in island mode");
+
+const disabledBar = evalMargins({ barPosition: "left", barEnabled: false, borderThickness: 10 });
+assert.strictEqual(disabledBar.left, disabledBar.baseMargin + 10, "disabled non-island bar edge still clears border");
+
+const rightBarSidebar = evalMargins({ barPosition: "right", borderThickness: 10, exclusiveZone: 50, sidebarZone: 430 });
+assert.strictEqual(rightBarSidebar.left, rightBarSidebar.baseMargin + 10 + 430, "right-bar sidebar reserves border + sidebar on left");
+assert.strictEqual(rightBarSidebar.right, rightBarSidebar.baseMargin + 50, "right-bar reserves barZone on right");
+'
 }
 
 run_tests
